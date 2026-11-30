@@ -280,7 +280,9 @@ class FirstInstall(InstallFixture):
         entry = (3, 6) if sys.version_info < (3, 13) else (3, 7)
         for path in (ROOT / "kk/lib").glob("*.py"):
             with self.subTest(path=path):
-                version = entry if path.name == "run.py" else (3, 11)
+                # Older releases import cli.py under their own interpreter during
+                # kk upgrade, so it must compile wherever the guard runs (Rule 2).
+                version = entry if path.name == "run.py" else (3, 9) if path.name == "cli.py" else (3, 11)
                 ast.parse(path.read_text(), filename=str(path), feature_version=version)
         installer = (ROOT / "install.sh").read_text()
         bootstrap = installer.split("<<'PY'\n", 1)[1].rsplit("\nPY\n", 1)[0]
@@ -297,6 +299,47 @@ class FirstInstall(InstallFixture):
                 run["require_python"]()
         self.assertEqual(str(raised.exception), "kk: Python 3.11 or newer is required; 3.10.14 found; "
                          "install it with uv, Homebrew, or your distribution's python3.11 package")
+        # An older dispatcher can run a newer release's run.py under its own python3.
+        home = self.root / "kk home"
+        lib = home / "releases/v9.9.9/kk/lib"
+        lib.mkdir(parents=True)
+        shutil.copy2(ROOT / "kk/lib/run.py", lib / "run.py")
+        (home / "state.json").write_text("{}")
+        placed = runpy.run_path(str(lib / "run.py"))
+        with patch.object(sys, "version_info", (3, 10, 14, "final", 0)), \
+                patch.object(sys, "argv", ["run.py", "rollback"]), self.assertRaises(SystemExit) as raised:
+            placed["require_python"]()
+        self.assertEqual(str(raised.exception), "kk: Python 3.11 or newer is required; 3.10.14 found; rerun with: "
+                         "KK_HOME={} {} rollback".format(shlex.quote(str(home.resolve())), shlex.quote(
+                             str(home.resolve() / "releases/v9.9.9/kk/bin/kk"))))
+
+    def test_cli_floor_matches_the_entry_point(self):
+        # cli.py checks the floor before importing run.py, so it keeps its own copy.
+        self.assertEqual(cli.FLOOR, loader.FLOOR)
+
+    def test_cli_refuses_an_old_interpreter_before_sibling_imports(self):
+        # Older releases import a staged or placed candidate's cli.py in their own process.
+        home = self.root / "kk home"
+        (home / "state.json").parent.mkdir()
+        (home / "state.json").write_text("{}")
+        locations = {"staged": home / "staging/v9.9.9", "placed": home / "releases/v9.9.9",
+                     "unmanaged": self.root / "elsewhere"}
+        messages = {}
+        for name, release in locations.items():
+            lib = release / "kk/lib"
+            lib.mkdir(parents=True)
+            shutil.copy2(ROOT / "kk/lib/cli.py", lib / "cli.py")  # No siblings: importing one would fail.
+            with patch.object(sys, "version_info", (3, 10, 14, "final", 0)), self.assertRaises(ValueError) as raised:
+                loader.load_cli(lib, "_kk_floor_" + name)
+            sys.modules.pop("_kk_floor_" + name, None)
+            messages[name] = str(raised.exception)
+        for name in ("staged", "placed"):
+            with self.subTest(location=name):
+                self.assertEqual(messages[name], "kk v9.9.9 needs Python 3.11 or newer, but this upgrade is running "
+                                 "under 3.10.14; finish it with: KK_HOME={} {} upgrade".format(
+                                     shlex.quote(str(home)), shlex.quote(str(locations[name] / "kk/bin/kk"))))
+        self.assertEqual(messages["unmanaged"], "Python 3.11 or newer is required; 3.10.14 found; install it with uv, "
+                         "Homebrew, or your distribution's python3.11 package")
 
     def test_archive_round_trip_and_tag_validation(self):
         archive = self.root / "release.tar"

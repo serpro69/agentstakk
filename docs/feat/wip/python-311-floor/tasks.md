@@ -215,7 +215,7 @@ design.md §1 is updated to match.
 - **(Optional, unassigned)** `KK_GUARD_INTERPRETERS` on the Codex-adapters CI step is redundant with the `python3.18` link. Remove it only after CI confirms the link step.
 
 ## Task 4: Upgrade from v0.27.x
-- **Status:** pending
+- **Status:** done
 - **Depends on:** Task 3
 - **Size:** M
 - **Slicing:** Risk-First — the only path that runs fixed, released code against the new floor
@@ -223,11 +223,88 @@ design.md §1 is updated to match.
 - **Docs:** [implementation.md#task-4-upgrade-from-v027x](./implementation.md#task-4-upgrade-from-v027x), [design.md#3-upgrading-from-v027x](./design.md#3-upgrading-from-v027x)
 
 ### Subtasks
-- [ ] 4.1 Floor check as the first statements of `kk/lib/cli.py`, before any sibling import, raising `ValueError`; staged-location message names `KK_HOME=<home> <home>/staging/<v>/kk/bin/kk upgrade` (shell-quoted), otherwise the plain floor message; comment explains why the check exists
-- [ ] 4.2 Test that the `cli.py` floor constant equals `run.FLOOR`
-- [ ] 4.3 Transition test (`test/kk/test_transition.py` or similar): install a real `git archive v0.27.0` tree under `KK_TEST_OLD_PYTHON` as `python3`, `kk upgrade --local <checkout>` → exit 1 with the command, state still `staged`, previous release active, staging present; run the printed command → new release active; `kk status` ready; `kk rollback` restores v0.27.0 → verify: passes locally; fails with 4.1 temporarily removed
-- [ ] 4.4 Check v0.26.x the same way if the tag is reachable; record the result and update design.md Assumption 3
-- [ ] 4.5 CI `transition` job: setup-python 3.9 and 3.12, export `KK_TEST_OLD_PYTHON`, run the transition test
+- [x] 4.1 Floor check as the first statements of `kk/lib/cli.py`, before any sibling import, raising `ValueError`; staged-location message names `KK_HOME=<home> <home>/staging/<v>/kk/bin/kk upgrade` (shell-quoted), otherwise the plain floor message; comment explains why the check exists
+- [x] 4.2 Test that the `cli.py` floor constant equals `run.FLOOR`
+- [x] 4.3 Transition test (`test/kk/test_transition.py` or similar): install a real `git archive v0.27.0` tree under `KK_TEST_OLD_PYTHON` as `python3`, `kk upgrade --local <checkout>` → exit 1 with the command, state still `staged`, previous release active, staging present; run the printed command → new release active; `kk status` ready; `kk rollback` restores v0.27.0 → verify: passes locally; fails with 4.1 temporarily removed
+- [x] 4.4 Check v0.26.x the same way if the tag is reachable; record the result and update design.md Assumption 3
+- [x] 4.5 CI `transition` job: setup-python 3.9 and 3.12, export `KK_TEST_OLD_PYTHON`, run the transition test
+
+### Execution context
+
+**2026-11-30, observed. Base:** `e06b2433` (branch `python-311-floor`, clean tree). Old interpreters on this host: `/usr/bin/python3` 3.9.6 (Command Line Tools) and `/opt/local/bin/python3.10` 3.10.19. Tags `v0.27.0` and `v0.26.1` are reachable.
+
+**Observed, released v0.27.0 enforces no floor.** ADR 0016's 3.9 floor landed on 2026-11-27, after the v0.27.0 release on 2026-11-26, and is unreleased.
+- v0.27.0's `kk/lib`, `install.sh` bootstrap and guard parse at the 3.6 grammar and don't use `from __future__ import annotations`. A search found no 3.9-only standard-library calls. So v0.27.0 likely runs under a `python3` as old as 3.6: RHEL 8 ships 3.6, Amazon Linux 2 ships 3.7 and Ubuntu 20.04 ships 3.8.
+- Design §3 and Rule 2 assume v0.27's interpreter is at least 3.9. Success criterion 3 covers "a 3.9 `python3`" only, so no requirement conflicts. Below 3.9, behavior is safe but less helpful:
+  - The candidate `guard.py` parses at the 3.7 and 3.8 grammar, and a search found no 3.9-only calls. So 3.7 and 3.8 probably reach Rule 1's command, but only because the guard happens to stay compatible. Not run with a real 3.7 or 3.8: no such interpreter is on this host, and installing one with uv would also add executables to `~/.local/bin`. *Deferred (unassigned):* run the transition test with `KK_TEST_OLD_PYTHON` set to a 3.8 interpreter, for example `uv python install 3.8` on a scratch machine; if it fails, Task 9's release notes cover 3.7 and 3.8 with the `PATH` workaround.
+  - On 3.6, `guard.py`'s `from __future__ import annotations` is a SyntaxError. v0.27's pre-staging self-test then fails with a traceback. Nothing is staged and Rule 1's command never appears.
+- *Deferred (owner Task 9, unassigned):* the release notes and ADR 0017 must give a workaround that works for any old `python3`: run `kk upgrade` with a 3.11+ interpreter named `python3` first on `PATH`. ADR 0017 must also state the real compatibility range of v0.27.0. *Verify:* release-note and ADR review.
+
+**Observed, cli.py grammar.** Rule 1 works only if the whole candidate `cli.py` compiles under the old interpreter. A SyntaxError happens before the floor check and isn't caught by v0.27's `main`. So `cli.py` joins the guard at the 3.9 grammar check, instead of the 3.11 that Task 3 gave non-entry modules. Below the guard's floor, v0.27 never imports `cli.py`, because the self-test fails first.
+
+**Accepted decision (user, 2026-11-30): narrow success criterion 3 for interpreters found only through `HOME`.** Source: Codex P1 in the Task 4 review, which confirms Task 2's deferred item against the released validator.
+- v0.27.0's and v0.26.1's `validation.validate` run the candidate's dispatcher and hooks with `HOME` set to a temporary workspace. A host whose only 3.11+ interpreter is uv's `~/.local/bin/python3.N`, with `~/.local/bin` off `PATH`, fails that self-test.
+- Nothing is staged or activated, which is safe, but Rule 1's command never appears.
+- The user chose "Narrow + document" over "Fix via passwd home". The rejected fix would have added an `eval`-based `~$USER` lookup to the shared search block, which runs in the guard's hot path and would widen the guard's trusted paths.
+- design.md criterion 3 now states the assumption.
+- *Next action (Task 9, unassigned):* the release notes give the workaround: put `~/.local/bin` on `PATH` for the upgrade. *Verify:* release-note review.
+
+**Review fixes (2026-11-30, isolated review round 1; no requirement change beyond the decision above):**
+- **Rule 1 also covers `releases/<v>` (both reviewers, P2).** Older releases import the candidate from `releases/<v>` in two cases: resuming an activation interrupted after `place`, and reusing a retained release. Before this fix those users got the plain floor message although a 3.11+ was installed, and the earlier printed `staging/` path no longer existed. `cli.py` now prints `…; finish it with: KK_HOME=<home> <home>/<staging|releases>/<v>/kk/bin/kk upgrade`, and design §3 Rule 1 is updated to match.
+- **Transition test:**
+  - It asserts exit 1 and runs the exact printed command (Codex P3).
+  - The fake vendor CLIs run on the test interpreter through shims, and the old-`python3` wrapper logs only kk entry points, so "the restored dispatcher runs the old python3" can't pass vacuously. That also keeps Task 5's `tomllib` change to the fake Codex from breaking this test (`code-reviewer` P3).
+  - `KK_TEST_OLD_PYTHON` is resolved to an absolute path, so a bare name like `python3.10` works (`code-reviewer` P3).
+  - It now also interrupts the printed command's activation after `place`, using a stop-at checkpoint appended to the candidate's `state.py` the way `test_lifecycle.py` does. It then resumes through the released dispatcher, which must print the `releases/<v>` command.
+  - Reuse of a retained release is not exercised: `--local` upgrades get fresh ids, and reuse by tag needs a network fetch. The same code branch is covered by the unit test's "placed" case.
+- **design.md:** Rule 2's enforcement list now names `cli.py`'s 3.9 grammar check.
+
+**Recorded from earlier tasks' deferred items:**
+- **(Task 2) No CI job ran `guard.py` on 3.9.** Now covered: the `transition` job runs it under 3.9 through v0.27's validation. Pending CI.
+- **(Task 3) Rollback without a 3.11+ interpreter.** The new dispatcher refuses before selecting a release. The released dispatcher self-locates its home from `releases/`, so `<home>/releases/<v0.27 id>/kk/bin/kk rollback` works under the old `python3`. Observed by comparing v0.27.0's `kk/bin/kk`; not exercised by a test. *Next action (Task 9, unassigned):* the release notes state it. *Verify:* release-note review.
+- **Review round 2 fixes (2026-11-30):**
+  - **Roll forward from the restored release** (Codex P2; also `code-reviewer`, as a P3 inherited from Task 3). After a rollback to v0.27 the new release is the rollback target. A second `kk rollback` through the restored dispatcher ran the new release's `run.py` under the old `python3`, which refused with a dead-end message.
+    - `run.py`'s refusal now detects `<home>/releases/<v>/kk/lib` with `<home>/state.json` present. It prints `…; rerun with: KK_HOME=<home> <home>/releases/<v>/kk/bin/kk <arguments>`.
+    - The same message covers a crash after `state.promote` and before `complete_publication`, which earlier rounds had recorded as a residual: the old dispatcher's next command gets the rerun command.
+    - The transition test now rolls forward with the printed command.
+    - `run.py` still parses on 3.6.
+  - **Test tightening (Codex P3s):**
+    - The interruption leg requires exit 79 and journal step `marketplace`.
+    - The private bin exposes the test interpreter as `python3.<minor>`, as implementation.md specifies. Pass 2 can find it where no standard location has a qualifying interpreter; where one exists, pass 1 still selects it, for example CI's `/usr/bin/python3.12`.
+
+**Review round 3 (2026-11-30):**
+- Codex raised a P2 on the `run.py` rerun hint: with a publication pending, replaying `kk upgrade --local <checkout>` finishes the publication and then stages another copy, replacing the rollback target. A first fix rewrote any `upgrade …` to a bare `upgrade`.
+- `code-reviewer` (P3) showed that the rewrite turned the read-only `upgrade --check` and `--help` into a mutating upgrade and silently dropped a named source. It also showed that "finish publication, then continue with the named source" is `install_locked`'s existing contract (`cli.py`, `pending_entry` branch); the same command through the new dispatcher behaves identically.
+- The rewrite was reverted. The hint passes the user's arguments through unchanged, so the old-dispatcher path matches normal behavior. Codex's concern applies to any second upgrade, not to this hint.
+- design.md §1 and §3 (Rollback) now describe the rerun command.
+
+**Verification (author-run on the final revision, 2026-11-30; macOS 27.2.1 arm64; test interpreter Homebrew 3.15.2):**
+- `bash test/test-kk.sh`: 138 tests OK, 2 skipped (the transition tests, without `KK_TEST_OLD_PYTHON`).
+- `make typecheck`: both runs 0 errors.
+- Transition test with `KK_TEST_OLD_PYTHON=python3.10` (MacPorts 3.10.19, given as a bare name) and with `/usr/bin/python3` (Command Line Tools 3.9.6): both tags (v0.27.0, v0.26.1) pass. Each run covers four steps:
+  - a staged stop, then finishing with the printed command;
+  - an activation interrupted after `place`, then the `releases/` command;
+  - rollback to the release, which restores its dispatcher running the old `python3`;
+  - rolling forward again with `run.py`'s rerun command.
+- Mutations, each reverted and compared byte for byte:
+  - with the floor check disabled, both transition tests and the unit test fail;
+  - with the staging-only location check, both transition tests and the unit test's "placed" case fail;
+  - without `run.py`'s rerun hint, both transition tests and the unit test fail.
+- Not run: the CI `transition` job, Linux, and a real 3.6, 3.7 or 3.8 interpreter (deferred above).
+
+**Review outcome (`/kk:review-code` isolated, four rounds, 2026-11-30):**
+- `code-reviewer` (Claude): APPROVE for the code at the final revision, no open findings.
+- Codex via clink (OpenAI, provider assumed from PAL's shipped manifest): COMMENT, no open findings. Its round-3 P2 was withdrawn after the resolution above.
+- Both name the CI job as the remaining evidence.
+- The authoring provider, Anthropic, was excluded from the clink roster; `agy` and `gemini` were unavailable or retired.
+
+**Deferred:**
+- **(Unassigned) CI confirmation.** *Next action:* run machine-delivery's `transition` job on this branch. *Verify:* setup-python provides 3.9 on ubuntu-24.04 (design Assumption 6), and both tags pass without skipping, including the stop-at and roll-forward steps. The job gates `release.yml` and `pre-release.yml`.
+- **(Task 9, unassigned) Retirement set for ADR 0017.** These retire together with Rule 2, through a separate decision to drop direct upgrades from v0.26.x and v0.27.x:
+  - `cli.py`'s floor check and its 3.9 grammar check;
+  - `run.py`'s `releases/` rerun branch;
+  - `test_transition.py`;
+  - the CI `transition` job.
 
 ## Task 5: `file_digest` and tomllib in tests
 - **Status:** pending

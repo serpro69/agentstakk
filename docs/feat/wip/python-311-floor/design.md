@@ -46,6 +46,7 @@ A second problem is upgrading from released code. `kk upgrade` on v0.27.x runs v
    - `install.sh` stops before it downloads release code,
    - `kk upgrade` stops, leaving the previous release active and no candidate in `activating`.
 3. **Safe transition.** An upgrade from real v0.27.0, run under a 3.9 `python3`, never reaches the `place` checkpoint while running under 3.9. It either stops with a message that gives the exact command to finish, or it completes under a qualifying interpreter.
+   This assumes the qualifying interpreter can be found without `HOME`: in a system or Homebrew location, or on `PATH`. The released validator replaces `HOME` with a temporary directory, so a uv interpreter only in `~/.local/bin` and off `PATH` is not found there. That upgrade stops before staging, which is safe, and the release notes give the workaround: put `~/.local/bin` on `PATH` for the upgrade (user decision 2026-11-30, Task 4).
 4. **No regression.**
    - Guard, kk and Codex-hook suites pass on 3.11 and the newest release.
    - pyright strict is clean.
@@ -103,7 +104,7 @@ How each consumer uses the list:
 - **`kk/bin/kk`** selects an interpreter pass by pass (decided 2026-11-30, Task 3):
   - In pass 1 it uses the first candidate that exists, with no extra process.
   - In passes 2 and 3 it starts each existing candidate once with `-I -c` and uses the first one that runs and reports 3.11 or newer. Those passes can hold version-manager shims for unselected versions, which exist but fail, and a bare `python3` of unknown version. Probing there costs one Python start per candidate tried, and never happens on a host with a standard installation.
-  - If nothing qualifies, the dispatcher says so itself: *no Python 3.11+ interpreter found*, plus the install hint. Bash no longer reports `python3: command not found`, and run.py's floor refusal is no longer the user-facing path.
+  - If nothing qualifies, the dispatcher says so itself: *no Python 3.11+ interpreter found*, plus the install hint. Bash no longer reports `python3: command not found`, and run.py's floor refusal no longer reaches users of the new dispatcher. It still reaches an older release's dispatcher that runs this release's `run.py` under its own `python3`, so the refusal names this release's dispatcher to rerun with (added 2026-11-30, Task 4).
   - The dispatcher's own path resolution (`python3 -I -c '…resolve()'`) also uses the selected interpreter.
 - **`install.sh`** selects the same way and runs the heredoc under the result. `run.py` and the bootstrap keep their floor checks as backstops for direct invocation.
 
@@ -133,7 +134,7 @@ So when v0.27's `python3` is older than 3.11 but discovery finds a qualifying in
 **Rule 1: the candidate's `cli.py` refuses an old interpreter at import.**
 
 - Its first executable statement, before any sibling import, compares `sys.version_info` with the floor and raises `ValueError`.
-- When the module lives at `<home>/staging/<version>/kk/lib/` and `<home>/state.json` exists, the message names the exact command to finish: `KK_HOME=<home> <home>/staging/<version>/kk/bin/kk upgrade`.
+- When the module lives at `<home>/staging/<version>/kk/lib/` or `<home>/releases/<version>/kk/lib/` and `<home>/state.json` exists, the message names the exact command to finish: `KK_HOME=<home> <home>/<staging or releases>/<version>/kk/bin/kk upgrade`. The `releases/` form covers resuming an activation that was interrupted after `place`, and reusing a retained release; in both, older releases import the candidate from `releases/` (added 2026-11-30 after the Task 4 review).
 - That staged dispatcher selects the active (v0.27) release through its unchanged `jq` logic and runs v0.27's `run.py` under the qualifying interpreter. v0.27 supports 3.11, and its owner check (`cli.py:515`) passes.
 - The upgrade then resumes from the staged candidate without downloading, revalidates under 3.11 and activates.
 - `KK_HOME` is spelled out because the staged dispatcher falls back to the default home when it is unset.
@@ -156,6 +157,7 @@ Enforcement:
 
 - pyright checks the guard in an execution environment pinned to `pythonVersion` 3.9.
 - `guard.py`'s AST drift test stays at 3.9.
+- `cli.py`'s AST check stays at 3.9 too: Rule 1's floor check runs only if the whole module compiles under the interpreter that imports it (added 2026-11-30, Task 4).
 - A CI job performs a real v0.27.0 → candidate upgrade with a 3.9 `python3` and a qualifying `python3.N`.
 
 If a future guard change needs 3.10+ at runtime, the rule can be retired only together with dropping direct upgrades from v0.27.x. That would need a separate decision.
@@ -164,6 +166,7 @@ If a future guard change needs 3.10+ at runtime, the rule can be retired only to
 
 - The new dispatcher runs v0.27's code under the qualifying interpreter.
 - Rollback restores v0.27's dispatcher, which uses `python3` and runs on 3.9.
+- Rolling forward again from v0.27 with `kk rollback` runs the new release's `run.py` under v0.27's `python3`. Its refusal prints `rerun with: KK_HOME=<home> <home>/releases/<new>/kk/bin/kk rollback`, which completes under a qualifying interpreter (added 2026-11-30, Task 4).
 
 ### 4. 3.11 rework
 
@@ -223,7 +226,7 @@ The rework stays in proportion and touches only code we run:
 
 1. Ubuntu jammy's `python3.11` 3.11.0~rc1 includes `tomllib`, `hashlib.file_digest` and atomic-group support. They landed before the 3.11 feature freeze. Check during Task 3 if a jammy image is at hand; otherwise record it as unverified.
 2. Agent hooks inherit a `PATH` from the agent process. The absolute candidates cover default Homebrew, distribution and uv locations whether or not that `PATH` includes them.
-3. Upgrades from releases older than v0.27.0 go through the same `validate` → preflight `load_cli` sequence. Task 4 confirms this for the v0.26.x tag, or narrows the transition claim.
+3. Upgrades from releases older than v0.27.0 go through the same `validate` → preflight `load_cli` sequence. Confirmed for v0.26.1 on 2026-11-30 (Task 4): the transition test passes from both tags under a 3.9 `python3`. Neither release enforces a floor (ADR 0016's 3.9 check shipped after v0.27.0), so their `python3` may be older than 3.9. Below the guard's 3.9 floor the upgrade still never activates under the old interpreter, but it may stop at the guard self-test without Rule 1's command (Task 4 execution context).
 4. The guard needs no 3.10+ runtime feature for anything this design asks of it.
 5. About 50 builtin existence checks add under 1 ms to a guard call. Task 10's latency comparison confirms this.
 6. `actions/setup-python` can provide a 3.9 interpreter and a 3.11+ one in the same job. If it can't, the transition test builds a private bin directory with explicit symlinks.
