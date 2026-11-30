@@ -2,6 +2,7 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import sys
 import tempfile
 import unittest
 
@@ -13,7 +14,13 @@ class ReleaseGuardVersion(unittest.TestCase):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         self.repo = Path(temp.name)
-        self.env = dict(os.environ, GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1")
+        # The script imports guard_identity under python3, which needs 3.11 and
+        # may be older than the test interpreter on a contributor's machine.
+        tools = tempfile.TemporaryDirectory()
+        self.addCleanup(tools.cleanup)
+        (Path(tools.name) / "python3").symlink_to(sys.executable)
+        self.env = dict(os.environ, GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1",
+                        PATH=tools.name + os.pathsep + os.environ["PATH"])
         self.git("init", "-qb", "main")
         self.git("config", "user.name", "Fixture")
         self.git("config", "user.email", "fixture@example.invalid")

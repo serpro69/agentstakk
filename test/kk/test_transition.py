@@ -52,17 +52,12 @@ class UpgradeFromRelease(InstallFixture):
         wrapper.write_text('#!/bin/sh\ncase " $* " in *kk/lib/run.py*|*" - "*) printf "%s\\n" "$*" >>{} ;; esac\n'
                            'exec {} "$@"\n'.format(shlex.quote(str(self.starts)), shlex.quote(OLD_PYTHON)))
         wrapper.chmod(0o755)
-        # The fake vendor CLIs keep running on the test interpreter, which the new
-        # side can also find by its versioned name wherever it is installed.
-        vendors = self.root / "vendor-bin"
-        vendors.mkdir()
-        (vendors / "python3.{}".format(sys.version_info[1])).symlink_to(sys.executable)
-        for name in ("claude", "codex"):
-            shim = vendors / name
-            shim.write_text('#!/bin/sh\nexec {} {} "$@"\n'.format(shlex.quote(sys.executable),
-                                                                   shlex.quote(str(ROOT / "test/kk" / name))))
-            shim.chmod(0o755)
-        self.env["PATH"] = os.pathsep.join((str(vendors), str(old_bin), self.env["PATH"]))
+        # The fixture's vendor shims keep the fake CLIs on the test interpreter,
+        # which the new side can also find by its versioned name wherever it is installed.
+        versioned = self.root / "versioned-bin"
+        versioned.mkdir()
+        (versioned / "python3.{}".format(sys.version_info[1])).symlink_to(sys.executable)
+        self.env["PATH"] = os.pathsep.join((str(versioned), str(old_bin), self.env["PATH"]))
         # Like test_lifecycle's fixture releases: the candidate exits abruptly
         # after the checkpoint named in $HOME/stop-at, leaving its journal behind.
         with (self.checkout / "kk/lib/state.py").open("a") as stream:

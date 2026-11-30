@@ -24,6 +24,21 @@ spec.loader.exec_module(loader)
 cli = loader.load_cli(ROOT / "kk/lib", "_kk_tests")
 
 
+def fake_vendors(directory):
+    """Put the fake vendor CLIs in directory, running on the test interpreter.
+
+    Their shebang would pick the caller's python3, which may predate the
+    tomllib the fake Codex needs.
+    """
+    directory.mkdir()
+    for name in ("claude", "codex"):
+        shim = directory / name
+        shim.write_text('#!/bin/sh\nexec {} {} "$@"\n'.format(shlex.quote(sys.executable),
+                                                               shlex.quote(str(ROOT / "test/kk" / name))))
+        shim.chmod(0o755)
+    return directory
+
+
 class InstallFixture(unittest.TestCase):
     def setUp(self):
         temporary = tempfile.TemporaryDirectory()
@@ -34,7 +49,7 @@ class InstallFixture(unittest.TestCase):
         self.toolbox = self.home / "data" / "kk"
         self.env = dict(os.environ, HOME=str(self.home), KK_HOME=str(self.toolbox),
                         CODEX_HOME=str(self.home / ".codex"), XDG_CONFIG_HOME=str(self.home / ".config"),
-                        PATH=str(ROOT / "test/kk") + os.pathsep + os.environ["PATH"])
+                        PATH=str(fake_vendors(self.root / "vendor-bin")) + os.pathsep + os.environ["PATH"])
         self.link = self.home / ".local/bin/kk"
         self.state_file = self.toolbox / "state.json"
         self.checkout = self.root / "checkout"

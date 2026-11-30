@@ -307,16 +307,49 @@ design.md §1 is updated to match.
   - the CI `transition` job.
 
 ## Task 5: `file_digest` and tomllib in tests
-- **Status:** pending
+- **Status:** done
 - **Depends on:** Task 3
 - **Size:** S
 - **Can run in parallel with:** Task 4, Task 6, Task 8
 - **Docs:** [implementation.md#task-5-file_digest-and-tomllib-in-tests](./implementation.md#task-5-file_digest-and-tomllib-in-tests)
 
 ### Subtasks
-- [ ] 5.1 `kk/lib/payload.py` `fingerprint` and `kk/lib/guard_identity.py` (regular files except `MANIFEST`): `hashlib.file_digest` → verify: digests unchanged against a pinned expected value
-- [ ] 5.2 `test/kk/codex`: replace the hand TOML value reader with `tomllib`, keeping the raw-string fallback
-- [ ] 5.3 `test/test-codex-structure.sh`: single `tomllib` validation that fails loudly when unavailable; `test/kk/test_codex.py`: drop the `skipTest` → verify: `bash test/test-kk.sh`, `bash test/test-codex-structure.sh`
+- [x] 5.1 `kk/lib/payload.py` `fingerprint` and `kk/lib/guard_identity.py` (regular files except `MANIFEST`): `hashlib.file_digest` → verify: digests unchanged against a pinned expected value
+- [x] 5.2 `test/kk/codex`: replace the hand TOML value reader with `tomllib`, keeping the raw-string fallback
+- [x] 5.3 `test/test-codex-structure.sh`: single `tomllib` validation that fails loudly when unavailable; `test/kk/test_codex.py`: drop the `skipTest` → verify: `bash test/test-kk.sh`, `bash test/test-codex-structure.sh`
+
+### Execution context
+
+**2026-11-30, observed. Base:** `38b59788` (branch `python-311-floor`, clean tree).
+
+- **No digest was pinned.** `test_guard_identity.py` compares identities with each other and `test_lifecycle.py` compares a fingerprint with itself, so neither catches a changed digest. A new fixture test pins both values, computed with the pre-change code.
+- **The fake Codex ran under the host's `python3`, not the test interpreter.** `InstallFixture` puts `test/kk` on `PATH`, and the fake's shebang is `#!/usr/bin/env python3`. On CI (setup-python's `python3`) and this Mac (3.15) that is 3.11+. On a host whose `python3` is older, with `KK_TEST_PYTHON` naming a newer one, a `tomllib` fake would fail. Task 4's transition test already runs the fakes through shims on `sys.executable`; that moves into `InstallFixture`.
+- **Task 3's bare-`python3` consumers, checked:**
+  - `test/test-kk.sh` (`${KK_TEST_PYTHON:-python3}`): an older interpreter fails somewhere inside the suite. It gets the same up-front 3.11 check and message as `test-hooks.sh`.
+  - `.github/scripts/release-guard-version.sh` imports `guard_identity` under bare `python3`. It runs in `release.yml` and `pre-release.yml` on `ubuntu-latest` (`python3` 3.12), so no change. Its test, `test_release_guard_version.py`, runs it from a contributor's `PATH` and gets a private `python3` pointing at the test interpreter.
+  - `.github/workflows/generated-check.yml` runs `test_migrate` under bare `python3` on `ubuntu-latest`: no change.
+- **The fake Codex had two more direct consumers.** `test_codex_app.py` started it by path (`FAKE`), and `test_codex_activation.py`'s relative-vendor test linked to it from `relative-bin` with `PATH=relative-bin:/usr/bin:/bin`. On macOS, that `/usr/bin/python3` is 3.9. Both now go through the shared `fake_vendors` shims. Found by running the suite with a 3.10 `python3` first on `PATH`: 21 errors in `test_codex_app.py` before the fix.
+- **Pre-existing since Task 3, fixed here (test fixtures only).** Two `test_codex_activation.py` tests restrict `PATH` to `defpath`-like directories. On a host whose only 3.11+ interpreters are in the real `~/.local/bin` (uv), which the test `HOME` hides, the candidate dispatcher refuses with "no Python 3.11+ interpreter found". Affected: `test_adding_codex_to_an_already_active_tag` and `test_relative_vendor_path_and_previously_reviewed_rollback_target`. Both failed identically at `38b59788` in a scratch worktree on this host. macOS has Homebrew in pass 1 and CI has `/usr/bin/python3.12`, so neither had seen it. Each test now puts a versioned link to the test interpreter in an absolute directory on its `PATH`.
+- **Residual, released installer (observed in `v0.27.0:install.sh`, `intact`).** With no active release and a pending candidate, the released installer runs the candidate's `payload.py` through `runpy` under its own `python3`. After this task, that `fingerprint` call raises `AttributeError` under 3.10 or older. Neither `intact` nor the bootstrap catches it (released `install.sh:57`, `:174`), so the run ends in a traceback. Before, `fingerprint` passed and `package()` imported the candidate's `cli.py`. Rule 1 then raised the floor `ValueError` with `finish it with: KK_HOME=<home> <home>/staging/<v>/kk/bin/kk upgrade`, and the bootstrap printed it as `kk: …`. `run.py`'s own check runs only as `__main__` and doesn't apply here. (Corrected 2026-11-30 after review; the first version said `run.py` refused.) So the change loses Rule 1's finishing command on this path; both outcomes stop before anything is activated. It takes an interrupted first install by this release, retried with a v0.27 or older installer under an old `python3`. The first attempt through that installer still gets Rule 1's message; only the retry is affected. Recovery: rerun the current `install.sh`. It selects a 3.11+ interpreter and resumes the pending candidate through its own `intact()`.
+
+  *Decision (author, 2026-11-30, within the accepted design; the user may override):* keep `hashlib.file_digest` in `payload.fingerprint`. Codex (P2) proposed keeping the chunked loop as a fallback for interpreters without `file_digest`. The `code-reviewer` (P3) recommended keeping the code and correcting this record. A fallback keeps a second hashing path alive for one rare, already fail-safe path. Success criterion 3 covers upgrades from v0.27, not a retried first install through a released installer. Design §4's note "the new `install.sh` guarantees 3.11 there" overlooked released installers; this entry records the gap. *Next action (Task 9, unassigned):* name the residual and the recovery ("rerun the current `install.sh`") in ADR 0017's transition residuals and the release notes. *Verify:* ADR and release-note review.
+
+**Verification (author-run, 2026-11-30; Linux x86_64, jammy-based; `/usr/bin/python3` 3.10.12; uv 3.8, 3.9, 3.11.13, 3.12.11 and 3.14.10 in `~/.local/bin`):**
+- Digests: the fixture and the real `kodex-guard` identity, `kodex-guard` fingerprint and `kodex-plugin` fingerprint are byte-identical before and after the change. The pins in `test_digests.py` were computed with the pre-change code. Mutation: hashing only the first 256 KiB fails the fingerprint pin; reverted.
+- `bash test/test-kk.sh` with a 3.10 `python3` first on `PATH`, `KK_TEST_PYTHON` = uv 3.11.13 and `KK_TEST_OLD_PYTHON` = uv 3.9: 140 tests, OK, none skipped. Both transition tests (v0.27.0, v0.26.1) passed, the first Linux run of them.
+- Default `PATH` (`python3` = 3.12.11): `test_digests`, `test_codex_app`, `test_codex_activation`, `test_claude_launch`, `test_release_guard_version`, `test_guard_identity` and `test_codex` pass. An earlier full run in this environment failed only the two Task 3 fixture tests above.
+- `bash test/test-codex-structure.sh`: 34 assertions passed (7 TOML files: `.codex/config.toml` and the six agent files) under 3.12 and under `KK_TEST_PYTHON` = 3.11. With a 3.10 `python3` it exits 1 with the `tomllib` message. `test-kk.sh` with `KK_TEST_PYTHON=/usr/bin/python3` exits 1 with its 3.11 message.
+- `make typecheck`: both configurations 0 errors. `shellcheck test/test-kk.sh test/test-codex-structure.sh`: only the existing SC1091 note.
+- Not run: macOS, CI. The guard is untouched, so its suites weren't rerun.
+
+**Review outcome (`/kk:review-code` isolated, one round, 2026-11-30):**
+- `code-reviewer` (Claude): COMMENT, no P0–P2, no code changes requested. It found digest stability, cross-version consumers, the fake Codex's parse equivalence and the shims Supported from source. Its P3 (the record's wrong "before" state for the released-installer residual) is fixed above.
+- Codex via clink (OpenAI, provider assumed from PAL's shipped manifest): REQUEST_CHANGES. It read the criteria, the diff and the sources; receipt was observed in its command log.
+  - P2: the released-installer residual. The author decided to keep the code, recorded above. Codex's argument and the alternative it proposed are preserved there.
+  - P3: the TOML-date fidelity of the fake Codex. Not changed: `tomllib` returns `date`/`time` objects for TOML datetime literals, which the fake's `json.dumps` reply can't serialize, but no test passes a datetime flag and kk's emitter never produces one. The `code-reviewer` listed the same point as hypothetical. *If a test ever needs it:* serialize the reply with `default=str`.
+  - P3: the TOML file count in this record (10 → 7). Fixed.
+- The authoring provider, Anthropic, was excluded from the clink roster; `agy` was missing and `gemini` is retired.
+- **Observation (pre-existing, optional, unassigned):** the fake Claude still runs on the host `python3` in `test_codex_activation.py` (`claude_only`, the test at line ~293) and in `test_claude_launch.py`'s relative `bin` test. It parses on 3.6, so this works anywhere a `/usr/bin/python3` exists. *Next action if needed:* link to the `vendor-bin/claude` shim. *Verify:* those tests on a host without `/usr/bin/python3`.
 
 ## Task 6: Typing pass for kk
 - **Status:** pending

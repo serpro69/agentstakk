@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 import shutil
 import subprocess
+import tomllib
 import unittest
 from unittest.mock import patch
 
@@ -430,10 +431,6 @@ class CodexFiles(InstallFixture):
         self.assertTrue(extra.is_file())
 
     def test_toml_round_trip(self):
-        try:
-            import tomllib
-        except ImportError:
-            self.skipTest("tomllib unavailable")
         baseline, explicit, instructions, native = cli.codex_profile.compose(ROOT, {})
         settings = cli.codex_profile.merge([*baseline, (("developer_instructions",), instructions)])
         values = tomllib.loads("\n".join(cli.codex_profile.config_flags(settings)[1::2]))
