@@ -10,13 +10,14 @@ from pathlib import Path
 import sys
 from types import ModuleType
 
-FLOOR = (3, 9)
+FLOOR = (3, 11)
 
 
 def require_python() -> None:
     if sys.version_info < FLOOR:
-        sys.exit("kk: Python {}.{} or newer is required; {} found".format(
-            *FLOOR, ".".join(map(str, sys.version_info[:3]))))
+        sys.exit("kk: Python {}.{} or newer is required; {} found; install it with uv, Homebrew, "
+                 "or your distribution's python3.{} package".format(
+                     *FLOOR, ".".join(map(str, sys.version_info[:3])), FLOOR[1]))
 
 
 def load_cli(directory: Path, package: str) -> ModuleType:
@@ -27,8 +28,7 @@ def load_cli(directory: Path, package: str) -> ModuleType:
         raise ImportError("cannot load kk from {}".format(directory))
     cli = importlib.util.module_from_spec(spec)
     sys.modules[spec.name] = cli
-    # Python's stubs omit exec_module from Loader before 3.10; source loaders implement it.
-    spec.loader.exec_module(cli)  # pyright: ignore[reportAttributeAccessIssue, reportUnknownMemberType]
+    spec.loader.exec_module(cli)
     return cli
 
 

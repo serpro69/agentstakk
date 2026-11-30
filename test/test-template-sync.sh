@@ -24,7 +24,9 @@ GITHUB_OUTPUT="$fixture/old-ci-output" "$old_ci_sync" --version latest --ci --ou
 test "$(cat "$fixture/old-ci-output")" = has_changes=false
 test ! -e .github/sync-staging
 
-python3 -I -B "$root/kk/lib/run.py" migrate --help | grep -F 'v0.26.0+retirement.1'
+# The dispatcher selects a Python 3.11+ interpreter even where python3 is older;
+# with no state.json under KK_HOME it runs this checkout's run.py.
+KK_HOME="$fixture/kk-home" "$root/kk/bin/kk" migrate --help | grep -F 'v0.26.0+retirement.1'
 
 # Exercise handoff from the original released updater, as installed downstream.
 tag=v0.26.0-rc.4

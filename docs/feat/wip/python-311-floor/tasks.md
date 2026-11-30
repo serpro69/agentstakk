@@ -131,20 +131,88 @@ All runs passed the local 60 ms Read and 100 ms Bash limits. Run-to-run noise on
 - **(Owner: Task 4)** With the 3.9 CI leg removed, nothing in CI runs `guard.py` on 3.9 (design Rule 2) until Task 4's transition job lands. Task 8 can run in parallel with Task 2, so its regex changes are checked only by the 3.9 AST test and pyright until then.
 
 ## Task 3: kk discovery and floor
-- **Status:** pending
+- **Status:** done
 - **Depends on:** Task 2
 - **Size:** M
 - **Can run in parallel with:** Task 8
 - **Docs:** [implementation.md#task-3-kk-discovery-and-floor](./implementation.md#task-3-kk-discovery-and-floor)
 
 ### Subtasks
-- [ ] 3.1 `kk/bin/kk`: add the identical search block; use the selected interpreter for self-location and both exec lines; explicit "no Python 3.11+ interpreter found" error; leave the `jq` release selection byte-for-byte unchanged
-- [ ] 3.2 `install.sh`: add the identical block, run the heredoc under the selected interpreter; bootstrap floor `(3, 11)` with install hint, still 3.6-parseable
-- [ ] 3.3 `kk/lib/run.py`: `FLOOR = (3, 11)` plus install hint; remove the pre-3.10 `exec_module` pyright ignore
-- [ ] 3.4 Move the `kk/lib` pyright environment to 3.11 → verify: `make typecheck`
-- [ ] 3.5 `test/kk/test_install.py`: floor-message test at 3.10; non-entry grammar checks at 3.11; entry points stay at 3.6 with the no-`__future__` assertion
-- [ ] 3.6 Dispatcher discovery test: private `python3.12` link plus a too-old `python3` → `kk status` from a checkout succeeds
-- [ ] 3.7 Parity test asserting the marked block is identical in `guard.sh`, `kk/bin/kk` and `install.sh` → verify: `bash test/test-kk.sh`; editing one block by hand makes it fail
+- [x] 3.1 `kk/bin/kk`: add the identical search block; use the selected interpreter for self-location and both exec lines; explicit "no Python 3.11+ interpreter found" error; leave the `jq` release selection byte-for-byte unchanged
+- [x] 3.2 `install.sh`: add the identical block, run the heredoc under the selected interpreter; bootstrap floor `(3, 11)` with install hint, still 3.6-parseable
+- [x] 3.3 `kk/lib/run.py`: `FLOOR = (3, 11)` plus install hint; remove the pre-3.10 `exec_module` pyright ignore
+- [x] 3.4 Move the `kk/lib` pyright environment to 3.11 → verify: `make typecheck`
+- [x] 3.5 `test/kk/test_install.py`: floor-message test at 3.10; non-entry grammar checks at 3.11; entry points stay at 3.6 with the no-`__future__` assertion
+- [x] 3.6 Dispatcher discovery test: private `python3.12` link plus a too-old `python3` → `kk status` from a checkout succeeds
+- [x] 3.7 Parity test asserting the marked block is identical in `guard.sh`, `kk/bin/kk` and `install.sh` → verify: `bash test/test-kk.sh`; editing one block by hand makes it fail
+- [x] 3.8 (from Task 2's deferred list) `validation.py`: keep the caller's `~/.local/bin` reachable for the candidate's self-tests, whose `HOME` is a temporary workspace
+
+### Execution context
+
+**2026-11-30, observed. Base:** `1c3d2fb0` (branch `python-311-floor`, clean tree).
+
+**Accepted decision (user, 2026-11-30): probe passes 2 and 3.** Source: Task 2's note "decide in Task 3". Design §1 says the dispatcher "executes the first candidate that exists". That breaks in two cases. An unselected pyenv/asdf shim found in pass 2 (`~/.pyenv/shims/python3.12` when 3.11 is selected) would break every `kk` command. In pass 3, an old `/usr/bin/python3` would hide a working `python3` later on `PATH`. The user chose "Probe pass 2/3" over "Probe runs only" and "Keep design as is". `kk/bin/kk` and `install.sh` behave as follows:
+- Pass 1: run the first existing candidate with no extra process. A versioned name in a standard location proves its version.
+- Passes 2 and 3: start each existing candidate once with `-I -c` (stdin from `/dev/null`, because `install.sh` may be piped to bash). Use it only if it runs and reports ≥ 3.11. Otherwise try the next one.
+- No qualifying candidate: the dispatcher or installer prints `kk: no Python 3.11+ interpreter found; install Python 3.11 or newer (uv, Homebrew, or your distribution's python3.11 package)` and exits 1.
+- The floor checks in `run.py` and the bootstrap remain as backstops for direct invocation.
+design.md §1 is updated to match.
+
+**Observed:** `kk status` from a checkout with no state needs only `bash`, `dirname` and the interpreter on `PATH`, so dispatcher tests can control `PATH` completely. Pass 1 checks newest first, so a `python3.19` stand-in in a private `$HOME/.local/bin` wins over any real interpreter on the host (Task 2's technique). Pass 2 and 3 tests need the standard locations hidden. They run a copy of the dispatcher with those paths rewritten, and the test asserts that every rewrite matched.
+
+**Observed, pyright (3.4 fix within the task; no requirement change).** Moving the `kk/lib` execution environment to 3.11 was not enough: `make typecheck` still failed on `run.py`'s `exec_module` once the ignore was removed. pyright 1.1.414 applies an execution environment's `pythonVersion` to syntax only. It evaluates the standard-library stubs' `sys.version_info` checks at the **top-level** `pythonVersion`.
+- Probes on this host: a `match` statement in the guard was flagged at 3.9. But with the top level at 3.9, `kk/lib` could not see `typing.Self`, `NotRequired` or `hashlib.file_digest`, and `run.py`'s `Loader` lacked `exec_module`, because `importlib._abc` is 3.10+ in typeshed VERSIONS. Design §4's reason for the ignore (stubs before 3.10) was right in substance; the 3.11 environment simply didn't reach the stubs.
+- Raising the top level to 3.11 in one config fixes kk. It also stops pyright from flagging 3.11-only stdlib use in the guard; observed with a `hashlib.file_digest` probe in the guard.
+- **Fix:** `pyrightconfig.json` now has top-level 3.11 and keeps the guard's 3.9 environment for syntax and editors. The new `pyrightconfig.guard.json` checks the guard alone at 3.9. `make typecheck` (and so CI's `typecheck` job) runs both. Verified with probes: the guard run flags `file_digest`, and kk accepts `Self` and `NotRequired`.
+- **Evidence limit (Rule 2):** the bundled typeshed no longer models 3.9; `itertools.pairwise` and `typing.TypeAlias` are unguarded. So pyright cannot catch 3.10-only stdlib use in the guard, before or after this change. Rule 2's stdlib enforcement for 3.10 APIs rests on Task 4's transition job, which runs `guard.py` on a real 3.9. *Next action (Task 9, unassigned):* say so in ADR 0017's Rule 2 consequences. *Verify:* ADR review.
+
+**Test fixture change:** `standalone_downloads` injected its download stub as `python3` on `PATH`. Pass 1 now selects a standard interpreter first, so both standalone tests failed: they never reached the stub. The stub is now `$HOME/.local/bin/python3.19`, which pass 1 selects on any host. This is the same skip-if-host-has-3.19 rule as the discovery tests.
+
+**Validation `HOME` (3.8), superseded during review:** the first version appended the caller's `$HOME/.local/bin` to the self-tests' `PATH`. Codex showed that this breaks when `HOME` contains `:`, and it moved uv interpreters from pass 1 to pass 2, so the self-test could select a different interpreter than production. `validation.validate` now symlinks the caller's exact `python3.11`…`python3.19`, when they are executable regular files, into the private workspace's `.local/bin`. It touches nothing else and lists no directory; an unreadable entry (`OSError`) is skipped. Pass 1 then sees the same versioned names, in the same order, as at runtime. The parity test ties `range(11, 20)` to the block's minor list. `test_selftest_selects_the_callers_uv_interpreter` runs a real `install.sh --local` with a logging `python3.19` that is only in a caller `HOME` containing `:`. It asserts that every interpreter start in the self-test workspace used the private link.
+
+**Assumption 1 (jammy `python3.11` 3.11.0~rc1):** unverified. No Ubuntu 22.04 image is cached on this host, and pulling one was out of proportion for the task.
+
+**Review fixes (2026-11-30, isolated review; no requirement changes):**
+- **CI matrix fidelity (P2, both reviewers).** Pass 1 prefers ubuntu-24.04's `/usr/bin/python3.12` to setup-python's interpreter on `PATH`. So dispatched kk and guard calls would no longer run on the 3.11 or 3.x matrix Python. `machine-delivery.yml`'s test job now links the matrix interpreter as `/usr/local/bin/python3.18` and prints its version. That name outranks 3.12 but stays below the tests' `python3.19` stand-ins, which therefore don't skip.
+- **Probe each pass-2/3 candidate once (Codex P3).** Pass 3 repeats `/usr/bin/python3` when `/usr/bin` is on `PATH`. The loops keep an exact-match `probed` array; an earlier newline-delimited string mismatched on a newline in a `PATH` entry (Codex P3, round 2).
+- **Tests.**
+  - The "old" stand-in starts but reports 3.10 to `-c` code, so a startup-only probe fails the tests (Codex P3).
+  - The discovery class now sits above the `__main__` guard (`code-reviewer` P3).
+  - The parity test also compares the dispatcher's and installer's selection loops, and ties validation's `range(11, 20)` to the block.
+- **`test/test-template-sync.sh`** runs `migrate --help` through `kk/bin/kk` with a private `KK_HOME` instead of bare `python3 run.py`. Bare `python3` would be refused on a host whose `python3` is older (`code-reviewer` P3).
+- **design.md "Not Doing"**: the `KK_PYTHON` bullet no longer claims that `PATH` steers kk (`code-reviewer` P3).
+
+**Verification (author-run on the final revision, 2026-11-30; macOS 27.2.1 arm64; test interpreter Homebrew 3.15.2):**
+- `bash test/test-kk.sh`: 134 tests, OK.
+- `make typecheck`: both runs 0 errors.
+- `shellcheck kk/bin/kk install.sh test/test-template-sync.sh`: clean.
+- `bash test/test-template-sync.sh`: exit 0.
+- Guard checks, unchanged code: `test-hooks.sh` 282 passed, 0 failed, 2 skipped (the same skips as Task 2); `test-guard.sh` OK; `make check-guard` exit 0.
+- The block hashes identically in guard.sh, kk/bin/kk and install.sh.
+- `/bin/bash` 3.2.57:
+  - the dispatcher with `KK_HOME` unset and `PATH=/usr/bin:/bin` ran `status` with exit 0;
+  - in round 1, `install.sh` piped to `bash -s` installed with exit 0.
+- Mutations, each reverted and compared byte for byte; each fails at least one test:
+  - an edit to one block;
+  - skipping the pass-2/3 probe;
+  - a startup-only probe;
+  - no dedupe;
+  - installer-loop drift;
+  - no interpreter links in validation;
+  - a validation range that drifts from the block.
+- Not run: CI, Linux, WSL, a real pyenv shim, a real uv interpreter reached through two symlinks (the self-test link pointing to a uv link).
+
+**Review outcome (`/kk:review-code` isolated, four rounds, 2026-11-30):**
+- `code-reviewer` (Claude) final verdict: COMMENT, pending this record and the full run, then APPROVE for the code. No open code findings.
+- Codex via clink (OpenAI, provider assumed from PAL's shipped manifest) final verdict: no findings in round 4; all of its earlier findings resolved.
+- The authoring provider, Anthropic, was excluded from the clink roster. `agy` and `gemini` were unavailable or retired.
+
+**Deferred:**
+- **(Unassigned) CI confirmation.** *Reason:* CI can't run locally. *Next action:* run machine-delivery's `test` job on this branch. *Verify:* on both legs, the "Make interpreter discovery select the matrix Python" step prints the matrix version and `ln -s` succeeds, and `test-kk.sh` passes with `test_selftest_selects_the_callers_uv_interpreter` not skipped.
+- **(Owner: Task 4) Rollback without a 3.11+ interpreter.** The new dispatcher refuses before it selects a release, so `kk rollback` to v0.27 also needs a 3.11+ interpreter, even though v0.27 itself runs on 3.9. *Next action:* Task 4 records it, and Task 9's release notes name the workaround: run the retained release's own dispatcher. *Verify:* the transition test's rollback step, and the release notes.
+- **(Owner: Tasks 5 and 9) Bare-`python3` consumers.** After Tasks 5–7 make kk/lib need 3.11, these still load kk/lib under bare `python3`: `test/test-kk.sh` (`${KK_TEST_PYTHON:-python3}`), `.github/workflows/generated-check.yml` (`python3 -B -m unittest test_migrate…`) and `.github/scripts/release-guard-version.sh` (which imports `guard_identity`). CI runners have 3.12+, so only contributor hosts are affected. *Next action:* Task 5 checks each one, and Task 9's testing docs state the requirement. *Verify:* each runs on a host whose `python3` is older.
+- **(Residual, accepted decision) Pass 1 is never probed.** A broken versioned interpreter in a standard location makes every `kk` command fail. One example is a stale x86 `/usr/local/bin/python3.13` on Apple Silicon without Rosetta, if it is newer than the native one. The guard would keep working through its broken-shim retry. *Next action (Task 9):* list it in ADR 0017's residuals. *Verify:* ADR review.
+- **(Optional, unassigned)** `KK_GUARD_INTERPRETERS` on the Codex-adapters CI step is redundant with the `python3.18` link. Remove it only after CI confirms the link step.
 
 ## Task 4: Upgrade from v0.27.x
 - **Status:** pending

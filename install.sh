@@ -9,9 +9,80 @@ if [[ -n "$found" && "$found" != "$link" && ! "$found" -ef "$link" ]]; then
     printf 'kk: PATH selects %s ahead of the installer link %s\n' "$found" "$link" >&2
 fi
 
+# BEGIN kk-python-candidates
+# Kept byte-identical in guard.sh, kk/bin/kk and install.sh by a test.
+# kk_python_candidates_fill PASS fills kk_python_candidates with absolute paths.
+# Callers try pass 1, then 2, then 3, building each only when the previous
+# one found nothing usable, so a standard installation never walks PATH.
+# 1. python3.19…python3.11 in the default Homebrew, system and uv locations,
+#    which hooks may lack on PATH. A versioned name proves its own version.
+# 2. The same names in PATH's absolute directories (pyenv, custom uv bin).
+#    Coming second keeps version-manager shims and slow PATH entries off the
+#    normal path wherever a standard location has a qualifying interpreter.
+# 3. Bare python3, whose version is unknown; callers check it against the floor.
+# Empty or relative PATH entries (and a relative HOME) would resolve against
+# the working directory, which is the project, so they are skipped.
+# Builtins only: this runs on every guarded call, so it must never fork.
+kk_python_candidates_fill() {
+    local minor dir rest dirs=()
+    kk_python_candidates=()
+    if [[ $1 == 1 ]]; then
+        dirs=(/opt/homebrew/bin /usr/local/bin /usr/bin)
+        case ${HOME:-} in /*) dirs+=("$HOME/.local/bin") ;; esac
+    else
+        rest=${PATH:-}:
+        while [[ $rest == *:* ]]; do
+            dir=${rest%%:*}
+            rest=${rest#*:}
+            case $dir in /*) dirs+=("$dir") ;; esac
+        done
+    fi
+    if [[ $1 == 3 ]]; then
+        case ${OSTYPE:-} in
+            # Native Homebrew before the Command Line Tools interpreter.
+            darwin*) kk_python_candidates+=(/opt/homebrew/bin/python3 /usr/local/bin/python3 /usr/bin/python3) ;;
+            *) kk_python_candidates+=(/usr/bin/python3 /opt/homebrew/bin/python3 /usr/local/bin/python3) ;;
+        esac
+        for dir in ${dirs[@]+"${dirs[@]}"}; do kk_python_candidates+=("$dir/python3"); done
+        return 0
+    fi
+    for minor in 19 18 17 16 15 14 13 12 11; do
+        for dir in ${dirs[@]+"${dirs[@]}"}; do kk_python_candidates+=("$dir/python3.$minor"); done
+    done
+}
+# END kk-python-candidates
+
+# Pass 1 names prove their version. PATH and bare python3 may be shims for
+# unselected versions or older interpreters, so each is started once to check;
+# pass 3 lists /usr/bin/python3 and the like again when PATH contains them.
+kk_python=
+probed=()
+for pass in 1 2 3; do
+    kk_python_candidates_fill "$pass"
+    for candidate in ${kk_python_candidates[@]+"${kk_python_candidates[@]}"}; do
+        command -v -- "$candidate" >/dev/null 2>&1 || continue
+        if [[ $pass == 1 ]]; then
+            kk_python=$candidate
+            break 2
+        fi
+        for seen in ${probed[@]+"${probed[@]}"}; do
+            if [[ $seen == "$candidate" ]]; then continue 2; fi
+        done
+        probed+=("$candidate")
+        if "$candidate" -I -c 'import sys; sys.exit(sys.version_info < (3, 11))' </dev/null >/dev/null 2>&1; then
+            kk_python=$candidate
+            break 2
+        fi
+    done
+done
+if [[ -z $kk_python ]]; then
+    printf '%s\n' "kk: no Python 3.11+ interpreter found; install Python 3.11 or newer (uv, Homebrew, or your distribution's python3.11 package)" >&2
+    exit 1
+fi
+
 # Hold the same writer lock while resolving the journal,
 # downloading the pinned archive, and handing it to the release's install code.
-exec python3 -I -B - "$root" "$@" <<'PY'
+exec "$kk_python" -I -B - "$root" "$@" <<'PY'
 import argparse
 import fcntl
 import hashlib
@@ -28,8 +99,9 @@ import tempfile
 from urllib.request import urlopen
 
 # Keep this bootstrap parseable by older interpreters so it can say why it stops.
-if sys.version_info < (3, 9):
-    sys.exit("kk: Python 3.9 or newer is required; {} found".format(".".join(map(str, sys.version_info[:3]))))
+if sys.version_info < (3, 11):
+    sys.exit("kk: Python 3.11 or newer is required; {} found; install it with uv, Homebrew, "
+             "or your distribution's python3.11 package".format(".".join(map(str, sys.version_info[:3]))))
 
 
 UPSTREAM = "serpro69/agentstakk"

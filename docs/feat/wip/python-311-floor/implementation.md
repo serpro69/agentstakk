@@ -18,7 +18,7 @@ Read design.md first; it explains why each of these steps is shaped the way it i
 | `klaude-plugin/scripts/guard/run-guard.py` | Guard launcher. It parses on 3.6, holds `FLOOR`, and exits `TOO_OLD` (3) below the floor. |
 | `klaude-plugin/scripts/guard/guard.py` | Guard engine. It must stay runnable on 3.9 (design §3, Rule 2). |
 | `kodex-guard/scripts/guard/*` | Generated copy. Never edit it; run `make generate-guard`. CI runs `make check-guard`. |
-| `pyrightconfig.json` | Strict pyright over `kk/lib` and the canonical guard. |
+| `pyrightconfig.json`, `pyrightconfig.guard.json` | Strict pyright over `kk/lib` (3.11) and the canonical guard (3.9 syntax); the second checks the guard against the 3.9 standard library. `make typecheck` runs both. |
 | `.github/workflows/machine-delivery.yml` | Runs the guard, Codex-hook and kk suites on a Python matrix, plus a `typecheck` job. |
 | `test/test-hooks.sh`, `test/fixtures/guard/interpreter.sh` | Wrapper tests and the stand-in interpreter (`GUARD_FIXTURE_MODE=too-old` and others). Read/Bash p95 latency is measured here. |
 | `test/guard/test_guard.py` | Engine tests, AST drift checks (`test_engine_parses_at_the_floor` area) and the launcher floor test. |
@@ -115,8 +115,8 @@ Files:
 Steps:
 
 1. **`kk/bin/kk`.**
-   - Add the search-list block and select the first existing candidate into a variable.
-   - If none exists, print `kk: no Python 3.11+ interpreter found; install Python 3.11 or newer (uv, Homebrew, or your distribution's python3.11 package)` and exit 1.
+   - Add the search-list block and select into a variable, pass by pass (design §1, decided 2026-11-30): the first existing pass-1 candidate, otherwise the first pass-2/3 candidate whose `-I -c` probe (stdin from `/dev/null`) exits 0 for Python ≥ 3.11.
+   - If none qualifies, print `kk: no Python 3.11+ interpreter found; install Python 3.11 or newer (uv, Homebrew, or your distribution's python3.11 package)` and exit 1.
    - Use the selected interpreter for both the self-location `-c` snippet and the final exec lines. Today all three are hard-coded `python3`.
    - Leave the `jq` release selection byte-for-byte unchanged. The transition in Task 4 depends on its `.active // .candidate.version` behavior.
 2. **`install.sh`.**
@@ -126,7 +126,7 @@ Steps:
 3. **`run.py`.**
    - Set `FLOOR = (3, 11)` and append the install hint to the message.
    - Remove the `exec_module` pyright ignore and its comment, since kk is now checked at 3.11. Keep the 3.6-parseable form otherwise.
-4. **pyright.** Move the `kk/lib` execution environment to `pythonVersion` 3.11.
+4. **pyright.** Check `kk/lib` at 3.11. An execution environment's `pythonVersion` covers syntax only; pyright evaluates the stdlib stubs' version checks at the top-level version (observed 2026-11-30, Task 3). So `pyrightconfig.json` moves to a top-level 3.11 and keeps the guard's 3.9 environment. A new `pyrightconfig.guard.json` checks the guard alone at 3.9, and `make typecheck` runs both.
 5. **Tests.**
    - `test_install.py`:
      - update `test_entry_point_refuses_python_below_the_floor` to a 3.10 version tuple and the new message;

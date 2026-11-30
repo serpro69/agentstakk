@@ -100,11 +100,12 @@ How each consumer uses the list:
   - `KK_GUARD_INTERPRETERS` still overrides the whole list.
   - Exit 3 still means "try the next one".
   - The final denial reads: *no working Python 3.11+ interpreter; install Python 3.11 or newer (uv, Homebrew, or your distribution's python3.11 package)*.
-- **`kk/bin/kk`** executes the first candidate that exists.
-  - If it reaches bare `python3`, `run.py` refuses an old one with the floor message plus the same install hint.
-  - If there is no candidate at all, the dispatcher says so itself, instead of letting bash report `python3: command not found`.
+- **`kk/bin/kk`** selects an interpreter pass by pass (decided 2026-11-30, Task 3):
+  - In pass 1 it uses the first candidate that exists, with no extra process.
+  - In passes 2 and 3 it starts each existing candidate once with `-I -c` and uses the first one that runs and reports 3.11 or newer. Those passes can hold version-manager shims for unselected versions, which exist but fail, and a bare `python3` of unknown version. Probing there costs one Python start per candidate tried, and never happens on a host with a standard installation.
+  - If nothing qualifies, the dispatcher says so itself: *no Python 3.11+ interpreter found*, plus the install hint. Bash no longer reports `python3: command not found`, and run.py's floor refusal is no longer the user-facing path.
   - The dispatcher's own path resolution (`python3 -I -c '…resolve()'`) also uses the selected interpreter.
-- **`install.sh`** selects the same way and runs the heredoc under the result. The bootstrap's own floor check stays as the backstop for a bare `python3`.
+- **`install.sh`** selects the same way and runs the heredoc under the result. `run.py` and the bootstrap keep their floor checks as backstops for direct invocation.
 
 Plugin-only installs get the guard behavior with nothing else to install. Codex adapters call `guard.sh` and inherit it.
 
@@ -230,7 +231,7 @@ The rework stays in proportion and touches only code we run:
 ## Not Doing
 
 - **Production use of `tomllib`:** `config/read` reports every Codex layer, and parsing TOML would mean reimplementing that layering.
-- **A `KK_PYTHON` override for kk:** `PATH` already controls this, and the guard keeps `KK_GUARD_INTERPRETERS`.
+- **A `KK_PYTHON` override for kk:** the guard keeps `KK_GUARD_INTERPRETERS`. `PATH` does not steer kk once a standard location holds a qualifying interpreter, because pass 1 comes first (§1 accepts this cost). Steer it by adding or removing a versioned name in a standard location, as CI does with `/usr/local/bin/python3.18` (corrected 2026-11-30, Task 3 review).
 - **Possessive quantifiers or `(?>…)` in `guard.py`:** they would break Rule 2.
 - **Hand-written modernization sweeps** (`match`, `zip(strict=)`, `contextlib.chdir`): use them only where touched code is simpler for it. `str.removeprefix` is already available on 3.9.
 - **A floor for `cpr.py` and `prepare_instructions.py`:** they run on any `python3`, and nothing needs 3.11 there.
