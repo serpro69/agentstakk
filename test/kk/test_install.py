@@ -5,7 +5,9 @@ import io
 import json
 import os
 from pathlib import Path
+import re
 import runpy
+import shlex
 import shutil
 import subprocess
 import sys
@@ -55,6 +57,17 @@ class InstallFixture(unittest.TestCase):
 
     def state(self):
         return json.loads(self.state_file.read_text())
+
+
+SEARCH_BEGIN, SEARCH_END = "# BEGIN kk-python-candidates\n", "# END kk-python-candidates\n"
+SHELL_ENTRY_POINTS = ("klaude-plugin/scripts/guard/guard.sh", "kk/bin/kk", "install.sh")
+NO_PYTHON = ("kk: no Python 3.11+ interpreter found; install Python 3.11 or newer "
+             "(uv, Homebrew, or your distribution's python3.11 package)\n")
+
+
+def search_block(text):
+    start = text.index(SEARCH_BEGIN)
+    return text[start:text.index(SEARCH_END, start) + len(SEARCH_END)]
 
 
 class FirstInstall(InstallFixture):
@@ -263,11 +276,11 @@ class FirstInstall(InstallFixture):
     def test_floor_syntax(self):
         # The entry points report the floor, so they must load on interpreters below it,
         # down to a distribution's 3.6. ast cannot see future features, so check that too.
-        # Python 3.13+ documents (3, 7) as its lowest grammar version; the 3.9 CI job checks 3.6.
+        # Python 3.13+ documents (3, 7) as its lowest grammar version; the 3.11 CI job checks 3.6.
         entry = (3, 6) if sys.version_info < (3, 13) else (3, 7)
         for path in (ROOT / "kk/lib").glob("*.py"):
             with self.subTest(path=path):
-                version = entry if path.name == "run.py" else (3, 9)
+                version = entry if path.name == "run.py" else (3, 11)
                 ast.parse(path.read_text(), filename=str(path), feature_version=version)
         installer = (ROOT / "install.sh").read_text()
         bootstrap = installer.split("<<'PY'\n", 1)[1].rsplit("\nPY\n", 1)[0]
@@ -279,10 +292,11 @@ class FirstInstall(InstallFixture):
 
     def test_entry_point_refuses_python_below_the_floor(self):
         run = runpy.run_path(str(ROOT / "kk/lib/run.py"))
-        with patch.object(sys, "version_info", (3, 8, 20, "final", 0)):
+        with patch.object(sys, "version_info", (3, 10, 14, "final", 0)):
             with self.assertRaises(SystemExit) as raised:
                 run["require_python"]()
-        self.assertEqual(str(raised.exception), "kk: Python 3.9 or newer is required; 3.8.20 found")
+        self.assertEqual(str(raised.exception), "kk: Python 3.11 or newer is required; 3.10.14 found; "
+                         "install it with uv, Homebrew, or your distribution's python3.11 package")
 
     def test_archive_round_trip_and_tag_validation(self):
         archive = self.root / "release.tar"
@@ -312,7 +326,12 @@ class FirstInstall(InstallFixture):
         with tarfile.open(archive, "w:gz") as tar:
             tar.add(self.checkout, "repo-commit")
         journal = self.root / "urls"
-        python = self.root / "python3"
+        # Interpreter discovery tries python3.19 in $HOME/.local/bin before any
+        # host interpreter, so install.sh selects this stand-in on every host.
+        if any(Path(directory, "python3.19").exists() for directory in ("/opt/homebrew/bin", "/usr/local/bin", "/usr/bin")):
+            self.skipTest("host has a standard python3.19, which comes before $HOME/.local/bin")
+        python = self.home / ".local/bin/python3.19"
+        python.parent.mkdir(parents=True, exist_ok=True)
         python.write_text("#!" + sys.executable + " -I\n" + """
 import io, json, os, sys
 from pathlib import Path
@@ -331,8 +350,7 @@ with patch("urllib.request.urlopen", download):
     exec(compile(sys.stdin.read(), "install.sh", "exec"), {"__name__": "__main__"})
 """)
         python.chmod(0o755)
-        env = dict(self.env, PATH=str(self.root) + os.pathsep + self.env["PATH"],
-                   KK_TEST_URLS=str(journal), KK_TEST_TAG=version, KK_TEST_ARCHIVE=str(archive))
+        env = dict(self.env, KK_TEST_URLS=str(journal), KK_TEST_TAG=version, KK_TEST_ARCHIVE=str(archive))
         return env, version, journal
 
     def test_standalone_latest_and_recovery_from_original_fork(self):
@@ -385,6 +403,124 @@ with patch("urllib.request.urlopen", download):
                 buffer.seek(0)
                 with self.assertRaisesRegex(ValueError, "unsafe archive|absolute link|escaping payload"):
                     cli.payload.extract(buffer, Path(destination), ["kk"])
+
+
+class InterpreterDiscovery(InstallFixture):
+    """The dispatcher and installer select a Python 3.11+ interpreter by name (design §1)."""
+
+    def setUp(self):
+        super().setUp()
+        self.log = self.root / "interpreters"
+        self.tools = self.root / "tools"
+        self.tools.mkdir()
+        for utility in ("bash", "dirname"):
+            (self.tools / utility).symlink_to(shutil.which(utility))
+        self.standard = self.root / "standard"
+
+    def standin(self, path, mode="real"):
+        """An interpreter that logs each start.
+
+        "broken" fails to start, like a version-manager shim for an unselected
+        version. "old" starts but reports Python 3.10 to code run with -c.
+        """
+        path.parent.mkdir(parents=True, exist_ok=True)
+        real = shlex.quote(sys.executable)
+        body = {
+            "real": 'exec {} "$@"'.format(real),
+            "broken": "exit 1",
+            "old": ('if [ "$1" = -I ] && [ "$2" = -c ]; then\n'
+                    '    exec {0} -I -c \'import sys; sys.version_info = (3, 10, 14, "final", 0); exec(sys.argv[1])\' "$3"\n'
+                    'fi\nexec {0} "$@"').format(real),
+        }[mode]
+        path.write_text('#!/bin/sh\nprintf "%s\\n" "$0" >>{}\n{}\n'.format(shlex.quote(str(self.log)), body))
+        path.chmod(0o755)
+        return str(path)
+
+    def started(self):
+        return self.log.read_text().splitlines() if self.log.exists() else []
+
+    def hide_standard_locations(self, script):
+        """Point the search block's standard locations at private directories."""
+        text = script.read_text()
+        block = search_block(text)
+        isolated = block
+        for directory in ("/opt/homebrew/bin", "/usr/local/bin", "/usr/bin"):
+            private = self.standard / directory.strip("/").replace("/", "-")
+            self.assertIn(directory, isolated)
+            isolated = isolated.replace(directory, shlex.quote(str(private)))
+        script.write_text(text.replace(block, isolated))
+
+    def run_with(self, command, path, ok=True):
+        return self.invoke(*command, ok=ok, env={"HOME": str(self.home), "KK_HOME": str(self.toolbox), "PATH": path})
+
+    def test_search_block_is_identical_in_every_shell_entry_point(self):
+        sources = {name: (ROOT / name).read_text() for name in SHELL_ENTRY_POINTS}
+        for name, text in sources.items():
+            with self.subTest(script=name):
+                self.assertEqual(text.count(SEARCH_BEGIN), 1)
+        self.assertEqual(len({search_block(text) for text in sources.values()}), 1,
+                         "edit the kk-python-candidates block identically in " + ", ".join(SHELL_ENTRY_POINTS))
+        # The dispatcher and installer must also select the same way.
+        selections = {name: sources[name].split(SEARCH_END, 1)[1].split(NO_PYTHON.rstrip("\n"), 1)[0]
+                      for name in ("kk/bin/kk", "install.sh")}
+        self.assertIn("kk_python=", selections["kk/bin/kk"])
+        self.assertEqual(selections["kk/bin/kk"], selections["install.sh"])
+        # Validation exposes the caller's uv interpreters under the same names.
+        minors = [int(minor) for minor in re.search(r"for minor in ([0-9 ]+); do", search_block(sources["install.sh"])).group(1).split()]
+        self.assertIn("range({}, {})".format(min(minors), max(minors) + 1), (ROOT / "kk/lib/validation.py").read_text())
+
+    def test_versioned_uv_interpreter_beats_an_old_python3_without_a_probe(self):
+        if any(Path(directory, "python3.19").exists() for directory in ("/opt/homebrew/bin", "/usr/local/bin", "/usr/bin")):
+            self.skipTest("host has a standard python3.19, which comes before $HOME/.local/bin")
+        uv = self.standin(self.home / ".local/bin/python3.19")
+        self.standin(self.root / "old/python3", "old")
+        self.run_with([self.checkout / "kk/bin/kk", "status"], "{}:{}".format(self.root / "old", self.tools))
+        self.assertEqual(self.started(), [uv])
+
+    def test_selftest_selects_the_callers_uv_interpreter(self):
+        # Validation runs the candidate's dispatcher and hooks under a private
+        # HOME; the caller's $HOME/.local/bin interpreters must stay selectable.
+        if any(Path(directory, "python3.19").exists() for directory in ("/opt/homebrew/bin", "/usr/local/bin", "/usr/bin")):
+            self.skipTest("host has a standard python3.19, which comes before $HOME/.local/bin")
+        # A HOME containing the PATH separator must work as well.
+        home = self.root / "uv{}home".format(os.pathsep)
+        self.standin(home / ".local/bin/python3.19")
+        self.invoke(ROOT / "install.sh", "--local", self.checkout, env=dict(self.env, HOME=str(home)))
+        selftest = [path for path in self.started() if "/kk-selftest-" in path]
+        self.assertTrue(selftest, self.started())
+        self.assertEqual({Path(path).name for path in selftest}, {"python3.19"})
+        self.assertFalse([path for path in selftest if not path.endswith("/.local/bin/python3.19")])
+
+    def test_path_candidates_are_probed_past_broken_shims(self):
+        dispatcher = self.checkout / "kk/bin/kk"
+        self.hide_standard_locations(dispatcher)
+        shim = self.standin(self.root / "shims/python3.19", "broken")
+        working = self.standin(self.root / "versioned/python3.12")
+        path = "{}:{}:{}".format(self.root / "shims", self.root / "versioned", self.tools)
+        self.assertIn("Active: none", self.run_with([dispatcher, "status"], path).stdout)
+        self.assertEqual(self.started(), [shim, working, working])
+
+    def test_old_bare_python3_is_skipped_for_a_later_working_one(self):
+        dispatcher = self.checkout / "kk/bin/kk"
+        self.hide_standard_locations(dispatcher)
+        old = self.standin(self.standard / "usr-bin/python3", "old")
+        working = self.standin(self.root / "later/python3")
+        # The old interpreter's directory is also on PATH; it is still probed once.
+        path = "{}:{}:{}".format(self.tools, self.standard / "usr-bin", self.root / "later")
+        self.run_with([dispatcher, "status"], path)
+        self.assertEqual(self.started(), [old, working, working])
+
+    def test_dispatcher_and_installer_refuse_without_a_qualifying_interpreter(self):
+        dispatcher = self.checkout / "kk/bin/kk"
+        for script in (dispatcher, self.standalone):
+            self.hide_standard_locations(script)
+        self.standin(self.standard / "usr-bin/python3", "broken")
+        self.standin(self.root / "old/python3", "old")
+        path = "{}:{}".format(self.root / "old", self.tools)
+        for command in ([dispatcher, "status"], [self.standalone, "--local", self.checkout]):
+            with self.subTest(command=command[0].name):
+                self.assertEqual(self.run_with(command, path, ok=False).stderr, NO_PYTHON)
+        self.assertFalse(self.toolbox.exists())
 
 
 if __name__ == "__main__":

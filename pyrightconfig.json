@@ -1,10 +1,9 @@
 {
   "include": ["kk/lib", "klaude-plugin/scripts/guard"],
   "strict": ["kk/lib", "klaude-plugin/scripts/guard"],
-  "pythonVersion": "3.9",
+  "pythonVersion": "3.11",
   "executionEnvironments": [
-    { "root": "klaude-plugin/scripts/guard", "pythonVersion": "3.9" },
-    { "root": "kk/lib", "pythonVersion": "3.9" }
+    { "root": "klaude-plugin/scripts/guard", "pythonVersion": "3.9" }
   ],
   "reportMissingModuleSource": "none"
 }

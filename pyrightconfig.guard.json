@@ -1,0 +1,6 @@
+{
+  "include": ["klaude-plugin/scripts/guard"],
+  "strict": ["klaude-plugin/scripts/guard"],
+  "pythonVersion": "3.9",
+  "reportMissingModuleSource": "none"
+}

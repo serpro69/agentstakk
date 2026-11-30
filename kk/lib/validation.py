@@ -69,6 +69,22 @@ def validate(root: Path) -> None:
     with tempfile.TemporaryDirectory(prefix="kk-selftest-") as folder:
         workspace = Path(folder).resolve()
         env = {key: value for key, value in os.environ.items() if not key.startswith("KK_GUARD_")}
+        # Interpreter discovery looks in $HOME/.local/bin, uv's default location,
+        # which the private HOME below hides. Linking the caller's versioned
+        # interpreters there lets the self-tests select one as the candidate would
+        # at runtime, without exposing anything else from the caller's directory.
+        # The names match the kk-python-candidates block's versions (3.19 to 3.11).
+        caller_bin = Path(os.environ.get("HOME", ""), ".local/bin")
+        if caller_bin.is_absolute():
+            for minor in range(11, 20):
+                interpreter = caller_bin / "python3.{}".format(minor)
+                try:
+                    usable = interpreter.is_file() and os.access(interpreter, os.X_OK)
+                except OSError:  # An unreadable entry is simply not a candidate.
+                    usable = False
+                if usable:
+                    (workspace / ".local/bin").mkdir(parents=True, exist_ok=True)
+                    (workspace / ".local/bin" / interpreter.name).symlink_to(interpreter)
         env.update(HOME=str(workspace), KK_GUARD_PROJECT_ROOT=str(workspace),
                    CLAUDE_PROJECT_DIR=str(workspace), CLAUDE_PLUGIN_ROOT=str(plugin))
         # Verify both entry points against a private journal before staging.

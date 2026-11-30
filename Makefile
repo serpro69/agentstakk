@@ -37,9 +37,13 @@ test-structure:
 	bash test/test-plugin-structure.sh
 	bash test/test-codex-structure.sh
 
-# Strict pyright over kk/lib and the canonical guard; scope and floor live in pyrightconfig.json.
+# Strict pyright over kk/lib (3.11) and the canonical guard (3.9, for the v0.27 upgrade
+# self-test). An execution environment's pythonVersion governs syntax only; pyright
+# evaluates the standard library stubs' version checks at the top-level version, so
+# the guard's 3.9 standard library needs its own run.
 typecheck:
 	npx --yes pyright@$(PYRIGHT_VERSION)
+	npx --yes pyright@$(PYRIGHT_VERSION) -p pyrightconfig.guard.json
 
 plugin-graph:
 	go test ./cmd/plugin-graph/...

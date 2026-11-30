@@ -24,6 +24,14 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
           check-latest: true
+      # Interpreter discovery tries versioned names in standard locations before
+      # PATH, newest first, so the runner's /usr/bin/python3.12 would outrank the
+      # matrix interpreter for every dispatched kk and guard call. python3.18
+      # outranks it and stays below the python3.19 stand-ins the tests create.
+      - name: Make interpreter discovery select the matrix Python
+        run: |
+          sudo ln -s "${{ steps.python.outputs.python-path }}" /usr/local/bin/python3.18
+          /usr/local/bin/python3.18 -c 'import sys; print(sys.version)'
       - name: Guard engine
         run: bash test/test-guard.sh
       - name: Codex adapters
