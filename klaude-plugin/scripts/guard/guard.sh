@@ -2,7 +2,8 @@
 # Fail-closed entry point, adapted from safe-claude-code's hooks/guard.sh.
 # Dispatch belongs to guard.py: even a read without config must reach it.
 # Python runs isolated from PYTHON*, site packages and startup customizations.
-# Absolute candidates come first; PATH is the final fallback for pyenv/uv.
+# Versioned interpreters in standard locations come first, then versioned names
+# in PATH's absolute directories (pyenv, custom uv locations), then bare python3.
 set -Eeuo pipefail
 set -f
 
@@ -45,66 +46,111 @@ trap 'rm -rf -- "$scratch"' EXIT
 cat <&3 >"$scratch/payload" || fail_closed "cannot read hook payload"
 exec 3<&-
 
+# BEGIN kk-python-candidates
+# Kept byte-identical in guard.sh, kk/bin/kk and install.sh by a test.
+# kk_python_candidates_fill PASS fills kk_python_candidates with absolute paths.
+# Callers try pass 1, then 2, then 3, building each only when the previous
+# one found nothing usable, so a standard installation never walks PATH.
+# 1. python3.19…python3.11 in the default Homebrew, system and uv locations,
+#    which hooks may lack on PATH. A versioned name proves its own version.
+# 2. The same names in PATH's absolute directories (pyenv, custom uv bin).
+#    Coming second keeps version-manager shims and slow PATH entries off the
+#    normal path wherever a standard location has a qualifying interpreter.
+# 3. Bare python3, whose version is unknown; callers check it against the floor.
+# Empty or relative PATH entries (and a relative HOME) would resolve against
+# the working directory, which is the project, so they are skipped.
+# Builtins only: this runs on every guarded call, so it must never fork.
+kk_python_candidates_fill() {
+    local minor dir rest dirs=()
+    kk_python_candidates=()
+    if [[ $1 == 1 ]]; then
+        dirs=(/opt/homebrew/bin /usr/local/bin /usr/bin)
+        case ${HOME:-} in /*) dirs+=("$HOME/.local/bin") ;; esac
+    else
+        rest=${PATH:-}:
+        while [[ $rest == *:* ]]; do
+            dir=${rest%%:*}
+            rest=${rest#*:}
+            case $dir in /*) dirs+=("$dir") ;; esac
+        done
+    fi
+    if [[ $1 == 3 ]]; then
+        case ${OSTYPE:-} in
+            # Native Homebrew before the Command Line Tools interpreter.
+            darwin*) kk_python_candidates+=(/opt/homebrew/bin/python3 /usr/local/bin/python3 /usr/bin/python3) ;;
+            *) kk_python_candidates+=(/usr/bin/python3 /opt/homebrew/bin/python3 /usr/local/bin/python3) ;;
+        esac
+        for dir in ${dirs[@]+"${dirs[@]}"}; do kk_python_candidates+=("$dir/python3"); done
+        return 0
+    fi
+    for minor in 19 18 17 16 15 14 13 12 11; do
+        for dir in ${dirs[@]+"${dirs[@]}"}; do kk_python_candidates+=("$dir/python3.$minor"); done
+    done
+}
+# END kk-python-candidates
+
 # Override is a whitespace-separated list of executable names/paths, not shell
 # code. An explicitly empty list means no candidates (useful in failure tests).
-default_interpreters='/usr/bin/python3 /opt/homebrew/bin/python3 /usr/local/bin/python3 python3'
-case "${OSTYPE:-}" in
-    darwin*)
-        # Prefer native Homebrew Python over the slower Command Line Tools
-        # interpreter, while retaining the system and PATH fallbacks.
-        default_interpreters='/opt/homebrew/bin/python3 /usr/local/bin/python3 /usr/bin/python3 python3'
-        ;;
-esac
-interpreters=${KK_GUARD_INTERPRETERS-"$default_interpreters"}
+IFS=$' \t\n'
+if [[ ${KK_GUARD_INTERPRETERS+set} ]]; then passes=(override); else passes=(1 2 3); fi
 python_flags=(-I -S)
 # The Codex plugin must leave its reviewed bundle byte-identical across calls.
 if [[ ${1:-} == --no-bytecode ]]; then python_flags+=(-B); fi
-IFS=$' \t\n'
-for candidate in $interpreters; do
-    command -v -- "$candidate" >/dev/null 2>&1 || continue
-    # The engine uses only the standard library; site initialization is unused.
-    if { "$candidate" "${python_flags[@]}" "$GUARD_RUNNER" <"$scratch/payload"; } >"$scratch/out" 2>"$scratch/err"; then
-        rc=0
+for pass in "${passes[@]}"; do
+    if [[ $pass == override ]]; then
+        # Word splitting without globbing (set -f above).
+        # shellcheck disable=SC2206
+        kk_python_candidates=($KK_GUARD_INTERPRETERS)
     else
-        rc=$?
+        kk_python_candidates_fill "$pass"
     fi
-    case "$rc" in
-        0)
-            # Silence is the normal allow. A config warning may contain only
-            # systemMessage; an allow decision is never part of the contract.
-            if [[ -s "$scratch/out" ]]; then
-                jq -e -s 'length == 1 and (.[0] | type == "object" and
-                    keys == ["systemMessage"] and (.systemMessage | type == "string"))' \
-                    "$scratch/out" >/dev/null 2>&1 || fail_closed "malformed engine output"
-            fi
-            ;;
-        2)
-            jq -e -s --rawfile diagnostics "$scratch/err" '
-                length == 1 and (.[0].hookSpecificOutput |
-                    .hookEventName == "PreToolUse" and .permissionDecision == "deny" and
-                    (.permissionDecisionReason | type == "string" and test("\\S"))) and
-                ($diagnostics | test("\\S"))' "$scratch/out" >/dev/null 2>&1 ||
-                fail_closed "malformed engine denial or missing stderr reason"
-            ;;
-        3)
-            # run-guard.py found this interpreter older than the engine's floor.
-            continue
-            ;;
-        *)
-            # A macOS interpreter shim can exist without working. Retry only
-            # when the interpreter itself fails; an engine crash must block.
-            if "$candidate" -I -S -c 'import sys' >/dev/null 2>&1; then
-                fail_closed "guard.py exited unexpectedly with status $rc"
-            fi
-            continue
-            ;;
-    esac
-    # Missing/unreadable captures must still fail closed. Empty captures need
-    # no subprocess, which is the ordinary allow path for both streams.
-    [[ -f "$scratch/err" && -r "$scratch/err" && -f "$scratch/out" && -r "$scratch/out" ]] ||
-        fail_closed "cannot read engine output"
-    if [[ -s "$scratch/err" ]]; then cat "$scratch/err" >&2; fi
-    if [[ -s "$scratch/out" ]]; then cat "$scratch/out"; fi
-    exit "$rc"
+    # The guarded expansion keeps an empty list valid under set -u in Bash < 4.4.
+    for candidate in ${kk_python_candidates[@]+"${kk_python_candidates[@]}"}; do
+        command -v -- "$candidate" >/dev/null 2>&1 || continue
+        # The engine uses only the standard library; site initialization is unused.
+        if { "$candidate" "${python_flags[@]}" "$GUARD_RUNNER" <"$scratch/payload"; } >"$scratch/out" 2>"$scratch/err"; then
+            rc=0
+        else
+            rc=$?
+        fi
+        case "$rc" in
+            0)
+                # Silence is the normal allow. A config warning may contain only
+                # systemMessage; an allow decision is never part of the contract.
+                if [[ -s "$scratch/out" ]]; then
+                    jq -e -s 'length == 1 and (.[0] | type == "object" and
+                        keys == ["systemMessage"] and (.systemMessage | type == "string"))' \
+                        "$scratch/out" >/dev/null 2>&1 || fail_closed "malformed engine output"
+                fi
+                ;;
+            2)
+                jq -e -s --rawfile diagnostics "$scratch/err" '
+                    length == 1 and (.[0].hookSpecificOutput |
+                        .hookEventName == "PreToolUse" and .permissionDecision == "deny" and
+                        (.permissionDecisionReason | type == "string" and test("\\S"))) and
+                    ($diagnostics | test("\\S"))' "$scratch/out" >/dev/null 2>&1 ||
+                    fail_closed "malformed engine denial or missing stderr reason"
+                ;;
+            3)
+                # run-guard.py found this interpreter older than the engine's floor.
+                continue
+                ;;
+            *)
+                # A macOS interpreter shim can exist without working. Retry only
+                # when the interpreter itself fails; an engine crash must block.
+                if "$candidate" -I -S -c 'import sys' >/dev/null 2>&1; then
+                    fail_closed "guard.py exited unexpectedly with status $rc"
+                fi
+                continue
+                ;;
+        esac
+        # Missing/unreadable captures must still fail closed. Empty captures need
+        # no subprocess, which is the ordinary allow path for both streams.
+        [[ -f "$scratch/err" && -r "$scratch/err" && -f "$scratch/out" && -r "$scratch/out" ]] ||
+            fail_closed "cannot read engine output"
+        if [[ -s "$scratch/err" ]]; then cat "$scratch/err" >&2; fi
+        if [[ -s "$scratch/out" ]]; then cat "$scratch/out"; fi
+        exit "$rc"
+    done
 done
-fail_closed "no working Python 3.9+ interpreter; install or repair Python 3.9 or newer"
+fail_closed "no working Python 3.11+ interpreter; install Python 3.11 or newer (uv, Homebrew, or your distribution's python3.11 package)"

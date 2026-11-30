@@ -10,7 +10,15 @@ CAPY_SH="$REPO_ROOT/.claude/scripts/capy.sh"
 guard_test_dir=$(create_temp_dir "guard-hooks")
 TEMP_DIRS+=("$guard_test_dir")
 mkdir -p "$guard_test_dir/project" "$guard_test_dir/home"
-TEST_PYTHON=$(command -v python3)
+# Same override as test-guard.sh, for hosts whose bare python3 is older than
+# the guard's floor while a versioned python3.N qualifies.
+TEST_PYTHON=$(command -v "${KK_GUARD_TEST_PYTHON:-python3}")
+# Fixtures link to and exec it from other directories.
+case $TEST_PYTHON in /*) ;; *) TEST_PYTHON=$PWD/$TEST_PYTHON ;; esac
+if ! "$TEST_PYTHON" -I -c 'import sys; sys.exit(sys.version_info < (3, 11))'; then
+  echo "test-hooks.sh needs Python 3.11+; set KK_GUARD_TEST_PYTHON (found $("$TEST_PYTHON" -V 2>&1))" >&2
+  exit 1
+fi
 INTERPRETER_FIXTURE="$REPO_ROOT/test/fixtures/guard/interpreter.sh"
 
 # Keep the caller's installed config, root and interpreter overrides out of
@@ -280,7 +288,7 @@ run_guard "$read_payload" KK_GUARD_INTERPRETERS="$INTERPRETER_FIXTURE $TEST_PYTH
 assert_allow
 log_test "Only interpreters below the floor deny with the required version"
 run_guard "$read_payload" KK_GUARD_INTERPRETERS="$INTERPRETER_FIXTURE" GUARD_FIXTURE_MODE=too-old
-assert_deny "Python 3.9 or newer"
+assert_deny "install Python 3.11 or newer (uv, Homebrew, or your distribution's python3.11 package)"
 log_test "Broken interpreter shim falls back to a working interpreter"
 run_guard "$read_payload" KK_GUARD_INTERPRETERS="$INTERPRETER_FIXTURE $TEST_PYTHON" GUARD_FIXTURE_MODE=broken
 assert_allow
@@ -295,8 +303,130 @@ for stream in out err; do
   assert_deny "failure"
 done
 log_test "Interpreter available only through PATH works"
-run_guard "$read_payload" KK_GUARD_INTERPRETERS=python3
+mkdir "$guard_test_dir/path-python"
+ln -s "$TEST_PYTHON" "$guard_test_dir/path-python/python3"
+run_guard "$read_payload" KK_GUARD_INTERPRETERS=python3 PATH="$guard_test_dir/path-python:$PATH"
 assert_allow
+
+# Default discovery, without KK_GUARD_INTERPRETERS. The block is evaluated in
+# a subshell so HOME, PATH and OSTYPE can be controlled.
+candidates_block=$(sed -n '/^# BEGIN kk-python-candidates$/,/^# END kk-python-candidates$/p' "$GUARD")
+list_candidates() {  # OSTYPE, HOME or "-" for unset, PATH; prints passes 1-3 in order
+  # Same shell contract as guard.sh: a failing command in the block must surface.
+  ( set -Eeuo pipefail; set -f; trap 'echo "candidate block failed" >&2; exit 99' ERR
+    OSTYPE=$1; PATH=$3; if [[ $2 == - ]]; then unset HOME; else HOME=$2; fi
+    eval "$candidates_block"
+    for pass in 1 2 3; do
+      kk_python_candidates_fill "$pass"
+      if (( ${#kk_python_candidates[@]} )); then printf '%s\n' "${kk_python_candidates[@]}"; fi
+    done )
+}
+count_lines() { printf '%s\n' "$1" | wc -l | tr -d ' '; }
+log_test "Discovery lists standard locations, then absolute PATH entries, then bare python3"
+candidates=$(list_candidates linux-gnu "/home/a b" "/p a:relative::/q:.")
+assert_equals "59" "$(count_lines "$candidates")" "9 versions x (4 standard + 2 PATH) + 3 + 2 bare"
+assert_equals "/opt/homebrew/bin/python3.19
+/usr/local/bin/python3.19
+/usr/bin/python3.19
+/home/a b/.local/bin/python3.19
+/opt/homebrew/bin/python3.18" "$(printf '%s\n' "$candidates" | head -n 5)" \
+  "Standard locations newest first; HOME with a space stays one entry"
+assert_equals "/home/a b/.local/bin/python3.11
+/p a/python3.19
+/q/python3.19" "$(printf '%s\n' "$candidates" | sed -n '36,38p')" \
+  "PATH directories follow every standard location, in PATH order"
+assert_equals "/usr/bin/python3
+/opt/homebrew/bin/python3
+/usr/local/bin/python3
+/p a/python3
+/q/python3" "$(printf '%s\n' "$candidates" | tail -n 5)" "Linux bare python3 order, PATH last"
+assert_equals "0" "$(printf '%s\n' "$candidates" | grep -cv '^/' || true)" \
+  "Empty and relative PATH entries are skipped"
+candidates=$(list_candidates darwin25 - "/q")
+assert_equals "40" "$(count_lines "$candidates")" "Unset HOME adds no ~/.local/bin entries"
+assert_equals "/opt/homebrew/bin/python3
+/usr/local/bin/python3
+/usr/bin/python3
+/q/python3" "$(printf '%s\n' "$candidates" | tail -n 4)" "macOS prefers Homebrew over Command Line Tools"
+candidates=$(list_candidates linux-gnu "relative/home" "")
+assert_equals "30" "$(count_lines "$candidates")" \
+  "A relative HOME and an empty PATH add nothing resolved against the working directory"
+
+# Stand-ins record their own path, then run the real engine or report too-old.
+# The guard also probes the standard locations, which this test cannot hide;
+# python3.19 is newer than any released interpreter there.
+discovery_dir="$guard_test_dir/discovery"
+mkdir -p "$discovery_dir/tools" "$discovery_dir/versioned" "$discovery_dir/old" \
+  "$discovery_dir/home/.local/bin" "$discovery_dir/empty-home" "$discovery_dir/project/bin"
+for utility in bash dirname mktemp cat rm jq; do
+  ln -s "$(command -v "$utility")" "$discovery_dir/tools/$utility"
+done
+discovery_log="$discovery_dir/invocations"
+make_standin() {  # path, real|too-old
+  if [[ $2 == real ]]; then
+    printf '#!/bin/bash\nprintf "%%s\\n" "$0" >>%q\nexec %q "$@"\n' "$discovery_log" "$TEST_PYTHON" >"$1"
+  else
+    printf '#!/bin/bash\nprintf "%%s\\n" "$0" >>%q\nGUARD_FIXTURE_MODE=too-old exec %q "$@"\n' \
+      "$discovery_log" "$INTERPRETER_FIXTURE" >"$1"
+  fi
+  chmod +x "$1"
+}
+make_standin "$discovery_dir/versioned/python3.19" real
+make_standin "$discovery_dir/versioned/python3" too-old
+make_standin "$discovery_dir/old/python3" too-old
+make_standin "$discovery_dir/home/.local/bin/python3.19" real
+for name in python3.19 python3 bin/python3.19; do
+  make_standin "$discovery_dir/project/$name" too-old
+done
+host_newest="" host_versioned=""
+for dir in /opt/homebrew/bin /usr/local/bin /usr/bin; do
+  if [[ -e $dir/python3.19 ]]; then host_newest+=" $dir/python3.19"; fi
+  for minor in 19 18 17 16 15 14 13 12 11; do
+    if [[ -e $dir/python3.$minor ]]; then host_versioned+=" $dir/python3.$minor"; fi
+  done
+done
+run_discovery() {  # PATH, HOME
+  : >"$discovery_log"
+  run_guard "$read_payload" PATH="$1" HOME="$2"
+  invocations=$(cat "$discovery_log")
+}
+
+log_test "A versioned interpreter on PATH wins over an older python3"
+if [[ -n $host_versioned ]]; then
+  log_skip "host has$host_versioned in standard locations, which come before PATH"
+else
+  run_discovery "$discovery_dir/versioned:$discovery_dir/tools" "$discovery_dir/empty-home"
+  assert_allow
+  assert_equals "$discovery_dir/versioned/python3.19" "$invocations" "Only python3.19 ran"
+fi
+
+log_test "~/.local/bin/python3.N is found when PATH lacks it"
+if [[ -n $host_newest ]]; then
+  log_skip "host has$host_newest, which the guard would probe first"
+else
+  run_discovery "$discovery_dir/old:$discovery_dir/tools" "$discovery_dir/home"
+  assert_allow
+  assert_equals "$discovery_dir/home/.local/bin/python3.19" "$invocations" "Only the uv location ran"
+fi
+
+log_test "Empty and relative PATH entries never run an interpreter from the working directory"
+pushd "$discovery_dir/project" >/dev/null
+run_discovery "::.:bin:$discovery_dir/tools" "$discovery_dir/empty-home"
+popd >/dev/null
+assert_equals "" "$invocations" "No stand-in in the working directory ran"
+
+log_test "Only an older bare python3 denies with the install hint"
+host_pythons=""
+while IFS= read -r candidate; do
+  if [[ -e $candidate ]]; then host_pythons+=" $candidate"; fi
+done < <(list_candidates "$OSTYPE" - "")
+if [[ -n $host_pythons ]]; then
+  log_skip "host interpreters precede the PATH stand-in:$host_pythons"
+else
+  run_discovery "$discovery_dir/old:$discovery_dir/tools" "$discovery_dir/empty-home"
+  assert_deny "install Python 3.11 or newer (uv, Homebrew, or your distribution's python3.11 package)"
+  assert_equals "$discovery_dir/old/python3" "$invocations" "The too-old python3 was tried"
+fi
 log_test "Wrapper stdin read failure cannot allow a partial payload"
 exit_code=0
 "${guard_env[@]}" bash "$GUARD" <&- >"$guard_test_dir/stdout" 2>"$guard_test_dir/stderr" || exit_code=$?

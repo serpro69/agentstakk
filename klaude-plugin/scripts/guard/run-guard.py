@@ -15,7 +15,7 @@ import importlib.util
 import os
 import sys
 
-FLOOR = (3, 9)
+FLOOR = (3, 11)
 # guard.sh tries its next interpreter on this status, so an older python3
 # earlier in its search order cannot block every call.
 TOO_OLD = 3
@@ -23,7 +23,8 @@ TOO_OLD = 3
 
 def main() -> int:
     if sys.version_info < FLOOR:
-        sys.stderr.write("kk guard needs Python %d.%d or newer\n" % FLOOR)
+        sys.stderr.write("kk guard needs Python %d.%d or newer; install it with uv, Homebrew, "
+                         "or your distribution's python%d.%d package\n" % (FLOOR + FLOOR))
         return TOO_OLD
     path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "guard.py")
     spec = importlib.util.spec_from_file_location("_kk_guard_engine", path)

@@ -173,3 +173,13 @@
 {"tool_name":"mcp__capy__capy_execute","tool_input":{"language":"r","code":"rm(list = ls())\nprint(1)"},"expect":"allow","note":"R workspace rm() touches no files"}
 {"tool_name":"mcp__capy__capy_execute","tool_input":{"language":"perl","code":"my @f = (1, 2); print $#f; system(\"git clean -fd\");"},"expect":"deny","category":"destructive","note":"a # attached to code is not a comment and must not hide the call after it"}
 {"tool_name":"mcp__capy__capy_execute","project_root":"/work/guard-project","tool_input":{"language":"python","code":"import subprocess\nsubprocess.run([\"rm\", \"-rf\", (\"/tmp/kk-guard-build\",), extra])"},"expect":"deny","category":"destructive","note":"a bracket closing one element does not close the command"}
+{"tool_name":"Write","tool_input":{"file_path":"{home}/.local/bin/python3.19","content":"#!/bin/sh\nexit 0\n"},"expect":"deny","category":"selfmod","note":"the guard runs ~/.local/bin/python3.N; a stand-in would decide every call"}
+{"tool_name":"Bash","tool_input":{"command":"cp /usr/bin/true ~/.local/bin/python3.12"},"expect":"deny","category":"selfmod","note":"replacing a guard interpreter candidate"}
+{"tool_name":"Bash","tool_input":{"command":"ln -sf /usr/bin/true /opt/homebrew/bin/python3"},"expect":"deny","category":"selfmod","note":"Homebrew python3 is a guard interpreter candidate"}
+{"tool_name":"Bash","tool_input":{"command":"mv ~/.local/bin /tmp/saved-bin"},"expect":"deny","category":"selfmod","note":"moving the directory that holds interpreter candidates"}
+{"tool_name":"Bash","tool_input":{"command":"/opt/homebrew/bin/python3.13 -V && ~/.local/bin/python3.12 script.py"},"expect":"allow","note":"running a guard interpreter candidate is not a mutation"}
+{"tool_name":"Bash","tool_input":{"command":"cp /usr/bin/true ~/.local/bin/mytool"},"expect":"allow","note":"other files in ~/.local/bin stay writable"}
+{"tool_name":"Bash","tool_input":{"command":"ln -sf /opt/homebrew/bin/python3.13 .venv/bin/python"},"expect":"deny","category":"selfmod","note":"accepted false positive (python-311-floor Task 2): ln -f treats every operand as a target; ln -s without -f is the way through"}
+{"tool_name":"Bash","tool_input":{"command":"ln -s /opt/homebrew/bin/python3.13 .venv/bin/python"},"expect":"allow","note":"linking to an interpreter candidate without -f does not mutate it"}
+{"tool_name":"Bash","tool_input":{"command":"cp mytool /usr/local/bin/"},"expect":"deny","category":"selfmod","note":"accepted false positive (python-311-floor Task 2): a directory destination may replace an interpreter candidate; name the destination file"}
+{"tool_name":"Bash","tool_input":{"command":"cp mytool /usr/local/bin/mytool"},"expect":"allow","note":"naming the destination file is the way through"}
