@@ -3,20 +3,60 @@
 > Design: [./design.md](./design.md)
 > Implementation: [./implementation.md](./implementation.md)
 > Issue: [#213](https://github.com/serpro69/agentstakk/issues/213)
-> Status: pending
+> Status: in-progress
 > Created: 2026-11-27
 > Not Doing: production tomllib use, `KK_PYTHON` override, possessive quantifiers or `(?>…)` in guard.py, hand-written modernization sweeps, floor for cpr.py/prepare_instructions.py, changing v0.27.x or making install.sh upgrade, recording the interpreter in state.json
 
 ## Task 1: Guard latency baseline
-- **Status:** pending
+- **Status:** done
 - **Depends on:** —
 - **Size:** S
 - **Can run in parallel with:** —
 - **Docs:** [implementation.md#task-1-guard-latency-baseline](./implementation.md#task-1-guard-latency-baseline)
 
 ### Subtasks
-- [ ] 1.1 At current HEAD, run the Read/Bash p95 probes in `test/test-hooks.sh` with `CI` unset and `KK_GUARD_INTERPRETERS` pinned to a 3.11+ interpreter; record host, OS, Python version and both p95 values in this task's execution context
-- [ ] 1.2 Record which interpreter the unpinned default list selects on this host
+- [x] 1.1 At current HEAD, run the Read/Bash p95 probes in `test/test-hooks.sh` with `CI` unset and `KK_GUARD_INTERPRETERS` pinned to a 3.11+ interpreter; record host, OS, Python version and both p95 values in this task's execution context
+- [x] 1.2 Record which interpreter the unpinned default list selects on this host
+
+### Execution context
+
+**2026-11-30, observed. Baseline revision:** `87887924` (master, clean tree).
+
+**Host:** Apple M4 Pro (arm64, 14 cores, 48 GiB), macOS 27.2.1 (26B131). Probe `bash` = `/opt/local/bin/bash` 5.3.15 (first on `PATH`; `guard.sh` is run as `bash <guard.sh>`). Timing harness (`TEST_PYTHON`) = `/opt/homebrew/bin/python3` 3.15.2. `CI` unset. Load average at start: 1.73 / 2.06 / 2.80 (desktop session, not idle).
+
+**Interpreters on this host:** `/opt/homebrew/bin/python3` → Homebrew `python@3.15` 3.15.2. `/opt/homebrew/bin/python3.13` 3.13.18, `python3.14` 3.14.10 and `python3.15` 3.15.2 are also present. `/usr/bin/python3` is the Command Line Tools 3.9.6. There is no `/usr/local/bin/python3*` and no `~/.local/bin/python3*`.
+
+**Pin:** `/opt/homebrew/bin/python3.15` (3.15.2). It resolves to the same Cellar binary that the default list selects today. After Task 2, newest-first discovery should select `/opt/homebrew/bin/python3.15` on this host too, so Task 10's pinned run and default run compare the same interpreter, and any difference is the cost of the candidate list.
+
+**Pinning gap (observed):** `test/test-hooks.sh:18` builds `guard_env` with `env -u KK_GUARD_INTERPRETERS`. Both probes run under it, and the Bash probe's subprocesses inherit its environment. So exporting `KK_GUARD_INTERPRETERS` before `bash test/test-hooks.sh` is silently stripped, and the probes measure the default list. To pin, the baseline ran a scratch copy of the script that differs in two lines only:
+```bash
+sed -e 's|^SCRIPT_DIR=.*|SCRIPT_DIR=<repo>/test|' \
+    -e 's|^guard_env=(env -u KK_GUARD_INTERPRETERS|guard_env=(env KK_GUARD_INTERPRETERS=/opt/homebrew/bin/python3.15|' \
+    test/test-hooks.sh > /tmp/<scratch>/test-hooks-pinned.sh
+env -u CI bash /tmp/<scratch>/test-hooks-pinned.sh
+```
+The default run used the unmodified `bash test/test-hooks.sh`, with `CI` and `KK_GUARD_INTERPRETERS` unset. Captured as capy run `59daa157-1f7b-49ae-875d-3fec581baf3d`. That log expires 2026-12-01, so the numbers below are the durable record.
+
+**Results (ms; three consecutive runs each; Read = 100 samples, Bash = 106 corpus rows):**
+
+| Run | Read p95 | Bash p95 |
+| --- | --- | --- |
+| Pinned `python3.15`, run 1 | 43.75 | 49.12 |
+| Pinned `python3.15`, run 2 | 39.42 | 49.23 |
+| Pinned `python3.15`, run 3 | 44.97 | 58.08 |
+| **Pinned median** | **43.75** | **49.23** |
+| Default list, run 1 | 43.93 | 48.11 |
+| Default list, run 2 | 45.34 | 54.78 |
+| Default list, run 3 | 44.77 | 47.92 |
+| **Default median** | **44.77** | **48.11** |
+
+All runs passed the local 60 ms Read and 100 ms Bash limits. Run-to-run noise on this host is about ±3 ms for Read and up to about 10 ms for Bash (one outlier run each), so Task 10 should compare medians over at least three runs, not single values.
+
+**1.2, default selection (observed):** today's macOS list is `/opt/homebrew/bin/python3 /usr/local/bin/python3 /usr/bin/python3 python3` (`guard.sh:55`). Its first candidate exists and runs (3.15.2 ≥ the current 3.9 floor), so the loop stops there. The default list therefore selects `/opt/homebrew/bin/python3` → 3.15.2, never `/usr/bin/python3` 3.9.6.
+
+**Deferred (unassigned): pinning in Task 10.** *Reason:* Task 1 was measurement only, and changing the test was out of scope. *Next action:* Task 10 repeats the scratch-copy recipe above with the same pin. If Task 2 or later changes `test/test-hooks.sh:18`, or adds a supported pin knob, use that instead and state the method change next to the comparison. *Verification:* the Task 10 record names the pin method, and its pinned run selects `/opt/homebrew/bin/python3.15`.
+
+**Review:** no `/kk:review-code` or `/kk:test` cycle was run. The task changes no code or tests; the only diff is this record.
 
 ## Task 2: Guard discovery and floor
 - **Status:** pending
