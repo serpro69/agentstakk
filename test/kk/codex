@@ -3,9 +3,9 @@
 import json
 import os
 from pathlib import Path
-import re
 import shutil
 import sys
+import tomllib
 
 args = sys.argv[1:]
 directory = Path(os.environ["CODEX_HOME"])
@@ -13,9 +13,6 @@ directory = Path(os.environ["CODEX_HOME"])
 fixtures = Path(os.environ.get("KK_TEST_CODEX_FIXTURES") or directory)
 market = directory / "fixture-market"
 cache = directory / "plugins/cache/agentstakk-local"
-STRING = r'"(?:[^"\\]|\\.)*"'
-KEY = re.compile(STRING + r"|[A-Za-z0-9_-]+")
-SCALAR = re.compile(STRING + r"|true|false|-?[0-9]+(?:\.[0-9]+)?(?:[eE][+-]?[0-9]+)?")
 
 
 def installed():
@@ -24,46 +21,11 @@ def installed():
 
 
 def toml_value(text):
-    """Read the values kk's toml_value emits; like Codex, keep anything else as a plain string."""
-    def skip(at):
-        while text[at:at + 1] == " ":
-            at += 1
-        return at
-
-    def token(pattern, at):
-        found = pattern.match(text, at)
-        if not found:
-            raise ValueError(text)
-        bare = pattern is KEY and found[0][0] != '"'
-        return found[0] if bare else json.loads(found[0]), skip(found.end())
-
-    def read(at):
-        at = skip(at)
-        opener = text[at:at + 1]
-        if opener not in ("{", "["):
-            return token(SCALAR, at)
-        value, closer = ({}, "}") if opener == "{" else ([], "]")
-        at = skip(at + 1)
-        while text[at:at + 1] != closer:
-            if opener == "{":
-                key, at = token(KEY, at)
-                if text[at:at + 1] != "=":
-                    raise ValueError(text)
-                value[key], at = read(at + 1)
-            else:
-                item, at = read(at)
-                value.append(item)
-            if text[at:at + 1] == ",":
-                at = skip(at + 1)
-        return value, skip(at + 1)
-
+    """Parse a -c value as TOML; like Codex, keep anything unparseable as a plain string."""
     try:
-        value, end = read(0)
-        if end != len(text):
-            raise ValueError(text)
-    except ValueError:
+        return tomllib.loads("v = " + text)["v"]
+    except tomllib.TOMLDecodeError:
         return text
-    return value
 
 
 def put(table, path, value):

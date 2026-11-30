@@ -85,13 +85,11 @@ def guard_identity(root: Path) -> str:
             # Match payload.extract: Git/tag archives carry regular or
             # executable files; checkout umask must not restamp a guard.
             artifact_mode = stat.S_IFREG | (0o755 if mode & 0o111 else 0o644)
-            content = hashlib.sha256()
             with path.open("rb") as stream:
                 if relative == MANIFEST:
-                    content.update(with_version(stream.read(), ""))
+                    content = hashlib.sha256(with_version(stream.read(), ""))
                 else:
-                    for block in iter(lambda: stream.read(131072), b""):
-                        content.update(block)
+                    content = hashlib.file_digest(stream, "sha256")
         else:
             raise ValueError("unsupported guard bundle entry: {}".format(path))
         result.update(os.fsencode(relative.as_posix()) + b"\0" + artifact_mode.to_bytes(4, "big") + content.digest())

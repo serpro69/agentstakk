@@ -9,18 +9,15 @@ REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 
 EXPECTED_AGENTS=(architecture-reviewer code-reviewer design-reviewer eval-grader profile-resolver spec-reviewer)
 
-# Helper: validate TOML using whatever python+library is available
+# TOML is validated with the standard library's tomllib (Python 3.11+).
+TOML_PYTHON=${KK_TEST_PYTHON:-python3}
+if ! "$TOML_PYTHON" -I -c 'import tomllib' 2>/dev/null; then
+  echo "test-codex-structure.sh needs Python 3.11+ for tomllib; set KK_TEST_PYTHON (found $("$TOML_PYTHON" -V 2>&1))" >&2
+  exit 1
+fi
+
 validate_toml() {
-  local file="$1"
-  python3 -c "import tomllib; tomllib.load(open('$file','rb'))" 2>/dev/null && return 0
-  python3 -c "import tomli; tomli.load(open('$file','rb'))" 2>/dev/null && return 0
-  # Try virtualenvwrapper's default venv
-  local venv_python="${WORKON_HOME:-$HOME/.virtualenvs}/default/bin/python3"
-  if [[ -x "$venv_python" ]]; then
-    "$venv_python" -c "import tomli; tomli.load(open('$file','rb'))" 2>/dev/null && return 0
-    "$venv_python" -c "import tomllib; tomllib.load(open('$file','rb'))" 2>/dev/null && return 0
-  fi
-  return 1
+  "$TOML_PYTHON" -I -c 'import sys, tomllib; tomllib.load(open(sys.argv[1], "rb"))' "$1"
 }
 
 # =============================================================================

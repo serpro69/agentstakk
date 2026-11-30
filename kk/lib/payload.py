@@ -76,10 +76,8 @@ def fingerprint(root: Path, *, legacy: bool = False) -> str:
         elif path.is_dir():
             identity = ["dir"]
         elif path.is_file():
-            contents = hashlib.sha256()
             with path.open("rb") as stream:
-                for chunk in iter(lambda: stream.read(131072), b""):
-                    contents.update(chunk)
+                contents = hashlib.file_digest(stream, "sha256")
             identity = ["file", path.stat().st_mode & 0o111, contents.hexdigest()]
         else:
             raise ValueError("unexpected file type in candidate: {}".format(path))

@@ -291,6 +291,8 @@ class CodexActivation(InstallFixture):
         claude_only = self.root / "claude-only"
         claude_only.mkdir()
         (claude_only / "claude").symlink_to(Path(__file__).with_name("claude"))
+        # The candidate's dispatcher needs a 3.11+ interpreter, which defpath may lack.
+        (claude_only / "python3.{}".format(sys.version_info[1])).symlink_to(sys.executable)
         env = dict(self.env, PATH=str(claude_only) + os.pathsep + os.defpath, KK_REPOSITORY="fixture/fork")
         self.assertIsNone(shutil.which("codex", path=env["PATH"]))
         with patch.dict(os.environ, env), cli.state.writer(self.toolbox):
@@ -320,10 +322,14 @@ class CodexActivation(InstallFixture):
         second = self.state()["active"]
         bin_dir = self.root / "relative-bin"
         bin_dir.mkdir()
-        (bin_dir / "codex").symlink_to(Path(__file__).with_name("codex"))
+        # The fake Codex and the dispatcher both need a 3.11+ interpreter, which /usr/bin may lack.
+        (bin_dir / "codex").symlink_to(self.root / "vendor-bin/codex")
+        interpreter = self.root / "interpreter"
+        interpreter.mkdir()
+        (interpreter / "python3.{}".format(sys.version_info[1])).symlink_to(sys.executable)
         workspace = self.root / "different-workspace"
         workspace.mkdir()
-        env = dict(self.env, PATH="relative-bin:/usr/bin:/bin")
+        env = dict(self.env, PATH="relative-bin:{}:/usr/bin:/bin".format(interpreter))
         self.invoke(self.link, "codex", "-C", workspace, "exec", "hello", env=env)
         (self.directory / "disabled-1").touch()
         self.invoke(self.link, "upgrade", "--local", self.checkout)

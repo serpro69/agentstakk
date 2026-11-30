@@ -6,7 +6,7 @@ import subprocess
 import tempfile
 import unittest
 
-from test_install import ROOT, cli
+from test_install import ROOT, cli, fake_vendors
 
 
 class ClaudeLaunch(unittest.TestCase):
@@ -31,7 +31,7 @@ class ClaudeLaunch(unittest.TestCase):
         self.config = self.root / "config/kk/config.json"
         self.env = dict(os.environ, HOME=str(self.home), KK_HOME=str(self.toolbox),
                         CLAUDE_CONFIG_DIR=str(self.user.parent), XDG_CONFIG_HOME=str(self.root / "config"),
-                        PATH=str(ROOT / "test/kk") + os.pathsep + os.environ["PATH"])
+                        PATH=str(fake_vendors(self.root / "vendor-bin")) + os.pathsep + os.environ["PATH"])
         self.denies = json.loads((ROOT / "kk/baseline/claude/deny.json").read_text())
 
     def run_kk(self, *args, ok=True):

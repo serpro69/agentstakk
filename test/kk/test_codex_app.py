@@ -6,10 +6,9 @@ import time
 import unittest
 from unittest.mock import patch
 
-from test_install import ROOT, cli
+from test_install import cli, fake_vendors
 
 
-FAKE = str(ROOT / "test/kk/codex")
 trust = cli.codex_trust
 app = trust.codex_app
 
@@ -22,6 +21,7 @@ class AppServer(unittest.TestCase):
         self.home = self.root / "codex"
         self.work = self.root / "work"
         self.work.mkdir()
+        self.fake = str(fake_vendors(self.root / "vendor-bin") / "codex")
         hooks = {"hooks": {"PreToolUse": [{"matcher": "Bash", "hooks": [{"type": "command", "command": "true"}]}]}}
         guard = self.home / "plugins/cache/agentstakk-local/kk-guard/1/hooks/hooks.json"
         guard.parent.mkdir(parents=True)
@@ -31,7 +31,7 @@ class AppServer(unittest.TestCase):
         (self.home / name).write_text(json.dumps(data))
 
     def origins(self, *flags):
-        found, config = app.origins(self.home, self.work, list(flags), FAKE, 5)
+        found, config = app.origins(self.home, self.work, list(flags), self.fake, 5)
         return {path: origin["name"]["type"] for path, origin in found.items()}, config
 
     def stub(self, text):
@@ -62,7 +62,7 @@ class AppServer(unittest.TestCase):
                 (["--disable", "hooks", "--enable", "hooks"], 0),
                 (["--enable", "hooks", "--disable", "hooks"], 0)):
             with self.subTest(flags=flags):
-                self.assertEqual(len(trust.hooks(self.home, self.work, flags, FAKE)), listed)
+                self.assertEqual(len(trust.hooks(self.home, self.work, flags, self.fake)), listed)
 
     def test_origins_name_the_layer_that_set_each_leaf(self):
         self.fixture("fixture-origins.json", {"model": "user", "approval_policy": "project", "tui.status_line.0": "user"})
@@ -105,17 +105,17 @@ class AppServer(unittest.TestCase):
     def test_lookup_asks_for_the_directory_and_rejects_other_shapes(self):
         answer = {"origins": {}, "config": {}}
         with patch.object(app, "session", return_value=[answer]) as session:
-            self.assertEqual(app.origins(self.home, self.work, ["-c", "model=x"], FAKE, 5), ({}, {}))
-        session.assert_called_once_with(self.home, self.work, ["-c", "model=x"], FAKE,
+            self.assertEqual(app.origins(self.home, self.work, ["-c", "model=x"], self.fake, 5), ({}, {}))
+        session.assert_called_once_with(self.home, self.work, ["-c", "model=x"], self.fake,
                                         [("config/read", {"cwd": str(self.work), "includeLayers": False})], 5)
         for result in (None, {"origins": {}}, {"origins": [], "config": {}}, {"origins": {}, "config": None}):
             with self.subTest(result=result), patch.object(app, "session", return_value=[result]):
                 with self.assertRaisesRegex(ValueError, "unexpected result"):
-                    app.origins(self.home, self.work, [], FAKE, 5)
+                    app.origins(self.home, self.work, [], self.fake, 5)
 
     def test_one_session_answers_requests_in_order(self):
         (self.home / "fixture-reviewed").write_text("1")
-        listed, read = app.session(self.home, self.work, ["-c", "model=x"], FAKE, [
+        listed, read = app.session(self.home, self.work, ["-c", "model=x"], self.fake, [
             ("hooks/list", {"cwds": [str(self.work)]}),
             ("config/read", {"cwd": str(self.work), "includeLayers": False})], 5)
         self.assertEqual(listed["data"][0]["hooks"][0]["trustStatus"], "trusted")
@@ -125,10 +125,10 @@ class AppServer(unittest.TestCase):
         (self.home / "fixture-no-config-read").touch()
         with self.assertRaisesRegex(app.NoMethod, "config/read"):
             self.origins()
-        self.assertEqual(len(trust.hooks(self.home, self.work, [], FAKE)), 1)
+        self.assertEqual(len(trust.hooks(self.home, self.work, [], self.fake)), 1)
         (self.home / "fixture-no-method").touch()
         with self.assertRaises(trust.NoTrustMethod):
-            trust.hooks(self.home, self.work, [], FAKE)
+            trust.hooks(self.home, self.work, [], self.fake)
         # A vendor that rejects the handshake must not reach the acknowledgement path.
         rejecting = self.stub("#!" + sys.executable + "\nimport json, sys\nfor line in sys.stdin:\n"
                               "    reply = {'id': json.loads(line).get('id'), 'error': {'code': -32601}}\n"
