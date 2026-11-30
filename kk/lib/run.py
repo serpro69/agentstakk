@@ -15,9 +15,19 @@ FLOOR = (3, 11)
 
 def require_python() -> None:
     if sys.version_info < FLOOR:
-        sys.exit("kk: Python {}.{} or newer is required; {} found; install it with uv, Homebrew, "
-                 "or your distribution's python3.{} package".format(
-                     *FLOOR, ".".join(map(str, sys.version_info[:3])), FLOOR[1]))
+        message = "kk: Python {}.{} or newer is required; {} found".format(
+            *FLOOR, ".".join(map(str, sys.version_info[:3])))
+        # An older release's dispatcher runs python3 on this release when it is the
+        # rollback target or was promoted before that dispatcher was replaced. This
+        # release's own dispatcher selects a qualifying interpreter.
+        release = Path(__file__).resolve().parents[2]
+        home = release.parent.parent
+        if release.parent.name == "releases" and (home / "state.json").is_file():
+            import shlex
+            sys.exit("{}; rerun with: KK_HOME={} {}".format(message, shlex.quote(str(home)), " ".join(
+                shlex.quote(part) for part in [str(release / "kk/bin/kk")] + sys.argv[1:])))
+        sys.exit("{}; install it with uv, Homebrew, or your distribution's python3.{} package".format(
+            message, FLOOR[1]))
 
 
 def load_cli(directory: Path, package: str) -> ModuleType:

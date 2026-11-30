@@ -2,14 +2,39 @@
 
 from __future__ import annotations
 
+# Older releases import this module in their own process during kk upgrade,
+# under their own python3, before activation starts (v0.27's activate_staged).
+# Refuse an old interpreter before any sibling import can fail on newer syntax
+# or APIs: those releases report a ValueError and leave the candidate pending,
+# and its own dispatcher selects a qualifying interpreter to finish. This
+# module must therefore still compile under the guard's 3.9 grammar.
+import sys
+from pathlib import Path
+
+FLOOR = (3, 11)  # Equal to run.FLOOR; run.py cannot be imported before this check.
+if sys.version_info < FLOOR:
+    def _refuse() -> None:
+        import shlex
+        found = ".".join(map(str, sys.version_info[:3]))
+        # Staged, or already placed when resuming an interrupted activation or
+        # reusing a retained release: <home>/(staging|releases)/<version>.
+        release = Path(__file__).resolve().parents[2]
+        home = release.parent.parent
+        if release.parent.name in ("staging", "releases") and (home / "state.json").is_file():
+            raise ValueError(
+                "kk {} needs Python {}.{} or newer, but this upgrade is running under {}; finish it with: "
+                "KK_HOME={} {} upgrade".format(release.name, *FLOOR, found, shlex.quote(str(home)),
+                                               shlex.quote(str(release / "kk/bin/kk"))))
+        raise ValueError("Python {}.{} or newer is required; {} found; install it with uv, Homebrew, "
+                         "or your distribution's python3.{} package".format(*FLOOR, found, FLOOR[1]))
+    _refuse()
+
 import argparse
 import hashlib
 import os
-from pathlib import Path
 import shlex
 import shutil
 import subprocess
-import sys
 import tarfile
 import tempfile
 from typing import Optional, Union

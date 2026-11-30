@@ -41,6 +41,28 @@ jobs:
       - name: kk lifecycle and packaged guard self-tests
         run: bash test/test-kk.sh
 
+  # Released kk runs plain python3. Upgrading from it under a python3 below the
+  # floor must stop with the staged-dispatcher command, which finishes under a
+  # qualifying interpreter (the runner's /usr/bin/python3.12).
+  transition:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - name: Fetch the released trees the test installs
+        run: git fetch --no-tags --depth=1 origin tag v0.27.0 tag v0.26.1
+      - uses: actions/setup-python@v7
+        id: old
+        with:
+          python-version: '3.9'
+      - uses: actions/setup-python@v7
+        id: python
+        with:
+          python-version: '3.12'
+      - name: Upgrade from released kk under an old python3
+        env:
+          KK_TEST_OLD_PYTHON: ${{ steps.old.outputs.python-path }}
+        run: ${{ steps.python.outputs.python-path }} -I -B -m unittest discover -v -s test/kk -p test_transition.py
+
   typecheck:
     runs-on: ubuntu-24.04
     steps:
