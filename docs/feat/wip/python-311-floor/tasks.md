@@ -288,7 +288,7 @@ design.md §1 is updated to match.
 - [ ] 9.1 Write `docs/adr/0017-python-311-floor.md` (floor, versioned discovery, separate Python on macOS / RHEL family / 22.04, transition rules including the 3.9-runnable guard and when it may be retired, why tomllib does not replace `config/read`, one Codex review, reopening condition)
 - [ ] 9.2 ADR 0016 status line and `docs/contributing/adrs.md` row: floor superseded by 0017
 - [ ] 9.3 Prerequisite pages: `docs/getting-started/install.md`, `plugin-only.md`, `README.md`, `docs/user-guide/configuration.md` (including the wrapper's candidate order), `docs/providers/claude-code.md`, `klaude-plugin/README.md`
-- [ ] 9.4 `docs/contributing/testing.md`: matrix, `KK_TEST_OLD_PYTHON` and the transition test, Task 1 baseline numbers; `test/guard/test_guard.py` module docstring → verify: `make docs-build`, `bash test/test-plugin-structure.sh`
+- [ ] 9.4 `docs/contributing/testing.md`: `KK_TEST_OLD_PYTHON` and the transition test (and its CI job), Task 1 baseline numbers, the guard floor paragraph (the 3.11/3.x matrix, the `python3.18` link, the two pyright configs and the `python3.19` stand-in rule were documented 2026-11-30 after Task 3); `test/guard/test_guard.py` module docstring → verify: `make docs-build`, `bash test/test-plugin-structure.sh`
 
 ## Task 10: Final verification
 - **Status:** pending

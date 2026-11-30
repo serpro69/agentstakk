@@ -39,7 +39,14 @@ Run a single suite:
 
 ## Machine delivery tests
 
-Run `bash test/test-kk.sh` for installer, launchers, lifecycle, guard trust, update notices and migration orchestration. It uses temporary homes and vendor fixtures. The migration integration test uses the maintenance tag pinned in `kk/lib/migrate.py`. Run `bash test/test-template-sync.sh` for handoff from the original RC4 updater to the compatibility notice. To exercise both cases in a shallow upstream checkout, run `git fetch origin tag v0.26.0-rc.4 tag v0.26.0+retirement.1`. The maintenance tag contains the full sync and removal suites. The `machine-delivery.yml` CI job also runs the guard and Codex adapter suites on Python 3.9 and the current Python.
+Run `bash test/test-kk.sh` for installer, launchers, lifecycle, guard trust, update notices and migration orchestration. It uses temporary homes and vendor fixtures. The migration integration test uses the maintenance tag pinned in `kk/lib/migrate.py`. Run `bash test/test-template-sync.sh` for handoff from the original RC4 updater to the compatibility notice. To exercise both cases in a shallow upstream checkout, run `git fetch origin tag v0.26.0-rc.4 tag v0.26.0+retirement.1`. The maintenance tag contains the full sync and removal suites. The `machine-delivery.yml` CI job runs the guard, Codex adapter and kk suites on Python 3.11 and the current Python. It first links the matrix interpreter as `/usr/local/bin/python3.18`. Interpreter discovery tries versioned names in standard locations before `PATH`, so the runner's `/usr/bin/python3.12` would otherwise run every dispatched kk and guard call.
+
+Run `make typecheck` for strict pyright over `kk/lib` and the guard. It runs pyright twice:
+
+- `pyrightconfig.json` checks `kk/lib` at 3.11.
+- `pyrightconfig.guard.json` checks the guard alone at 3.9, the version the v0.27 upgrade self-test runs it under.
+
+pyright applies an execution environment's `pythonVersion` to syntax only. It evaluates the standard library stubs' version checks at the top-level version. So keep the two configs separate: a single 3.11 config would accept 3.11-only library calls in the guard. Neither config catches 3.10-only library calls in the guard, because pyright's bundled stubs no longer describe 3.9. Only a run on a real 3.9 interpreter catches those.
 
 For installation evidence, `kk status --live` starts fresh vendor sessions and expects the installed guard’s own denial of a public canary. Open-session behavior needs a session spanning the relevant transition. The tagged pilot verified that an ordinary sync to the last full template kept the legacy guard in place before migration. The release workflows run the machine delivery and generated-guard checks before publication.
 
@@ -73,6 +80,7 @@ checks, and expand verification only for a concrete risk or unresolved decision.
 - Add tests to the appropriate existing suite when possible
 - New suites follow the same pattern: source `helpers.sh`, use `log_section`/`log_test`/`assert_*`, end with `print_summary`
 - Structure tests check file existence and content invariants, not runtime behavior
+- kk tests that need a particular interpreter can't put it on `PATH` as `python3`, because the dispatcher, installer and guard prefer versioned names in standard locations. Place a stand-in at `$HOME/.local/bin/python3.19` under the test's private `HOME`. It outranks any interpreter on the host. See `InterpreterDiscovery` in `test/kk/test_install.py`.
 - The bidirectional index invariant (every link in `index.md` resolves, every `.md` in a phase dir is referenced) is enforced in `test-plugin-structure.sh` — adding profile content automatically gets tested
 
 ## Go Tests
