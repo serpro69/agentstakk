@@ -59,7 +59,7 @@ All runs passed the local 60 ms Read and 100 ms Bash limits. Run-to-run noise on
 **Review:** no `/kk:review-code` or `/kk:test` cycle was run. The task changes no code or tests; the only diff is this record.
 
 ## Task 2: Guard discovery and floor
-- **Status:** pending
+- **Status:** done
 - **Depends on:** Task 1
 - **Size:** M
 - **Slicing:** Risk-First — the guard runs on every tool call, for plugin-only installs too, and fails closed
@@ -67,14 +67,68 @@ All runs passed the local 60 ms Read and 100 ms Bash limits. Run-to-run noise on
 - **Docs:** [implementation.md#task-2-guard-discovery-and-floor](./implementation.md#task-2-guard-discovery-and-floor), [design.md#1-interpreter-discovery](./design.md#1-interpreter-discovery)
 
 ### Subtasks
-- [ ] 2.1 In `klaude-plugin/scripts/guard/guard.sh`, replace `default_interpreters` with the marked interpreter search block (versioned `python3.19`…`python3.11` across Homebrew, `/usr/bin`, `$HOME/.local/bin`, then `PATH`, then the existing bare-`python3` list); keep the candidate loop and `KK_GUARD_INTERPRETERS` semantics unchanged; no forks
-- [ ] 2.2 Update the final denial to name 3.11 and the uv / Homebrew / distribution install routes
-- [ ] 2.3 `run-guard.py`: `FLOOR = (3, 11)` and new stderr text, still 3.6-parseable
-- [ ] 2.4 Update the `too-old` fixture text in `test/fixtures/guard/interpreter.sh` and its assertions in `test/test-hooks.sh` and `test/guard/test_guard.py`
-- [ ] 2.5 Wrapper discovery tests with private stand-ins and controlled `PATH`/`HOME`: versioned name beats a too-old `python3`, `$HOME/.local/bin/python3.11` found off-`PATH`, bare too-old only → new denial → verify: `bash test/test-hooks.sh`
-- [ ] 2.6 Keep `guard.py` at the 3.9 AST check, reworded as the v0.27 self-test requirement; add pyright `executionEnvironments` (guard 3.9, `kk/lib` 3.9 for now) → verify: `make typecheck`
-- [ ] 2.7 CI matrix in `.github/workflows/machine-delivery.yml` → `['3.11', '3.x']`
-- [ ] 2.8 `make generate-guard` → verify: `make check-guard`, `bash test/test-guard.sh`, `bash test/test-codex-hooks.sh`
+- [x] 2.1 In `klaude-plugin/scripts/guard/guard.sh`, replace `default_interpreters` with the marked interpreter search block (versioned `python3.19`…`python3.11` across Homebrew, `/usr/bin`, `$HOME/.local/bin`, then `PATH`, then the existing bare-`python3` list); keep the candidate loop and `KK_GUARD_INTERPRETERS` semantics unchanged; no forks
+- [x] 2.2 Update the final denial to name 3.11 and the uv / Homebrew / distribution install routes
+- [x] 2.3 `run-guard.py`: `FLOOR = (3, 11)` and new stderr text, still 3.6-parseable
+- [x] 2.4 Update the `too-old` fixture text in `test/fixtures/guard/interpreter.sh` and its assertions in `test/test-hooks.sh` and `test/guard/test_guard.py`
+- [x] 2.5 Wrapper discovery tests with private stand-ins and controlled `PATH`/`HOME`: versioned name beats a too-old `python3`, `$HOME/.local/bin/python3.11` found off-`PATH`, bare too-old only → new denial → verify: `bash test/test-hooks.sh`
+- [x] 2.6 Keep `guard.py` at the 3.9 AST check, reworded as the v0.27 self-test requirement; add pyright `executionEnvironments` (guard 3.9, `kk/lib` 3.9 for now) → verify: `make typecheck`
+- [x] 2.7 CI matrix in `.github/workflows/machine-delivery.yml` → `['3.11', '3.x']`
+- [x] 2.8 `make generate-guard` → verify: `make check-guard`, `bash test/test-guard.sh`, `bash test/test-codex-hooks.sh`
+- [x] 2.9 (added 2026-11-30, user decision after review) Two-pass order with absolute `PATH` directories only; `selfmod` entries for interpreter candidates in `guard-rules.json` → verify: corpus rows, `bash test/test-hooks.sh`, `make check-guard`
+
+### Execution context
+
+**2026-11-30, observed. Base:** `4769125b` (branch `python-311-floor`). Candidate: staged index.
+
+**Accepted decisions (user, 2026-11-30, after the isolated review of the first draft):**
+- **Two-pass search order** replaces design §1's per-version interleaving. Source: both reviewers. The `code-reviewer` found that putting `PATH` names first starts pyenv, asdf and mise shims and walks slow `PATH` entries on every call. The user chose "Two passes" over "Keep design order". Accepted cost: an interpreter found only on `PATH` loses to a qualifying one in a standard location. design.md §1 and implementation.md §Interpreter search list were updated to match.
+- **`selfmod` protection for interpreter candidates.** Source: both reviewers. An agent could replace `~/.local/bin/python3.N` (or a Homebrew one) with `/usr/bin/true` and disable the guard. The user chose "Add selfmod rules" over "Record residual risk" and "Drop ~/.local/bin". Engine `selfmod` entries accept only exact paths or a trailing `/**`. The fix therefore adds 30 exact entries: `python3` and `python3.11`…`python3.19` under `~/.local/bin`, `/opt/homebrew/bin` and `/usr/local/bin`. `guard.py` is unchanged.
+
+**Fixes within the task (no requirement change):**
+- `PATH` lookups use absolute `PATH` directories only, and every candidate is an absolute path. Both reviewers found the defect. With `command -v python3.19`, an empty, `.` or relative `PATH` entry resolved against the hook's working directory, which is the project. Observed: with `PATH="::<tools>"` and an executable `python3.19` in the working directory, the first draft ran it and allowed the call. The fixed wrapper does not. The regression test is in test-hooks.sh, "Empty and relative PATH entries never run an interpreter from the working directory".
+- The candidate list is built one pass at a time, through `kk_python_candidates_fill PASS`. Building the whole list cost 3.7 ms per call under `/bin/bash` 3.2 with this host's 41-entry `PATH`. Pass 1 alone costs 0.17 ms under Bash 3.2 and 0.11 ms under Bash 5.3. The `PATH` pass (3.4 ms here) runs only when no standard location has a working interpreter.
+- test-hooks.sh honours `KK_GUARD_TEST_PYTHON` and refuses an interpreter older than 3.11 with a clear message. Source: Codex P2; a bare `python3` older than 3.11 made the suite fail even though production discovery worked.
+
+**Verification (author-run; macOS 27.2.1 arm64; `python3` = Homebrew 3.15.2):** `test-guard.sh` ran 114 tests, OK. `test-hooks.sh`: 282 passed, 0 failed, 2 skipped. `test-codex-hooks.sh`: 231 passed, 0 failed. `make typecheck`: 0 errors. `make check-guard`: clean once staged. `shellcheck`: clean. Under `/bin/bash` 3.2.57: default discovery allows; with `HOME` unset it allows; with `KK_GUARD_INTERPRETERS=""` it denies with the new message. One latency run gave Read p95 44.37 ms and Bash p95 52.97 ms, inside Task 1's noise. Not run: CI (3.11 / 3.x on ubuntu-24.04), any Linux, WSL, pyenv or RHEL host.
+
+**Review round 2 (Codex via clink, COMMENT):** It confirmed that the round-1 findings are resolved, or acceptably deferred in the case of validation `HOME`. It found no loop-control or trap defect.
+- **P3, fixed:** a relative `KK_GUARD_TEST_PYTHON` produced a dangling fixture link. It is now made absolute, and the suite passes with a relative override.
+- **P2, accepted as a known cost of the `selfmod` decision; no engine change in Task 2.** Observed against both HEAD and candidate rules:
+  - A copy or install whose destination is a directory, such as `cp tool /usr/local/bin/` or `/opt/homebrew/bin/`, is now denied. On machine installs, `~/.local/bin/` already behaved this way at HEAD because of the recorded `kk` launcher. Plugin-only installs have no `state.json`, so for them `~/.local/bin/` is newly affected too; the `code-reviewer` corrected this in round 2. The workaround is unchanged: name the destination file. Corpus rows now pin both accepted denials and both ways through, so an engine fix changes them deliberately.
+  - `ln -sf /opt/homebrew/bin/python3 ./link` is denied because the engine treats every `ln -f` operand as a target (`guard.py` `mutation_operands`). `ln -s` without `-f` is allowed.
+  - *Next action (Task 9, unassigned):* document both in the configuration guide's `selfmod` section.
+  - *Possible follow-up (unassigned):* make the engine's `ln -f` handling precise. That is an engine parser change that would need its own corpus.
+- **Evidence the reviewer requested, supplied by the author:** a probe copy of `guard.sh`, with the standard locations pointed at nonexistent directories (3 changed lines), was run under `/bin/bash` 3.2.57 and Bash 5.3.15 with `PATH="::rel:<dir>:<tools>"`. Pass 2 ran only `<dir>/python3.12` and allowed. With only an old bare `python3`, pass 3 ran it, then denied with the install hint. Relative entries were ignored. A Linux lifecycle result is still unavailable; see the deferred items.
+- `test-kk.sh` after round 2: 128 tests, OK.
+
+**Review round 2 (`code-reviewer`, APPROVE scoped to Task 2 code, no P0–P2):** it confirmed both round-1 P2s are resolved, or reduced to residuals the user accepted. Its P3s were handled as follows:
+- **Pass-2/3 coverage:** `list_candidates` now evaluates the block under guard.sh's shell contract (`set -Eeuo pipefail`, `set -f`, ERR trap). The relative-PATH end-to-end test passes vacuously wherever pass 1 succeeds. The `/*` filter is checked by the list test, and the uncommitted probe above covered passes 2 and 3 end to end.
+- **Other P3s** (false positives, interpreter-prefix residuals, generated docs rendering): recorded above and in the deferred list.
+- **Task 3 note:** `kk/bin/kk` must loop passes 1→3 the same way. With "exec the first existing candidate", an unselected pyenv shim reached in pass 2 would break `kk`, so the dispatcher needs a cheap viability rule or the broken-shim fallback. Decide in Task 3.
+
+**Skipped tests (evidence limit):** two discovery cases skip on any host with a standard-location `python3.N` or bare `python3`, which includes this Mac and ubuntu-24.04 CI: "A versioned interpreter on PATH wins over an older python3" and "Only an older bare python3 denies with the install hint". Their logic is covered by the pure candidate-list tests and the `KK_GUARD_INTERPRETERS` too-old denial test.
+
+**Deferred:**
+- **(Owner: Task 3, unassigned)** `kk/lib/validation.py:71` sets `HOME` to a temporary workspace for the candidate's hook self-tests, so `~/.local/bin/python3.N` is invisible there. A host whose only 3.11+ interpreter is an off-`PATH` uv install passes at runtime but fails validation, and `kk install`/`upgrade` refuses the candidate before staging. This fails safe, but it's a false refusal. Source: Codex round-1 P1. *Next action:* in Task 3, give validation's subprocesses the caller's `~/.local/bin` (for example, prepend it to `PATH` when it exists), together with the dispatcher's discovery under the same environment. *Verify:* a kk test with a private `HOME/.local/bin/python3.N` that isn't on `PATH` and an old `python3`.
+- **(Owner: Task 4 / Task 9, unassigned)** For upgrades from v0.27.x, v0.27's own `validation.py` runs, so the gap above can't be fixed in the candidate. Users whose only 3.11+ interpreter is off-`PATH` must put `~/.local/bin` on `PATH` before `kk upgrade`. *Next action:* Task 4 records the outcome, and the release notes (Task 9 / 10.6) state the workaround.
+- **(Owner: Task 9, unassigned)** ADR 0017 must cover these residuals:
+  - the residual trust in arbitrary absolute `PATH` directories (pass 2 and pass 3), which a static `selfmod` baseline can't enumerate and which predates this design;
+  - pre-release interpreters being preferred because the search is newest first;
+  - the interpreter's standard library under its prefix (uv `~/.local/share/uv/python/…`, the Homebrew Cellar, pyenv). `-I -S` doesn't protect it, and only the `bin/` realpath chain is in `selfmod`. Not added: `~/.local/share/uv/python/**` was suggested as one cheap entry, but it is beyond the user's decision. Don't protect the whole Cellar; it would catch every Homebrew package.
+  - writers the guard doesn't parse (`pip install --user` console scripts, `uv tool install`, `curl -o`, `tar -C`, `go build -o`), which can still create a protected name;
+  - `PATH` entries with a literal `~` (a misquoted export) are now skipped as non-absolute; bash's `command -v` would have searched them.
+
+  Source: `code-reviewer` round 2, P3.
+
+  configuration.md (generated) problems:
+  - It renders absolute entries as rule syntax (`//opt/homebrew/bin/python3`).
+  - It lists 30 near-identical lines.
+  - Its note on directory destinations still names only the `kk` launcher. It should also name the `ln -sf` and directory-destination ways through, and say plugin-only users are now affected.
+
+  *Next action:* in Task 9, have `scripts/generate-guard.sh` render `//x` as `/x`, or group the entries, and update that note. *Verify:* ADR 0017 review; `make check-guard`.
+- **(Unassigned)** `test/test-hooks.sh` isn't run by any CI workflow (pre-existing), so the new discovery tests run only locally. *Next action:* decide whether `machine-delivery.yml` should run it. *Verify:* a CI job log showing test-hooks.sh.
+- **(Owner: Task 4)** With the 3.9 CI leg removed, nothing in CI runs `guard.py` on 3.9 (design Rule 2) until Task 4's transition job lands. Task 8 can run in parallel with Task 2, so its regex changes are checked only by the 3.9 AST test and pyright until then.
 
 ## Task 3: kk discovery and floor
 - **Status:** pending

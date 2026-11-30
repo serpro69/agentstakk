@@ -149,6 +149,36 @@ The guard blocks mutations of these paths, including moving their parent directo
 - `$XDG_CONFIG_HOME/kk/config.json`
 - Each path recorded in `$KK_HOME/state.json` under `installed_paths`, including the `~/.local/bin/kk` launcher, the opt-in Codex rules file and toolbox sub-agents.
 - `$CODEX_HOME/plugins/cache/**`
+- `~/.local/bin/python3`
+- `~/.local/bin/python3.19`
+- `~/.local/bin/python3.18`
+- `~/.local/bin/python3.17`
+- `~/.local/bin/python3.16`
+- `~/.local/bin/python3.15`
+- `~/.local/bin/python3.14`
+- `~/.local/bin/python3.13`
+- `~/.local/bin/python3.12`
+- `~/.local/bin/python3.11`
+- `//opt/homebrew/bin/python3`
+- `//opt/homebrew/bin/python3.19`
+- `//opt/homebrew/bin/python3.18`
+- `//opt/homebrew/bin/python3.17`
+- `//opt/homebrew/bin/python3.16`
+- `//opt/homebrew/bin/python3.15`
+- `//opt/homebrew/bin/python3.14`
+- `//opt/homebrew/bin/python3.13`
+- `//opt/homebrew/bin/python3.12`
+- `//opt/homebrew/bin/python3.11`
+- `//usr/local/bin/python3`
+- `//usr/local/bin/python3.19`
+- `//usr/local/bin/python3.18`
+- `//usr/local/bin/python3.17`
+- `//usr/local/bin/python3.16`
+- `//usr/local/bin/python3.15`
+- `//usr/local/bin/python3.14`
+- `//usr/local/bin/python3.13`
+- `//usr/local/bin/python3.12`
+- `//usr/local/bin/python3.11`
 
 The toolbox home defaults to `${XDG_DATA_HOME:-~/.local/share}/kk`. The configuration and Codex homes default to `~/.config` and `~/.codex`. A file in a shared directory becomes protected when the installer records its exact path. Reads still follow the secrets policy.
 

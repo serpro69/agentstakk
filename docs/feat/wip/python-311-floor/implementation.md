@@ -34,22 +34,23 @@ Prior art to follow:
 
 Shared by Tasks 2 and 3.
 
-One bash function, byte-identical in `guard.sh`, `kk/bin/kk` and `install.sh`, prints candidates one per line in the order of design §1:
+One bash function, `kk_python_candidates_fill PASS`, byte-identical in `guard.sh`, `kk/bin/kk` and `install.sh`, fills the array `kk_python_candidates` with the absolute paths of one pass, in the order of design §1 (two-pass order decided 2026-11-30, Task 2 review). Callers loop `for pass in 1 2 3`, trying each pass's candidates before building the next. A host with a standard-location interpreter therefore never splits or walks `PATH`: building pass 1 costs about 0.17 ms on Bash 3.2, while a full list on a 41-entry `PATH` cost 3.7 ms.
 
-1. For N = 19 down to 11:
-   - `/opt/homebrew/bin/python3.N`, `/usr/local/bin/python3.N`, `/usr/bin/python3.N` and `$HOME/.local/bin/python3.N`,
-   - then the bare `python3.N`.
-2. Then the bare-`python3` list:
-   - on macOS (`OSTYPE` darwin*): `/opt/homebrew/bin/python3 /usr/local/bin/python3 /usr/bin/python3 python3`;
-   - elsewhere: `/usr/bin/python3 /opt/homebrew/bin/python3 /usr/local/bin/python3 python3`.
+1. For N = 19 down to 11: `/opt/homebrew/bin/python3.N`, `/usr/local/bin/python3.N`, `/usr/bin/python3.N` and `$HOME/.local/bin/python3.N`.
+2. For N = 19 down to 11: `<dir>/python3.N` for each absolute directory in `PATH`, in `PATH` order.
+3. The bare-`python3` list:
+   - on macOS (`OSTYPE` darwin*): `/opt/homebrew/bin/python3 /usr/local/bin/python3 /usr/bin/python3`;
+   - elsewhere: `/usr/bin/python3 /opt/homebrew/bin/python3 /usr/local/bin/python3`;
+   - then `<dir>/python3` for each absolute directory in `PATH`.
 
 Constraints:
 
-- **No subshells or external commands.** A function that fills a bash array, or a loop the caller iterates, both work. Command substitution would fork, so avoid it.
+- **No subshells or external commands.** The function fills a bash array; `PATH` is split with parameter expansion (`${rest%%:*}`), not `IFS`/`read` or command substitution.
 - The existence test lives in the caller:
   - `guard.sh` already uses `command -v -- "$candidate"`;
   - the dispatcher and installer can do the same.
-- `$HOME` may be unset in odd hook environments, so skip that entry rather than producing `/.local/bin/…`.
+- `$HOME` may be unset in odd hook environments, so skip that entry rather than producing `/.local/bin/…`. A relative `$HOME`, and empty or relative `PATH` entries, are skipped too: they resolve against the working directory, which is the project.
+- The function must stay valid under `set -u` on Bash 3.2 (macOS `/bin/bash`): expand possibly empty arrays as `${a[@]+"${a[@]}"}`.
 - `guard.sh` runs with `set -f`, so the function must not rely on globbing.
 - Delimit the function with marker comments, such as `# BEGIN kk-python-candidates` / `# END kk-python-candidates`, so a test can compare the blocks.
 

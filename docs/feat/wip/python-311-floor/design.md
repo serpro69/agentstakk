@@ -71,24 +71,28 @@ A second problem is upgrading from released code. `kk upgrade` on v0.27.x runs v
 
 ### 1. Interpreter discovery
 
-`install.sh`, `kk/bin/kk` and `guard.sh` each carry an identical bash function. It lists interpreter candidates in this order:
+`install.sh`, `kk/bin/kk` and `guard.sh` each carry an identical bash function. It lists absolute interpreter paths in three passes:
 
-1. **Versioned names, newest first, from `python3.19` down to `python3.11`.** For each version it lists:
-   - the absolute paths `/opt/homebrew/bin/python3.N`, `/usr/local/bin/python3.N`, `/usr/bin/python3.N` and `$HOME/.local/bin/python3.N`,
-   - then the bare name `python3.N`, resolved on `PATH`.
-2. **Bare `python3`:**
+1. **Versioned names in standard locations, newest first, from `python3.19` down to `python3.11`:** `/opt/homebrew/bin/python3.N`, `/usr/local/bin/python3.N`, `/usr/bin/python3.N` and `$HOME/.local/bin/python3.N`.
+2. **The same versioned names, newest first, in each absolute `PATH` directory**, in `PATH` order.
+3. **Bare `python3`:**
    - the guard's existing absolute list (Homebrew first on macOS, `/usr/bin/python3` first elsewhere),
-   - then `python3` on `PATH`.
+   - then `python3` in each absolute `PATH` directory.
+
+Empty or relative `PATH` entries, and a relative `$HOME`, are skipped: they resolve against the working directory, which for a hook is the project.
 
 **Why it is shaped this way:**
 
 - **A versioned name proves its own version.** Any `python3.N` with N ≥ 11 qualifies without spawning it. Only a bare `python3` needs the existing floor gate, and it comes last.
-- **The absolute candidates cover the defaults of the three install routes:** Homebrew on both architectures, distribution packages, and uv's default bin directory.
+- **The standard locations cover the defaults of the three install routes:** Homebrew on both architectures, distribution packages, and uv's default bin directory.
   - Agent hooks inherit the agent's environment, and a desktop-launched agent may lack `~/.local/bin` or Homebrew's `bin` on `PATH`.
-  - A custom uv bin directory still works through the `PATH` lookup.
-- **Each check is a builtin** (`[[ -x ]]`, `command -v`). A missing name costs about 20 µs (strace: no fork). The whole list is about 50 checks, well under 1 ms, against about 7 ms for one Python start. It must stay that way: no spawn, no directory listing.
-- **Newest first** gives one deterministic rule: the newest qualifying interpreter anywhere wins. On macOS the Command Line Tools Python is 3.9 and never qualifies, so "Homebrew first" holds without a special case.
+  - A custom uv bin directory or pyenv still works through the `PATH` pass.
+- **Standard locations before `PATH`** (decided 2026-11-30 after the Task 2 review). Probing `PATH` names first would start version-manager shims (pyenv, asdf and mise create `python3.N` shims for unselected versions, which fail and trigger the broken-shim retry) and walk slow `PATH` entries such as WSL's `/mnt/c` on every guarded call. The cost: an interpreter selected only through `PATH` loses to a qualifying one in a standard location, for example pyenv 3.13 versus `/usr/bin/python3.12`. Either runs the guard.
+- **Only absolute `PATH` directories** (decided 2026-11-30). The guard probes names that exist on no host yet (`python3.19`), so with a lookup through `command -v`, an empty or `.` entry anywhere in `PATH` would run an executable of that name from the project directory on the first hook. `PATH` is split with parameter expansion, not a subshell.
+- **Each check is a builtin** (`[[ -x ]]`, `command -v` on an absolute path). A missing name costs about 20 µs (strace: no fork). The standard pass is 36 checks; the `PATH` pass adds nine per absolute `PATH` directory, the same stats a bare-name lookup would make. This is well under 1 ms on a typical `PATH`, against about 7 ms for one Python start. It must stay that way: no spawn, no directory listing.
+- **Newest first within each pass.** On macOS the Command Line Tools Python is 3.9 and never qualifies, so "Homebrew first" holds without a special case.
 - **The upper bound `3.19`** keeps unreleased names cheap. A newer default `python3` is still found by the bare fallback. Extending the list later is a one-line edit, kept identical in all three scripts by a test.
+- **Writable candidate locations are self-modification targets** (decided 2026-11-30). The guard trusts whatever interpreter it runs: a silent exit 0 is an allow. The exact paths `python3` and `python3.11`…`python3.19` under `~/.local/bin`, `/opt/homebrew/bin` and `/usr/local/bin` are in the guard's `selfmod` baseline, so an agent cannot replace them with file tools or shell writes. `/usr/bin` is root-owned. Arbitrary `PATH` directories cannot be enumerated in a static baseline; that residual trust in `PATH` predates this design (the old `python3` fallback) and is recorded in ADR 0017.
 
 How each consumer uses the list:
 

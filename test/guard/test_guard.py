@@ -1795,10 +1795,13 @@ class LauncherTests(unittest.TestCase):
 
 
 class PythonFloorTests(unittest.TestCase):
-    def test_engine_parses_at_the_floor(self):
+    def test_engine_parses_on_3_9_for_the_v0_27_upgrade_self_test(self):
+        # The engine is held to 3.9, below the 3.11 floor: `kk upgrade` on v0.27.x
+        # runs the candidate's guard.py directly under v0.27's own python3, which
+        # may be 3.9, before anything is staged. Only run-guard.py enforces the floor.
         # The launcher reports the floor, so it must load on interpreters below it,
         # down to a distribution's 3.6. ast cannot see future features, so check that too.
-        # Python 3.13+ documents (3, 7) as its lowest grammar version; the 3.9 CI job checks 3.6.
+        # Python 3.13+ documents (3, 7) as its lowest grammar version; the 3.11 CI job checks 3.6.
         launcher = (3, 6) if sys.version_info < (3, 13) else (3, 7)
         for path, version in ((GUARD, (3, 9)), (RUNNER, launcher)):
             with self.subTest(path=path):
@@ -1814,10 +1817,11 @@ class PythonFloorTests(unittest.TestCase):
         runner = runpy.run_path(RUNNER)
         stderr = io.StringIO()
         loaded = sys.modules.get("_kk_guard_engine")
-        with mock.patch.object(sys, "version_info", (3, 8, 20, "final", 0)), \
+        with mock.patch.object(sys, "version_info", (3, 10, 16, "final", 0)), \
                 mock.patch.object(sys, "stderr", stderr):
             self.assertEqual(runner["main"](), runner["TOO_OLD"])
-        self.assertIn("Python 3.9 or newer", stderr.getvalue())
+        self.assertIn("Python 3.11 or newer", stderr.getvalue())
+        self.assertIn("python3.11 package", stderr.getvalue())
         self.assertIs(sys.modules.get("_kk_guard_engine"), loaded, "the engine must not load")
 
 
