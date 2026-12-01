@@ -11,7 +11,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
-from typing import Iterable, Iterator, List, Optional, Set, Tuple
+from collections.abc import Iterable, Iterator
 from uuid import uuid4
 
 from . import notice, payload, state
@@ -102,7 +102,7 @@ def literal_path(path: object) -> str:
     return re.sub(r"([\\*?\[\]])", r"\\\1", str(path))
 
 
-def string_list(value: object, label: str) -> List[str]:
+def string_list(value: object, label: str) -> list[str]:
     if not is_array(value) or not all(isinstance(entry, str) for entry in value):
         raise ValueError("{} must be an array of strings".format(label))
     return value
@@ -140,7 +140,7 @@ def overlay(layer: JSONObject, settings: object, label: str, directory: Path) ->
             layer[key] = value
 
 
-def baseline_layer(release: Path, baseline: JSONObject, config: JSONObject, existing: List[JSONObject]) -> JSONObject:
+def baseline_layer(release: Path, baseline: JSONObject, config: JSONObject, existing: list[JSONObject]) -> JSONObject:
     defaults = config.get("defaults", {})
     layer: JSONObject = {k: v for k, v in baseline["preferences"].items()
              if k != "env" and defaults.get(k, True) and all(k not in s for s in existing)}
@@ -166,14 +166,14 @@ def baseline_layer(release: Path, baseline: JSONObject, config: JSONObject, exis
     return layer
 
 
-def compose(release: Path, arguments: List[str], sources: Set[str]) -> Tuple[JSONObject, bool]:
+def compose(release: Path, arguments: list[str], sources: set[str]) -> tuple[JSONObject, bool]:
     cwd = Path.cwd()
     config_file = state.override_path()
     claude_dir = Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude")
     baseline_dir = release / "kk/baseline"
     baseline = json_file(baseline_dir / "claude.json")
     config = read_overrides(config_file, baseline)
-    paths: List[Path] = []
+    paths: list[Path] = []
     if "user" in sources:
         paths.append(claude_dir / "settings.json")
     if "project" in sources:
@@ -251,9 +251,9 @@ def session_file(home: Path, layer: JSONObject) -> Path:
     return path
 
 
-def launch(home: Path, argv: List[str]) -> None:
-    settings: List[str] = []
-    forwarded: List[str] = []
+def launch(home: Path, argv: list[str]) -> None:
+    settings: list[str] = []
+    forwarded: list[str] = []
     sources = {"user", "project", "local"}
     restricted = False
     print_layer = False
@@ -265,7 +265,7 @@ def launch(home: Path, argv: List[str]) -> None:
         if arg == "--print-layer":
             print_layer = True
         elif arg == "--setting-sources" or arg.startswith("--setting-sources="):
-            value: Optional[str] = next(args, None) if arg == "--setting-sources" else arg.partition("=")[2]
+            value: str | None = next(args, None) if arg == "--setting-sources" else arg.partition("=")[2]
             if value is None:
                 raise ValueError("--setting-sources requires a list of sources")
             sources = {s.strip() for s in value.split(",") if s.strip()}

@@ -8,7 +8,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
-from typing import Dict, List, Sequence
+from collections.abc import Sequence
 
 from . import claude, codex_plugins, codex_profile, codex_trust, live, payload
 from .payload import JSONObject
@@ -33,7 +33,7 @@ def confirm(question: str) -> bool:
     return sys.stdin.readline().strip().lower() in ("yes", "y")
 
 
-def repository_tools(workspace: Path) -> List[str]:
+def repository_tools(workspace: Path) -> list[str]:
     tools = [tool for tool in ("claude", "codex") if os.path.lexists(workspace / ("." + tool))]
     if not tools:
         raise ValueError("no legacy .claude or .codex configuration in " + str(workspace))
@@ -72,7 +72,7 @@ def fetch_scripts(directory: Path, repository: str, tag: str) -> Path:
     return script
 
 
-def route_legacy_upstream(env: Dict[str, str], upstream: str, repository: str, scratch: Path) -> None:
+def route_legacy_upstream(env: dict[str, str], upstream: str, repository: str, scratch: Path) -> None:
     # RC4 reads the downstream manifest again, and can rewrite starter-kit to
     # claude-toolbox during sync. Bind those Git fetches to the verified source.
     if upstream == repository:
@@ -137,7 +137,7 @@ def migrate(home: Path, record: JSONObject, tag: str) -> None:
         route_legacy_upstream(env, upstream, repository, directory)
         sync_env = dict(env, TEMPLATE_SYNC_MERGE_DENY="1")
 
-        def run(options: Sequence[str], environment: Dict[str, str]) -> None:
+        def run(options: Sequence[str], environment: dict[str, str]) -> None:
             subprocess.run(["bash", str(script), *options, "--version", tag], cwd=workspace, env=environment,
                            stdin=subprocess.DEVNULL, check=True)
 

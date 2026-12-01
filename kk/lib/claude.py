@@ -7,7 +7,7 @@ import os
 from pathlib import Path
 import shutil
 import subprocess
-from typing import Any, Dict, List, Optional, Tuple, Union
+from typing import Any
 
 from .payload import JSONObject, is_object
 from .state import Checkpoint, write_json
@@ -35,7 +35,7 @@ def vendor(home: Path, *args: str) -> Any:
     return json.loads(result.stdout)
 
 
-def marketplace_record(home: Path) -> Optional[JSONObject]:
+def marketplace_record(home: Path) -> JSONObject | None:
     records = vendor(home, "marketplace", "list")
     for entry in records:
         if entry["name"] == MARKETPLACE:
@@ -45,7 +45,7 @@ def marketplace_record(home: Path) -> Optional[JSONObject]:
     return None
 
 
-def verify_managed(rows: List[JSONObject], plugin: Path) -> None:
+def verify_managed(rows: list[JSONObject], plugin: Path) -> None:
     missing: JSONObject = {}
     entry = next((p for p in rows if p["id"] == PLUGIN_ID and p["scope"] == "user"), missing)
     source = entry.get("readFromFolder")
@@ -53,8 +53,8 @@ def verify_managed(rows: List[JSONObject], plugin: Path) -> None:
         raise ValueError("Claude did not enable {} from {}; readFromFolder={!r}".format(PLUGIN_ID, plugin, source))
 
 
-def settings_report(executable: Union[str, Path], workspace: Union[str, Path], env: Dict[str, str], sources: str,
-                    *flags: str) -> Tuple[int, JSONObject]:
+def settings_report(executable: str | Path, workspace: str | Path, env: dict[str, str], sources: str,
+                    *flags: str) -> tuple[int, JSONObject]:
     """Read vendor-resolved settings without a model turn or startup hooks."""
     found = shutil.which(executable)
     if found is None:
@@ -72,7 +72,7 @@ def settings_report(executable: Union[str, Path], workspace: Union[str, Path], e
     raise ValueError("Claude could not report settings for " + str(workspace))
 
 
-def verify_workspace(rows: List[JSONObject], plugin: Path, workspace: Path) -> JSONObject:
+def verify_workspace(rows: list[JSONObject], plugin: Path, workspace: Path) -> JSONObject:
     verify_managed(rows, plugin)
     env = os.environ.copy()
     if env.get("CLAUDE_CONFIG_DIR"):
@@ -97,7 +97,7 @@ def activate(home: Path, release: Path, checkpoint: Checkpoint) -> None:
         checkpoint("register")
         vendor(home, "marketplace", "add", "--scope", "user", str(home))
 
-    def user_install() -> Optional[JSONObject]:
+    def user_install() -> JSONObject | None:
         return next((entry for entry in vendor(home, "list")
                      if entry["id"] == PLUGIN_ID and entry["scope"] == "user"), None)
 

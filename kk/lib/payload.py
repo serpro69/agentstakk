@@ -9,7 +9,8 @@ from pathlib import Path, PurePosixPath
 import re
 import shutil
 import tarfile
-from typing import IO, TYPE_CHECKING, Any, Collection, Dict, List, Optional, Tuple, Union
+from typing import IO, TYPE_CHECKING, Any
+from collections.abc import Collection
 from urllib.request import urlopen
 from uuid import uuid4
 
@@ -18,7 +19,7 @@ if TYPE_CHECKING:
 
 # Parsed JSON objects: journals, manifests and vendor replies. Existing checks
 # narrow their values; the alias documents the shape, it does not validate it.
-JSONObject = Dict[str, Any]
+JSONObject = dict[str, Any]
 
 
 def is_object(value: object) -> TypeIs[JSONObject]:
@@ -26,7 +27,7 @@ def is_object(value: object) -> TypeIs[JSONObject]:
     return isinstance(value, dict)
 
 
-def is_array(value: object) -> TypeIs[List[Any]]:
+def is_array(value: object) -> TypeIs[list[Any]]:
     return isinstance(value, list)
 
 
@@ -70,7 +71,7 @@ def fingerprint(root: Path, *, legacy: bool = False) -> str:
             # temporary file. Either name can appear or disappear mid-walk.
             if path.parent == cache and GUARD_BYTECODE.fullmatch(path.name) and (path.is_file() or not path.exists()):
                 continue
-        identity: List[Union[str, int]]
+        identity: list[str | int]
         if path.is_symlink():
             identity = ["link", os.readlink(path)]
         elif path.is_dir():
@@ -137,7 +138,7 @@ def canonical_repository(repo: object) -> str:
     return repo
 
 
-def canonical_source(source: Optional[JSONObject]) -> Optional[JSONObject]:
+def canonical_source(source: JSONObject | None) -> JSONObject | None:
     if source and "repository" in source:
         return dict(source, repository=canonical_repository(source["repository"]))
     return source
@@ -163,7 +164,7 @@ def check_links(root: Path) -> None:
 def extract(archive: IO[bytes], target: Path, required: Collection[str]) -> None:
     """Read GitHub's single-root tar. Create symlinks only after regular writes."""
     prefix = None
-    links: List[Tuple[Path, str]] = []
+    links: list[tuple[Path, str]] = []
     with tarfile.open(fileobj=archive, mode="r|*") as tar:
         for item in tar:
             name = PurePosixPath(item.name)
@@ -201,14 +202,14 @@ def extract(archive: IO[bytes], target: Path, required: Collection[str]) -> None
     check_links(target)
 
 
-def release_repository(repo: Optional[str]) -> str:
+def release_repository(repo: str | None) -> str:
     if repo is None:
         raise ValueError("a release download needs a repository")
     return repo
 
 
-def stage(target: Path, local: Optional[Path] = None, tag: Optional[str] = None,
-          archive_file: Optional[Path] = None, repo: Optional[str] = None) -> str:
+def stage(target: Path, local: Path | None = None, tag: str | None = None,
+          archive_file: Path | None = None, repo: str | None = None) -> str:
     layout = layout_at(LAYOUT)
     required = layout["required_directories"]
     if local is not None:
@@ -248,7 +249,7 @@ def validate_layout(root: Path, version: str) -> None:
                  "lib/codex_launch.py", "lib/codex_profile.py", "baseline/codex.json", "baseline/codex/bootstrap.md"):
         if not (root / "kk" / name).is_file():
             raise ValueError("missing release file: kk/{}".format(name))
-    versions: List[str] = []
+    versions: list[str] = []
     for manifest in ("klaude-plugin/.claude-plugin/plugin.json", "kodex-plugin/.codex-plugin/plugin.json"):
         plugin = read_json(root / manifest)
         if plugin.get("name") != "kk" or not isinstance(plugin.get("version"), str):

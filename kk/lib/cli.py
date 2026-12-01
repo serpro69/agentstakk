@@ -37,7 +37,6 @@ import shutil
 import subprocess
 import tarfile
 import tempfile
-from typing import Optional, Union
 
 from . import claude, claude_launch, codex_launch, codex_plugins, codex_profile, codex_trust, payload, state, validation
 from . import live, migrate, mixed, notice
@@ -68,7 +67,7 @@ def recovery_command(home: Path, version: str) -> str:
     return shlex.quote(str(home / "releases" / payload.release_id(version) / "kk/bin/kk")) + " rollback"
 
 
-def entry_digest(path: Path) -> Optional[str]:
+def entry_digest(path: Path) -> str | None:
     if not path.is_symlink() and path.is_file() and os.access(path, os.R_OK | os.X_OK):
         return hashlib.sha256(path.read_bytes()).hexdigest()
     return None
@@ -97,8 +96,8 @@ def complete_publication(home: Path, record: JSONObject) -> None:
     state.write_json(home / "state.json", record)
 
 
-def finish_install(home: Path, record: JSONObject, release: Path, codex_plan: Union[Plan, None, ellipsis] = ..., *,
-                   codex_catalog_error: Optional[BaseException] = None) -> None:
+def finish_install(home: Path, record: JSONObject, release: Path, codex_plan: Plan | None | ellipsis = ..., *,
+                   codex_catalog_error: BaseException | None = None) -> None:
     """Run in the release being activated, under the caller's writer lock."""
     check_link(home, record)
     # Pre-Task-9 active releases invoke this entry point without a prepared plan.
@@ -194,8 +193,8 @@ def replace_pending(source: Path, destination: Path, work: Path) -> None:
         source.rename(destination)
 
 
-def prepare(home: Path, record: JSONObject, args: argparse.Namespace, archive_file: Optional[Path],
-            work: Path) -> Optional[str]:
+def prepare(home: Path, record: JSONObject, args: argparse.Namespace, archive_file: Path | None,
+            work: Path) -> str | None:
     candidate = record["candidate"]
     source: JSONObject = {"local": str(args.local.resolve())} if args.local else {
         "tag": args.version, "repository": payload.upgrade_repository()}
@@ -271,7 +270,7 @@ def prepare(home: Path, record: JSONObject, args: argparse.Namespace, archive_fi
     return version
 
 
-def install_locked(home: Path, args: argparse.Namespace, archive_file: Optional[Path] = None) -> None:
+def install_locked(home: Path, args: argparse.Namespace, archive_file: Path | None = None) -> None:
     record = state.load(home)
     codex_profile.reconcile_claim(home, record)
     if record.get("pending_entry"):
@@ -363,7 +362,7 @@ def rollback_locked(home: Path, record: JSONObject) -> None:
     plan = codex_profile.prepare(release, record, snapshot=saved.get("codex_snapshot"))
     snapshot = plan[3] if plan else None
     mixed.check_claude_pilot(home)
-    codex_catalog_error: Optional[BaseException] = None
+    codex_catalog_error: BaseException | None = None
     try:
         mixed.check_codex_pilot(home, record, snapshot["directory"] if snapshot else None)
     except (OSError, subprocess.SubprocessError) as exc:
@@ -569,7 +568,7 @@ def main() -> int:
         return 1
 
 
-def apply_locked(home: Path, record: JSONObject, owner: Optional[str]) -> None:
+def apply_locked(home: Path, record: JSONObject, owner: str | None) -> None:
     candidate: JSONObject = record["candidate"] or {}
     if not owner or candidate.get("phase") == "activating" or record.get("pending_entry"):
         raise ValueError("finish install, upgrade or rollback before running kk apply")

@@ -9,7 +9,7 @@ import shlex
 import shutil
 import subprocess
 import sys
-from typing import Any, List, Optional, Set, Union
+from typing import Any
 
 from . import payload, state
 from .claude import MARKETPLACE
@@ -24,11 +24,11 @@ GUARD_ID = "kk-guard@" + MARKETPLACE
 INVENTORY_TIMEOUT = 120
 
 
-def saved_receipt(record: JSONObject, directory: Union[str, Path], name: str) -> JSONObject:
+def saved_receipt(record: JSONObject, directory: str | Path, name: str) -> JSONObject:
     return record.get("codex_plugins", {}).get(str(directory), {}).get(name, {})
 
 
-def receipt(record: JSONObject, directory: Union[str, Path], name: str) -> JSONObject:
+def receipt(record: JSONObject, directory: str | Path, name: str) -> JSONObject:
     saved = saved_receipt(record, directory, name)
     if saved and saved.get("path") == str(Path(directory) / "plugins/cache" / MARKETPLACE / name / saved["version"]):
         return saved
@@ -94,7 +94,7 @@ def executable() -> str:
     return os.path.abspath(found)
 
 
-def vendor(home: Path, directory: Union[str, Path], *args: str, timeout: float = 30) -> Any:
+def vendor(home: Path, directory: str | Path, *args: str, timeout: float = 30) -> Any:
     result = subprocess.run([executable(), "plugin", *args, "--json"], cwd=home,
                             env=dict(os.environ, CODEX_HOME=str(directory)), timeout=timeout,
                             stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, check=True, text=True)
@@ -136,7 +136,7 @@ def restore_absent(home: Path, record: JSONObject, directory: str, checkpoint: C
     path = Path(directory)
     if path.resolve() != path:
         raise ValueError("Codex home has moved; restore its original directory before rollback: " + directory)
-    installed: Set[str]
+    installed: set[str]
     try:
         path.stat()
     except FileNotFoundError:
@@ -166,12 +166,12 @@ def restore_absent(home: Path, record: JSONObject, directory: str, checkpoint: C
 
 
 def remove_registrations(home: Path, record: JSONObject, directory: str, receipts: JSONObject,
-                         checkpoint: Checkpoint) -> Set[str]:
+                         checkpoint: Checkpoint) -> set[str]:
     markets = vendor(home, directory, "marketplace", "list")["marketplaces"]
     market = next((m for m in markets if m["name"] == MARKETPLACE), None)
     if market and Path(market["root"]).resolve() != home:
         raise ValueError("Codex marketplace {} already belongs to another source".format(MARKETPLACE))
-    installed: Set[str] = {p["pluginId"] for p in vendor(home, directory, "list", "--marketplace", MARKETPLACE)["installed"]}
+    installed: set[str] = {p["pluginId"] for p in vendor(home, directory, "list", "--marketplace", MARKETPLACE)["installed"]}
     pending = record.get("codex_plugin_pending")
     for name in PLUGINS:
         plugin_id = name + "@" + MARKETPLACE
@@ -189,7 +189,7 @@ def remove_registrations(home: Path, record: JSONObject, directory: str, receipt
     return installed
 
 
-def activate(home: Path, record: JSONObject, release: Path, directory: Union[str, Path], checkpoint: Checkpoint) -> None:
+def activate(home: Path, record: JSONObject, release: Path, directory: str | Path, checkpoint: Checkpoint) -> None:
     directory = Path(directory)
     directory.mkdir(mode=0o700, parents=True, exist_ok=True)
     rollback = record["candidate"].get("operation") == "rollback"
@@ -197,8 +197,8 @@ def activate(home: Path, record: JSONObject, release: Path, directory: Union[str
     # If the vendor executable broke after promotion, identical installed
     # trees can still be verified locally and the offline files restored.
     offline = False
-    markets: List[JSONObject] = []
-    market: Optional[JSONObject] = None
+    markets: list[JSONObject] = []
+    market: JSONObject | None = None
     try:
         markets = vendor(home, directory, "marketplace", "list")["marketplaces"]
     except (OSError, subprocess.SubprocessError) as exc:
@@ -234,7 +234,7 @@ def activate(home: Path, record: JSONObject, release: Path, directory: Union[str
         plugin_id = name + "@" + MARKETPLACE
         entry = entries.get(plugin_id)
         version = entry["version"] if entry else None
-        path: Optional[Path] = None
+        path: Path | None = None
         if version is not None:
             payload.tag_name("v" + version)
             saved = receipt(record, directory, name)
