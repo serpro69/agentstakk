@@ -10,6 +10,7 @@ from collections.abc import Iterable
 
 from . import claude, codex_plugins, payload
 from .payload import JSONObject
+from .state import StateRecord
 
 
 GIT_GUARD = "kk-guard@" + claude.PUBLIC_MARKETPLACE
@@ -31,7 +32,7 @@ def check_claude_pilot(home: Path) -> None:
                          "RC4 marketplace switch, then rerun this command.".format(home))
 
 
-def check_codex_pilot(home: Path, record: JSONObject, directory: str | Path | None) -> None:
+def check_codex_pilot(home: Path, record: StateRecord, directory: str | Path | None) -> None:
     if not is_pilot_catalog(home / ".agents/plugins/marketplace.json"):
         return
     homes: set[str] = set(record.get("codex_plugins", {}))

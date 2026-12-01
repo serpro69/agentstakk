@@ -394,16 +394,88 @@ design.md §1 is updated to match.
 - **Not re-reviewed:** this record entry. It applies the wording both reviewers proposed, and no code changed after the review.
 
 ## Task 7: TypedDict state records
-- **Status:** pending
+- **Status:** done
 - **Depends on:** Task 6
 - **Size:** M
 - **Can run in parallel with:** Task 4, Task 8
 - **Docs:** [implementation.md#task-7-typeddict-state-records](./implementation.md#task-7-typeddict-state-records)
 
 ### Subtasks
-- [ ] 7.1 Derive the record's key set from all read/write sites; define `StateRecord`, `Candidate` and `ReleaseRecord` in `kk/lib/state.py` with `NotRequired` for optional keys
-- [ ] 7.2 `state.load` returns `StateRecord` via `cast` after the existing format check; no new validation
-- [ ] 7.3 Switch record-typed signatures in `cli.py` and the `codex_*`, `migrate`, `notice`, `mixed`, `claude_launch` modules; record any inconsistency pyright exposes; fix only local, behavior-preserving ones → verify: `make typecheck`, `bash test/test-kk.sh` (including rollback compatibility in `test_lifecycle.py`)
+- [x] 7.1 Derive the record's key set from all read/write sites; define `StateRecord`, `Candidate` and `ReleaseRecord` in `kk/lib/state.py` with `NotRequired` for optional keys
+- [x] 7.2 `state.load` returns `StateRecord` via `cast` after the existing format check; no new validation
+- [x] 7.3 Switch record-typed signatures in `cli.py` and the `codex_*`, `migrate`, `notice`, `mixed`, `claude_launch` modules; record any inconsistency pyright exposes; fix only local, behavior-preserving ones → verify: `make typecheck`, `bash test/test-kk.sh` (including rollback compatibility in `test_lifecycle.py`)
+
+### Execution context
+
+**2026-12-01, observed. Base:** `b514c3ca` (branch `python-311-floor`, clean tree).
+
+**Key set (7.1).** Derived from every read and write of the record in `kk/lib`, plus the two shell readers (`kk/bin/kk`'s `jq` selection and the `install.sh` bootstrap).
+- `StateRecord`:
+  - required: `format_version`, `active`, `rollback_target`, `candidate`, `releases`, `installed_paths`;
+  - optional: the six keys the plan names, plus four found in the code: `codex_plugin_pending`, `codex_marketplaces`, `codex_write_pending` and `codex_rules_announced`.
+- `Candidate`:
+  - required: `version` and `phase`. All three places that create a candidate write both;
+  - optional: `operation`, `step`, `source`, `digest`, `digest_format`, `reader_sha256`, `codex_guard_staged`, `codex_inputs`, `confirmed_guard_change`, `restore_absent_codex`, `abandoned`. A rollback candidate has only `operation`, `phase` and `version`.
+- `ReleaseRecord`: every key is optional (`tools`, `superseded_at`, `source`, `digest`, `digest_format`, `codex_snapshot`, `codex_rollback_eligible`). `promote`, `publish`, `remember_candidate` and `remember_placed` all create an entry as `{}`, and the last two can leave it without `tools`.
+- `reader_sha256` is written by `cli.prepare` and read only by the `install.sh` bootstrap. No key is written and never read, and no key is read with two different types.
+
+**Decision (author, within the plan's "opaque values stay `JSONObject`" rule; the user may override): nested values keep their dynamic type.** That covers sources, the Codex snapshot (`codex_snapshot`, `codex_inputs` and the fourth element of `codex_profile.Plan`), plugin receipts and `codex_claim`. The code uses `{}` to mean "absent" for them (`codex_plugins.receipt` returns `{}`; `existing.get("codex_snapshot") or {}`), so a `TypedDict` with required keys would need rewrites well beyond signatures. `pending_entry_sha256` is `Any`, because `complete_publication` validates it with `isinstance` and pyright would call that check unnecessary on a `str`.
+
+**`payload.py` is unchanged at runtime.** `verify_saved` takes `Candidate | ReleaseRecord`, imported under `TYPE_CHECKING`. A released installer can still import the module under an older `python3` exactly as before (Task 5 and Task 6 residuals).
+
+**Pyright fallout (7.3): 81 findings** after the signatures changed, 0 at the end. By cause:
+- **`record["candidate"] or {}` (10 sites).** `{}` is not a `Candidate`. Each site now reads `candidate = record["candidate"]` and tests `candidate and candidate.get(…)`. `codex_launch` keeps its `record.get("candidate")`; it is the only reader that tolerates a journal without the key.
+- **A candidate or active release that pyright sees as possibly `None` (37 findings, 12 functions).** Ten functions get one `assert … is not None  # reason`, the idiom `kk/lib` already uses. Before, a `None` there raised `TypeError` or `AttributeError`, which `main` does not catch, so the outcome is a traceback either way. Two functions needed no assert:
+  - `notice.on_launch` returns when nothing is active. Before, the `KeyError` from the lookup was caught by its own handler, which also returned.
+  - `cli.rollback_locked` keeps the short-circuit: the active release's snapshot is read only when the candidate has no `codex_inputs`.
+- **Optional keys, narrowed without any change in behavior (12 findings).**
+  - `payload.verify_saved` and `cli.status` bind the value of `.get` once.
+  - `cli.prepare` binds the retained release's source once.
+  - `codex_plugins.restore_absent` binds the `codex_plugins` table once.
+  - `state.remember_candidate` copies its three keys with literal names, because a loop variable can't index a `TypedDict`.
+  - `state.promote` collects each qualifying release with its `superseded_at` in a dict. The old `max(…, key=…)` re-read the key by subscript and compared `str | None`.
+- **Optional keys that are always present by an invariant pyright can't see (20 findings, 13 functions).** See the accepted decision below.
+- **Two one-offs.** The rollback candidate built in `cli.rollback_locked` is annotated `Candidate`, and `pending_entry_sha256` is `Any` (see the decision above).
+
+**Accepted decision (user, 2026-12-01): assert the invariant.** The 20 findings were unguarded subscripts: `tools` on the active release (11), `codex_snapshot` (3), `codex_paths` (2), a candidate's `source` (2), and `pending_entry` with `pending_entry_sha256` (2). The user chose "Assert the invariant" over "Per-line pyright ignores" and "Switch the rule off in kk/lib".
+- Each function asserts `"key" in record  # reason` where its first subscript was. After the review fixes below there are 14 asserts in 12 functions: `cli.status` has one per branch, `cli.complete_publication` has one per key, and `codex_launch.require_applied_home` refuses instead. The question put to the user said 11 functions; the 20 findings sit in 13 functions, and the sites are the same.
+- **This deviates from step 3's "behavior-preserving only".** On a journal that lacks one of these keys, the subscript used to raise `KeyError`, which `main` prints as `kk: 'tools'` with exit 1. It now ends in an `AssertionError` traceback, also with exit 1. Nothing more is written in either case. Journals written by kk are unaffected: `pending_entry` and its digest were introduced together (`eebe38be`), and v0.26.1 and v0.27.0 write `source` on every candidate except a rollback.
+
+**Inconsistencies pyright exposed (step 3), none of them a defect:**
+- `tools` is subscripted on the active release at 11 sites and read with `.get("tools", {})` at 5 others (the rollback target, `promote`, the Codex launch). Both are right: only a promoted release can be active, and a release that was only placed has no `tools`. The asserts now state it.
+- `active` and `candidate` are `None` before the first install and between activations, and the functions that run during an activation assume otherwise. The asserts state that too.
+
+**Review fixes (2026-12-01, isolated review; one accepted exception):**
+- **`cli.complete_publication` (Codex P3, fixed).** The first version asserted both keys at the top, which hid the existing "journaled dispatcher does not belong to the active release" error on a journal with the wrong owner and no digest. The digest assert now sits after that check, so failures come in the old order.
+- **`codex_launch.require_applied_home` (Codex P3, fixed).** `live.run` reports a failed launcher by its last `kk:` stderr line (`live.py`), and `kk status --live` and `kk migrate` print that. An `AssertionError` traceback there was reported as "check codex authentication and guard settings". The function now raises `ValueError("kk's saved Codex settings are missing; run kk apply")`, and `session_flags` keeps its assert behind it. Before this task the same journal printed `kk: 'codex_snapshot'`.
+  - **Accepted exception (user, 2026-12-01):** the user chose "Keep the refusal" over "Revert to the assert". It is the one site of the 20 that does not assert.
+  - The message is a fixed single line (Codex P3, round 2). The first fix reused `activation_hint`, which spans lines when a local checkout path contains a newline. `kk apply` is the remedy: it rebuilds the saved settings from the current overrides.
+  - `test_codex.py`'s launch test deletes `codex_snapshot` from the active release and requires that line last on stderr. With the assert put back temporarily the test fails (`'AssertionError' != 'kk: …'`); the file was restored byte for byte.
+
+**Verification (author-run, 2026-12-01; macOS 27.2.1 arm64; test interpreter Homebrew 3.15.2):**
+- `make typecheck` on the final revision: both pyright configurations report 0 errors (capy run `2830e179`).
+- `KK_TEST_OLD_PYTHON=/usr/bin/python3 bash test/test-kk.sh`: 140 tests, OK, none skipped, twice:
+  - on the first reviewed revision (capy run `805c4a9a`);
+  - after both review fixes, while the refusal still used `activation_hint` (capy run `2f39de35`).
+
+  Both runs include `test_lifecycle.py` and both transition tests (v0.27.0, v0.26.1) under the Command Line Tools 3.9.6, so released kk imported the changed `cli.py`, activated through it and read the journal it wrote on rollback.
+- After the refusal's text changed, only the affected tests were rerun: the `CodexFiles` class, the `test_live_*` tests and `test_migrate`, 32 tests, OK (capy run `2830e179`). No other test matches the old or the new text.
+- One-off differential, not committed: `state.promote`, `state.rollback_version` and `state.remember_candidate` from `b514c3ca` and from the candidate gave identical results, records and exceptions on 20,000 random journals (releases with and without `tools` and `superseded_at`, candidates with and without the optional keys, clock fixed).
+- Under `/usr/bin/python3` 3.9.6, `runpy` of `kk/lib/payload.py` imports and `cli.py` parses.
+- Not run: CI, Linux, an interpreter at exactly 3.11, and any test of the asserts' failure paths (none exists).
+
+**Review outcome (`/kk:review-code` isolated, two rounds, 2026-12-01):**
+- **Backend:** clink. PAL has no API providers. Claude (Anthropic, the authoring provider) was excluded from the clink roster. `agy` is missing and `gemini` is retired.
+- **`code-reviewer` (Claude):** round 1 APPROVE for the code with no findings, after a resume: its first attempt stopped on a network error before reporting. Round 2 found both fixes correct and gave COMMENT only until the full suite passed on that revision, which it then did. Its one P3 was that this record did not yet describe the fixes or the exception; this entry and the user's answer resolve it.
+- **Codex via clink:** COMMENT in both rounds; its provider, OpenAI, is assumed from PAL's shipped manifest. Its command log shows reads of all eight criteria files, the context record, the patch and the snapshots. Round 1 raised the two P3s fixed above. Round 2 confirmed both and raised the single-line P3, also fixed.
+- No finding was raised by both reviewers. In round 2 the `code-reviewer` checked the `live.run` chain itself and agreed with the second fix.
+- **Not re-reviewed:** the refusal's final text and the matching test assertion, which changed after round 2 as Codex proposed. Neither reviewer saw that last revision.
+
+**Deferred:**
+- **(Owner: Task 9, unassigned) ADR 0017 and the typing note.** ADR 0016's consequences say that parsed JSON stays `Any` until existing validation narrows it. `state.json` is now narrowed by a `cast` with no validation, as design §4 asks. *Next action:* ADR 0017 says so in one sentence. *Verify:* ADR review.
+- **(Owner: Task 10) An interpreter at exactly 3.11.** `state.py` now imports `NotRequired` and `TypedDict` at runtime; the suite ran under 3.15.2 only. *Next action:* the 3.11 leg of the CI matrix. *Verify:* `test-kk.sh` green on that leg.
+- **(Optional, unassigned) Multi-line launcher refusals (inherited).** Three older `kk codex` refusals in `codex_launch.launch_checked` and `require_applied_home` append `activation_hint`, which spans lines when a local checkout path contains a newline. `live.run` then loses the reason, as in the round-2 finding. This predates the task. *Next action if wanted:* have `live.run` take the last line that starts with `kk: `, or keep the hint on one line. *Verify:* a `test_status.py` case with a multi-line refusal.
+- **(Optional, unassigned) No end-to-end `kk status --live` test uses a journal without `codex_snapshot`.** The refusal is tested on the interactive path; the batch path calls the same function first. *Next action if wanted:* a `test_status.py` case. *Verify:* it reports the refusal's text.
 
 ## Task 8: Guard regex timing
 - **Status:** pending

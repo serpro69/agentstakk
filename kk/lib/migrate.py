@@ -11,7 +11,7 @@ import tempfile
 from collections.abc import Sequence
 
 from . import claude, codex_plugins, codex_profile, codex_trust, live, payload
-from .payload import JSONObject
+from .state import StateRecord
 
 
 RETIREMENT_VERSION = "v0.26.0+retirement.1"
@@ -40,9 +40,12 @@ def repository_tools(workspace: Path) -> list[str]:
     return tools
 
 
-def verify_workspace(tool: str, home: Path, record: JSONObject, workspace: Path) -> None:
-    release = home / "releases" / record["active"]
-    saved = record["releases"][record["active"]]
+def verify_workspace(tool: str, home: Path, record: StateRecord, workspace: Path) -> None:
+    active = record["active"]
+    assert active is not None  # migrate checked for an active release.
+    release = home / "releases" / active
+    saved = record["releases"][active]
+    assert "tools" in saved  # A promoted release records its tools.
     if tool not in saved["tools"]:
         raise ValueError("this repository uses {}, but its managed guard is not installed".format(tool))
     if tool == "claude":
@@ -99,11 +102,11 @@ def route_legacy_upstream(env: dict[str, str], upstream: str, repository: str, s
                 alias, repository))
 
 
-def migrate(home: Path, record: JSONObject, tag: str) -> None:
+def migrate(home: Path, record: StateRecord, tag: str) -> None:
     tag = payload.tag_name(tag)
-    candidate: JSONObject = record["candidate"] or {}
+    candidate = record["candidate"]
     if (not record["active"] or not record["installed_paths"] or record.get("pending_entry")
-            or record.get("codex_write_pending") or candidate.get("phase") == "activating"):
+            or record.get("codex_write_pending") or (candidate and candidate.get("phase") == "activating")):
         raise ValueError("finish installing or activating kk before migrating")
     root = subprocess.run(["git", "rev-parse", "--show-toplevel"], check=True, text=True, stdout=subprocess.PIPE)
     workspace = Path(root.stdout.rstrip("\n")).resolve()

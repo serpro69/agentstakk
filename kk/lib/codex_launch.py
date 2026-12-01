@@ -20,6 +20,7 @@ from collections.abc import Callable, Iterable, Sequence
 from . import codex_app, codex_plugins, codex_profile, codex_trust, notice, payload, state
 from .codex_profile import NO_DAEMON, Leaf
 from .payload import JSONObject, is_object
+from .state import ReleaseRecord
 
 # Returns the secrets glob that protects any of the given paths, if one does.
 Protected = Callable[[Sequence[str]], str | None]
@@ -339,8 +340,11 @@ def launch_flags(baseline: list[Leaf], explicit: list[Leaf], options: Options,
     return codex_profile.config_flags(codex_profile.merge(kept)) + imports
 
 
-def require_applied_home(saved: JSONObject) -> Path:
+def require_applied_home(saved: ReleaseRecord) -> Path:
     """kk's saved settings, instructions and guard receipt all describe one CODEX_HOME."""
+    if "codex_snapshot" not in saved:
+        # A refusal on one line, not an assert: kk status --live reports the launcher's last "kk:" line.
+        raise ValueError("kk's saved Codex settings are missing; run kk apply")
     codex_home = codex_profile.codex_home()
     applied = saved["codex_snapshot"]["directory"]
     if str(codex_home) != applied:
@@ -357,13 +361,14 @@ def workspace_imports(home: Path, directory: Path | None, interactive: bool) -> 
     return [] if root is None else import_argument(home, root, interactive)
 
 
-def session_flags(home: Path, release: Path, saved: JSONObject, codex_home: Path, options: Options,
+def session_flags(home: Path, release: Path, saved: ReleaseRecord, codex_home: Path, options: Options,
                   executable: str, prompt: bool) -> list[str]:
     """Return kk's flags for a launch without a named profile; prompt allows asking about imports."""
     try:
         instructions = (home / "codex-instructions.md").read_text(encoding="utf-8")
     except FileNotFoundError:
         raise ValueError("kk's Codex instructions are missing; run kk apply") from None
+    assert "codex_snapshot" in saved  # require_applied_home refused a release without one.
     baseline, chosen, _, _ = codex_profile.compose(release, saved["codex_snapshot"]["settings"])
     imports = workspace_imports(home, options.workspace, prompt)
     lookup: tuple[dict[str, str], JSONObject] | None
@@ -391,8 +396,8 @@ def launch_checked(home: Path, args: list[str], options: Options, lock: IO[str] 
     directory, explicit = options.workspace, options.profile
     batch = lock is not None
     record = state.load(home)
-    candidate: JSONObject = record.get("candidate") or {}
-    if candidate.get("phase") == "activating" or record.get("codex_write_pending"):
+    candidate = record.get("candidate")
+    if (candidate and candidate.get("phase") == "activating") or record.get("codex_write_pending"):
         raise ValueError("Codex files are changing; finish kk apply, upgrade or rollback before launching")
     active = record["active"]
     if not active:

@@ -18,7 +18,7 @@ from collections.abc import Collection, Iterable, Iterator, Sequence
 from . import codex_app, codex_plugins, mixed, payload, state
 from .claude_launch import check_keys, object_value, switches
 from .payload import JSONObject, is_array, is_object
-from .state import override_path
+from .state import StateRecord, override_path
 
 # A setting at a path of table keys, and its value.
 Leaf = tuple[tuple[str, ...], Any]
@@ -53,7 +53,7 @@ def digest(raw: bytes | None) -> str:
     return hashlib.sha256(raw).hexdigest() if raw is not None else "missing"
 
 
-def report_drift(record: JSONObject) -> None:
+def report_drift(record: StateRecord) -> None:
     if "codex_override_hash" not in record:
         return
     try:
@@ -249,7 +249,7 @@ def check_destinations(paths: Iterable[Path], owned: Collection[str]) -> None:
             raise ValueError("install path already exists: {}".format(path))
 
 
-def prepare(release: Path, record: JSONObject, *, required: bool = False,
+def prepare(release: Path, record: StateRecord, *, required: bool = False,
             snapshot: JSONObject | None | ellipsis = ...) -> Plan | None:
     executable = shutil.which("codex")
     if not executable and snapshot is ...:
@@ -289,8 +289,9 @@ def prepare(release: Path, record: JSONObject, *, required: bool = False,
     return files, obsolete, instructions.encode(), saved
 
 
-def prepare_activation(release: Path, record: JSONObject) -> Plan | None:
+def prepare_activation(release: Path, record: StateRecord) -> Plan | None:
     candidate = record["candidate"]
+    assert candidate is not None  # Activation is prepared for the journaled candidate.
     home = release.parent.parent
     if candidate["phase"] == "activating" and "codex_inputs" in candidate:
         saved = candidate["codex_inputs"]
@@ -305,6 +306,7 @@ def prepare_activation(release: Path, record: JSONObject) -> Plan | None:
         # A previous release's staging code may predate guard stamping. Its
         # preflight runs here before the private staging directory is placed.
         if not candidate.get("codex_guard_staged") and release.parent.name == "staging":
+            assert "source" in candidate  # Every staged candidate records its source.
             codex_plugins.stage_guard(release, record, directory, "local" in candidate["source"])
             candidate["digest"] = payload.fingerprint(release)
             candidate["codex_guard_staged"] = True
@@ -321,7 +323,7 @@ def prepare_activation(release: Path, record: JSONObject) -> Plan | None:
     return plan
 
 
-def reconcile_claim(home: Path, record: JSONObject) -> None:
+def reconcile_claim(home: Path, record: StateRecord) -> None:
     """Finish or relinquish an interrupted create-only publication under the writer lock."""
     claim = record.get("codex_claim")
     if not claim:
@@ -346,6 +348,7 @@ def reconcile_claim(home: Path, record: JSONObject) -> None:
                 linked = False
             if not linked:
                 record["installed_paths"].remove(str(path))
+                assert "codex_paths" in record  # publish_new listed the path there with the claim.
                 record["codex_paths"].remove(str(path))
             claim["linked"] = linked
             state.write_json(home / "state.json", record)
@@ -354,7 +357,8 @@ def reconcile_claim(home: Path, record: JSONObject) -> None:
     state.write_json(home / "state.json", record)
 
 
-def publish_new(home: Path, record: JSONObject, path: Path, data: bytes) -> None:
+def publish_new(home: Path, record: StateRecord, path: Path, data: bytes) -> None:
+    assert "codex_paths" in record  # publish creates the list before it publishes a file.
     # Keep the source inode until the ownership decision is durable. On retry,
     # a file someone else created after our reservation remains theirs.
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -381,7 +385,7 @@ def publish_new(home: Path, record: JSONObject, path: Path, data: bytes) -> None
         reconcile_claim(home, record)
 
 
-def publish(home: Path, record: JSONObject, version: str, plan: Plan | None) -> None:
+def publish(home: Path, record: StateRecord, version: str, plan: Plan | None) -> None:
     if plan is None:
         return
     files, obsolete, instructions, saved = plan

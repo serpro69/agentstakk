@@ -14,7 +14,7 @@ from typing import Any
 from . import payload, state
 from .claude import MARKETPLACE
 from .payload import JSONObject
-from .state import Checkpoint
+from .state import Checkpoint, ReleaseRecord, StateRecord
 from .guard_identity import MANIFEST, guard_identity, with_version
 
 
@@ -24,18 +24,18 @@ GUARD_ID = "kk-guard@" + MARKETPLACE
 INVENTORY_TIMEOUT = 120
 
 
-def saved_receipt(record: JSONObject, directory: str | Path, name: str) -> JSONObject:
+def saved_receipt(record: StateRecord, directory: str | Path, name: str) -> JSONObject:
     return record.get("codex_plugins", {}).get(str(directory), {}).get(name, {})
 
 
-def receipt(record: JSONObject, directory: str | Path, name: str) -> JSONObject:
+def receipt(record: StateRecord, directory: str | Path, name: str) -> JSONObject:
     saved = saved_receipt(record, directory, name)
     if saved and saved.get("path") == str(Path(directory) / "plugins/cache" / MARKETPLACE / name / saved["version"]):
         return saved
     return {}
 
 
-def activation_hint(saved: JSONObject) -> str:
+def activation_hint(saved: ReleaseRecord) -> str:
     source = saved.get("source", {})
     if "tag" in source:
         repository = payload.canonical_repository(source["repository"])
@@ -47,7 +47,7 @@ def activation_hint(saved: JSONObject) -> str:
     return "run kk upgrade"
 
 
-def stage_guard(release: Path, record: JSONObject, directory: Path, local: bool) -> None:
+def stage_guard(release: Path, record: StateRecord, directory: Path, local: bool) -> None:
     guard = release / PLUGINS["kk-guard"]
     installed = receipt(record, directory, "kk-guard")
     identity = guard_identity(guard)
@@ -62,7 +62,7 @@ def stage_guard(release: Path, record: JSONObject, directory: Path, local: bool)
         raise ValueError("Codex guard content changed under installed version " + version)
 
 
-def confirm_change(record: JSONObject, release: Path, directory: Path) -> None:
+def confirm_change(record: StateRecord, release: Path, directory: Path) -> None:
     installed = saved_receipt(record, directory, "kk-guard")
     identity = guard_identity(release / PLUGINS["kk-guard"])
     if not installed:
@@ -76,6 +76,7 @@ def confirm_change(record: JSONObject, release: Path, directory: Path) -> None:
         return
     pair = [installed["identity"], identity] if same_market else [installed["path"], GUARD_ID, identity]
     candidate = record["candidate"]
+    assert candidate is not None  # A guard change is confirmed for the journaled candidate.
     if candidate.get("confirmed_guard_change") == pair:
         return
     if not same_market:
@@ -127,9 +128,10 @@ def verify_tree(name: str, source: Path, directory: Path, version: str, path: Pa
     return result
 
 
-def restore_absent(home: Path, record: JSONObject, directory: str, checkpoint: Checkpoint) -> None:
+def restore_absent(home: Path, record: StateRecord, directory: str, checkpoint: Checkpoint) -> None:
     """Undo kk's registrations when the rollback target had no managed Codex."""
-    receipts = record.get("codex_plugins", {}).get(directory)
+    homes = record.get("codex_plugins", {})
+    receipts = homes.get(directory)
     if receipts is None:
         return
     checkpoint("codex-restore-absent")
@@ -152,7 +154,7 @@ def restore_absent(home: Path, record: JSONObject, directory: str, checkpoint: C
             raise ValueError("Claude and the owned Codex files were restored. Codex plugin cleanup is pending "
                              "in {} ({}); repair the Codex CLI or the reported error and rerun kk rollback."
                              .format(directory, exc)) from exc
-    if len(record["codex_plugins"]) == 1 and not installed:
+    if len(homes) == 1 and not installed:
         # Older journals do not prove who registered the marketplace. A
         # retained registration still needs a catalog without stale B paths.
         catalog = home / ".agents/plugins/marketplace.json"
@@ -161,11 +163,11 @@ def restore_absent(home: Path, record: JSONObject, directory: str, checkpoint: C
             data["plugins"] = []
             state.write_json(catalog, data)
     record.get("codex_marketplaces", {}).pop(directory, None)
-    del record["codex_plugins"][directory]
+    del homes[directory]
     checkpoint("codex-restored-absent")
 
 
-def remove_registrations(home: Path, record: JSONObject, directory: str, receipts: JSONObject,
+def remove_registrations(home: Path, record: StateRecord, directory: str, receipts: JSONObject,
                          checkpoint: Checkpoint) -> set[str]:
     markets = vendor(home, directory, "marketplace", "list")["marketplaces"]
     market = next((m for m in markets if m["name"] == MARKETPLACE), None)
@@ -189,10 +191,12 @@ def remove_registrations(home: Path, record: JSONObject, directory: str, receipt
     return installed
 
 
-def activate(home: Path, record: JSONObject, release: Path, directory: str | Path, checkpoint: Checkpoint) -> None:
+def activate(home: Path, record: StateRecord, release: Path, directory: str | Path, checkpoint: Checkpoint) -> None:
     directory = Path(directory)
     directory.mkdir(mode=0o700, parents=True, exist_ok=True)
-    rollback = record["candidate"].get("operation") == "rollback"
+    candidate = record["candidate"]
+    assert candidate is not None  # Plugins are installed during a journaled activation.
+    rollback = candidate.get("operation") == "rollback"
     receipts = record.setdefault("codex_plugins", {}).setdefault(str(directory), {})
     # If the vendor executable broke after promotion, identical installed
     # trees can still be verified locally and the offline files restored.
