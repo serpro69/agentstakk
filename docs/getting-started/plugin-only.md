@@ -4,7 +4,7 @@ Use the public `agentstakk` marketplace to add the workflow skills to your exist
 
 ## Claude Code
 
-With Claude Code 2.1.295 or later, Bash, `jq` and Python 3.9+ installed, run the following in your terminal.
+With Claude Code 2.1.295 or later, Bash, `jq` and Python 3.11+ installed, run the following in your terminal. If your system Python is older, add one with uv, Homebrew on macOS or your distribution's `python3.11` package; `python3` itself can stay as it is.
 
 ```bash
 claude plugin marketplace add serpro69/agentstakk
@@ -20,7 +20,7 @@ codex plugin marketplace add serpro69/agentstakk
 codex plugin add kk@agentstakk
 ```
 
-Start `codex` and invoke a skill such as `$kk:design`. To add the permission guard, run `codex plugin add kk-guard@agentstakk`, open plain `codex` and review its three handlers in `/hooks`. The guard reads project policy from the session workspace.
+Start `codex` and invoke a skill such as `$kk:design`. To add the permission guard, run `codex plugin add kk-guard@agentstakk`, open plain `codex` and review its three handlers in `/hooks`. The guard needs Bash, `jq` and Python 3.11+, installed as described under Claude Code above; without a qualifying Python it denies every call it checks. It reads project policy from the session workspace.
 
 The Codex plugin does not include the reviewer sub-agents. `$kk:review-architecture`, the isolated modes of `$kk:review-code`, `$kk:review-design` and `$kk:review-spec`, and the review step of `$kk:implement` delegate to them. The [machine installation](install.md) installs them as `$CODEX_HOME/agents/kk-*.toml`.
 

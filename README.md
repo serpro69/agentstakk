@@ -26,7 +26,7 @@ https://github.com/user-attachments/assets/d28eaa01-c133-4248-be28-bd2bd4c9e409
 
 ## Install
 
-On macOS or Linux, you need Claude Code 2.1.295 or later, Bash, Git, `curl`, `jq` and Python 3.9+ on your `PATH`. Codex is optional. Install once per user account:
+On macOS or Linux, you need Claude Code 2.1.295 or later, Bash, Git, `curl` and `jq` on your `PATH`, and Python 3.11+. If your system Python is older, add one with uv, Homebrew on macOS or your distribution's `python3.11` package; `python3` itself can stay as it is. Codex is optional. Install once per user account:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/serpro69/agentstakk/master/install.sh | bash

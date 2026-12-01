@@ -38,6 +38,27 @@ awk '/^<!-- BEGIN GUARD-RULES -->$/ { inside=1; next } /^<!-- END GUARD-RULES --
 cmp "$fixture/docs-before" "$fixture/docs-after"
 log_pass "Unmarked prose is preserved"
 
+log_test "Interpreter candidates are grouped by directory and shown as paths"
+protected=$(awk '/^### Protected configuration$/ { inside=1; next } /^<!-- END GUARD-RULES -->$/ { inside=0 } inside' \
+  "$fixture/docs/user-guide/configuration.md")
+declared=$(jq -r '.selfmod[] | sub("^//"; "/") | select(test("^.+/python3(\\.[0-9]+)?$"))' \
+  "$fixture/klaude-plugin/scripts/guard/guard-rules.json" | sort)
+# Rebuild each path from its line: "- In `DIR`, the interpreter names the guard may run: `a`, `b`".
+# shellcheck disable=SC2016  # the backticks are markdown, not a command substitution
+listed=$(printf '%s\n' "$protected" | sed -n 's/^- In `\(.*\)`, the interpreter names the guard may run: /\1 /p' |
+  while read -r directory names; do
+    for name in $(printf '%s' "$names" | tr -d '`,'); do printf '%s/%s\n' "$directory" "$name"; done
+  done | sort)
+assert_equals "$declared" "$listed" "Every declared interpreter path is listed once, under its directory"
+rows=$(printf '%s\n' "$protected" | { grep -c 'the interpreter names the guard may run' || true; })
+directories=$(printf '%s\n' "$declared" | sed 's|/[^/]*$||' | sort -u | wc -l)
+assert_equals "$((directories))" "$rows" "One line per directory"
+if printf '%s\n' "$protected" | grep -q '`//'; then
+  log_fail "Protected paths must not be shown in // rule syntax"
+else
+  log_pass "Absolute protected paths are shown as paths"
+fi
+
 log_test "Union tokens and multiple records keep their own examples"
 rules="$fixture/klaude-plugin/scripts/guard/guard-rules.json"
 jq '.destructive.filesystem[0].codex = [

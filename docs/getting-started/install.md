@@ -4,7 +4,7 @@ Install Agentstakk once per user account. Its `kk` command starts Claude Code or
 
 ## Install
 
-On macOS or Linux, have Bash, Git, `curl`, `jq`, Python 3.9 or later, and a signed-in Claude Code CLI (2.1.295 or later) on your `PATH`. Claude Code is required for the machine installer. To include Codex, put its CLI on your `PATH` before installing. For Codex alone, use the [plugin-only setup](plugin-only.md#codex).
+On macOS or Linux, have Bash, Git, `curl`, `jq` and a signed-in Claude Code CLI (2.1.295 or later) on your `PATH`, and Python 3.11 or later. If your system Python is older, add one with uv on any OS (`uv python install 3.12`), Homebrew on macOS, or your distribution's `python3.11` package. `python3` itself can stay as it is: kk and the guard look for `python3.11` and newer names first. Claude Code is required for the machine installer. To include Codex, put its CLI on your `PATH` before installing. For Codex alone, use the [plugin-only setup](plugin-only.md#codex).
 
 Run this from any directory to install the latest stable release.
 

@@ -149,40 +149,13 @@ The guard blocks mutations of these paths, including moving their parent directo
 - `$XDG_CONFIG_HOME/kk/config.json`
 - Each path recorded in `$KK_HOME/state.json` under `installed_paths`, including the `~/.local/bin/kk` launcher, the opt-in Codex rules file and toolbox sub-agents.
 - `$CODEX_HOME/plugins/cache/**`
-- `~/.local/bin/python3`
-- `~/.local/bin/python3.19`
-- `~/.local/bin/python3.18`
-- `~/.local/bin/python3.17`
-- `~/.local/bin/python3.16`
-- `~/.local/bin/python3.15`
-- `~/.local/bin/python3.14`
-- `~/.local/bin/python3.13`
-- `~/.local/bin/python3.12`
-- `~/.local/bin/python3.11`
-- `//opt/homebrew/bin/python3`
-- `//opt/homebrew/bin/python3.19`
-- `//opt/homebrew/bin/python3.18`
-- `//opt/homebrew/bin/python3.17`
-- `//opt/homebrew/bin/python3.16`
-- `//opt/homebrew/bin/python3.15`
-- `//opt/homebrew/bin/python3.14`
-- `//opt/homebrew/bin/python3.13`
-- `//opt/homebrew/bin/python3.12`
-- `//opt/homebrew/bin/python3.11`
-- `//usr/local/bin/python3`
-- `//usr/local/bin/python3.19`
-- `//usr/local/bin/python3.18`
-- `//usr/local/bin/python3.17`
-- `//usr/local/bin/python3.16`
-- `//usr/local/bin/python3.15`
-- `//usr/local/bin/python3.14`
-- `//usr/local/bin/python3.13`
-- `//usr/local/bin/python3.12`
-- `//usr/local/bin/python3.11`
+- In `/opt/homebrew/bin`, the interpreter names the guard may run: `python3`, `python3.11`, `python3.12`, `python3.13`, `python3.14`, `python3.15`, `python3.16`, `python3.17`, `python3.18`, `python3.19`
+- In `/usr/local/bin`, the interpreter names the guard may run: `python3`, `python3.11`, `python3.12`, `python3.13`, `python3.14`, `python3.15`, `python3.16`, `python3.17`, `python3.18`, `python3.19`
+- In `~/.local/bin`, the interpreter names the guard may run: `python3`, `python3.11`, `python3.12`, `python3.13`, `python3.14`, `python3.15`, `python3.16`, `python3.17`, `python3.18`, `python3.19`
 
 The toolbox home defaults to `${XDG_DATA_HOME:-~/.local/share}/kk`. The configuration and Codex homes default to `~/.config` and `~/.codex`. A file in a shared directory becomes protected when the installer records its exact path. Reads still follow the secrets policy.
 
-When copying an unrelated executable into `~/.local/bin/`, name its destination file explicitly. A directory-only destination is checked as a parent of the protected `kk` launcher.
+When copying or installing an unrelated executable into a directory that holds a protected name, such as `~/.local/bin/` or `/usr/local/bin/`, name its destination file explicitly. A directory-only destination is checked as a parent of every protected path inside it: the interpreter names above and, on a machine installation, the `kk` launcher. `ln -f` checks each of its operands as a target, so a forced link that points to a protected interpreter is refused; create the link without `-f`. Both rules apply to plugin-only installations too.
 
 Project config may add paths under `selfmod`. To let an agent edit settings or guard files for one checkout, the user can add this entry to `~/.claude/kk-guard.json` (substitute the absolute project path):
 
@@ -244,7 +217,7 @@ Missing config files leave the baseline active. Invalid JSON or invalid supporte
 
 ## Hooks
 
-The Claude plugin ships three hook handlers. It needs Bash, `jq`, Python 3.9+ and Claude Code 2.1.295+ for the declared [`onFailure: "block"` behavior](https://code.claude.com/docs/en/hooks#block-the-action-when-a-hook-fails).
+The Claude plugin ships three hook handlers. It needs Bash, `jq`, Python 3.11+ and Claude Code 2.1.295+ for the declared [`onFailure: "block"` behavior](https://code.claude.com/docs/en/hooks#block-the-action-when-a-hook-fails).
 
 | Hook | Trigger | Description |
 |------|---------|-------------|
@@ -252,11 +225,17 @@ The Claude plugin ships three hook handlers. It needs Bash, `jq`, Python 3.9+ an
 | Session instructions | `SessionStart` on startup, resume, clear and compaction | Supplies the plugin’s behavioral instructions. Git-marketplace installs also supply plugin-root guidance. Each legacy project instruction file takes precedence over the corresponding hook text. |
 | Permission guard | `PreToolUse` on `Bash`, `Read`, `Grep`, `Glob`, `Edit`, `Write`, `NotebookEdit`, and capy execution tools | Enforces secrets, destructive-command rules, and protected configuration paths; denies on guard failures |
 
-Ordinary allowed calls produce no output and exit 0; invalid-config warnings may emit `systemMessage`. Denials emit JSON, a reason on stderr, and exit 2. Missing/broken interpreters, a corrupt declaration, crashes and malformed engine output deny the call. Claude also blocks hook failures/timeouts through `onFailure: "block"`. A machine without a working Python interpreter blocks every matched tool, including reads, until repaired.
+Ordinary allowed calls produce no output and exit 0; invalid-config warnings may emit `systemMessage`. Denials emit JSON, a reason on stderr, and exit 2. Missing/broken interpreters, a corrupt declaration, crashes and malformed engine output deny the call. Claude also blocks hook failures/timeouts through `onFailure: "block"`. A machine without a working Python 3.11+ interpreter blocks every matched tool, including reads, until one is installed: with uv, Homebrew on macOS or the distribution's `python3.11` package. The Codex guard plugin runs the same wrapper and has the same requirement.
 
 Codex adapters preserve the guard's denial reason and exit status. A normal policy denial does not mean the hook needs repair; the separate "adapter could not run" diagnostic indicates an adapter failure, such as a missing guard wrapper or unreadable hook input.
 
-The wrapper runs the standard-library-only engine with `-I -S`, isolating Python environment/user-site settings and skipping unused site startup. On macOS it prefers Python at the standard Homebrew locations, then system Python; elsewhere it checks system Python first. PATH lookup remains the final fallback. Homebrew is not required.
+The wrapper runs the standard-library-only engine with `-I -S`, isolating Python environment/user-site settings and skipping unused site startup. It looks for an interpreter in three passes and runs the first one that works:
+
+1. `python3.19` down to `python3.11` in `/opt/homebrew/bin`, `/usr/local/bin`, `/usr/bin` and `~/.local/bin`, the default locations of Homebrew, distribution packages and uv.
+2. The same names in each directory on `PATH`. Passes 1 and 2 go by version first: every directory is tried for `python3.19` before any is tried for `python3.18`.
+3. Plain `python3`: the Homebrew locations first on macOS and `/usr/bin` first elsewhere, then each directory on `PATH`. A `python3` older than 3.11 is skipped.
+
+`python3` itself can therefore stay older than 3.11, and Homebrew is not required. A qualifying interpreter in one of the four standard locations wins over one that is only on `PATH`, such as a pyenv version. Empty and relative `PATH` entries are ignored, because they would resolve inside the project. `kk` and the installer search in the same order. [Why the search is shaped this way](../adr/0017-python-311-floor.md)
 
 Destructive operations are denied in every permission mode, including bypass mode. The reason names the matched category and the way through: the user runs the operation directly or configures an applicable exception. Disabling Claude hooks removes destructive and self-modification protection. Wrapped Claude sessions also carry the native secret denies. Bare Claude, the IDE extension and desktop sessions rely on the loaded plugin hook for the toolbox guard after migration.
 
@@ -276,7 +255,7 @@ Line comments are recognised without knowing the language: `#` or `//` at the st
 
 A command handed directly to a recognised spawn call as its first argument also gets the secrets and protected-configuration rules, as it would in Bash: `subprocess.run("cat .env", shell=True)` and `subprocess.run(["cp", "payload", ".claude/settings.json"])` are denied. Every other literal gets the destructive rules only, so prose that mentions a secret path is not mistaken for a read. A command string that reaches the call through a variable is therefore checked for destructive commands but not for the secret paths inside it; a secret path that is a literal of its own is always checked.
 
-Inspection is static: the guard does not execute submitted code or read the contents of an execute-file input. Paths assembled dynamically are outside its detection coverage, and non-shell mutation checks cover recognized literal write-call forms. Grep/Glob checks cover the search root, not every result's contents. Other execution tools need their own payload mapping. The Codex guard plugin supplies Bash, patch and capy adapters; see [Codex limitations](../providers/codex.md#known-limitations).
+Inspection is static: the guard does not execute submitted code or read the contents of an execute-file input. Two limits make the guard refuse a call as a guard failure instead of reading on. One is shell nested more than 32 levels deep. The other is inline code whose write calls (`open(`, `copy(`, `rm(` and the like) take more reading than 262,144 characters plus sixteen times the code's length. Every textual match of such a call counts, including one inside a comment or a string. Calls that close and do not contain one another cost one pass over the code in total. The limit can be reached by many write calls that never close, or by more than sixteen nested inside one another around a large literal (about 25 around a 32 KiB one). Paths assembled dynamically are outside its detection coverage, and non-shell mutation checks cover recognized literal write-call forms. Grep/Glob checks cover the search root, not every result's contents. Other execution tools need their own payload mapping. The Codex guard plugin supplies Bash, patch and capy adapters; see [Codex limitations](../providers/codex.md#known-limitations).
 
 For shell paths, the guard retains possible directories after literal relative changes and checks existing matches of unquoted filename wildcards. Quoted or escaped wildcard characters remain literal. Interpreter checks decode common character escapes in literal paths while preserving raw strings. These checks inspect filenames and submitted text, without executing code or reading matched file contents.
 

@@ -4,10 +4,14 @@
 
 Run all test suites:
 
-Use the project tools on your normal PATH. The structure checks need Python 3.11+
-(`tomllib`) or the documented `tomli` fallback; the released-client handoff needs Mike Farah's
-`yq` as well as `jq`. When selecting another Python installation, prepend its
-directory instead of replacing PATH and hiding existing tools.
+Use the project tools on your normal PATH. `test-kk.sh`, `test-hooks.sh`,
+`test-codex-structure.sh` and `test-functional-review-tools.sh` need Python 3.11+
+and stop with a message when their interpreter is older. `test-guard.sh` needs it
+too, but prints no message: its launcher tests fail instead. The released-client
+handoff needs Mike Farah's `yq` as well as `jq`. To use another interpreter, set
+`KK_TEST_PYTHON` (`test-kk.sh`, `test-codex-structure.sh`), `KK_GUARD_TEST_PYTHON`
+(`test-guard.sh`, `test-hooks.sh`) or `FUNCTIONAL_REVIEW_PYTHON`. If you change PATH instead, prepend the interpreter's directory
+so that existing tools stay visible.
 
 ```bash
 for test in test/test-*.sh; do $test; done
@@ -39,7 +43,18 @@ Run a single suite:
 
 ## Machine delivery tests
 
-Run `bash test/test-kk.sh` for installer, launchers, lifecycle, guard trust, update notices and migration orchestration. It uses temporary homes and vendor fixtures. The migration integration test uses the maintenance tag pinned in `kk/lib/migrate.py`. Run `bash test/test-template-sync.sh` for handoff from the original RC4 updater to the compatibility notice. To exercise both cases in a shallow upstream checkout, run `git fetch origin tag v0.26.0-rc.4 tag v0.26.0+retirement.1`. The maintenance tag contains the full sync and removal suites. The `machine-delivery.yml` CI job runs the guard, Codex adapter and kk suites on Python 3.11 and the current Python. It first links the matrix interpreter as `/usr/local/bin/python3.18`. Interpreter discovery tries versioned names in standard locations before `PATH`, so the runner's `/usr/bin/python3.12` would otherwise run every dispatched kk and guard call.
+Run `bash test/test-kk.sh` for installer, launchers, lifecycle, guard trust, update notices and migration orchestration. It uses temporary homes and vendor fixtures. The migration integration test uses the maintenance tag pinned in `kk/lib/migrate.py`. Run `bash test/test-template-sync.sh` for handoff from the original RC4 updater to the compatibility notice. To exercise both cases in a shallow upstream checkout, run `git fetch origin tag v0.26.0-rc.4 tag v0.26.0+retirement.1`. The maintenance tag contains the full sync and removal suites. The `machine-delivery.yml` CI job runs the guard, Codex adapter and kk suites on Python 3.11 and the current Python. It first links the matrix interpreter as `/usr/local/bin/python3.18`. Interpreter discovery tries versioned names in standard locations before `PATH`, so the runner's `/usr/bin/python3.12` would otherwise run every dispatched kk and guard call. The parity test in `test/kk/test_install.py` keeps the search block identical in `guard.sh`, `kk/bin/kk` and `install.sh`, and checks that every name it searches for is a protected path in `guard-rules.json`.
+
+`test/kk/test_transition.py` upgrades from released kk under a `python3` older than the floor. Set `KK_TEST_OLD_PYTHON` to a 3.9 or 3.10 interpreter, as a path or a name on `PATH`; without it both tests skip. They install the real v0.27.0 and v0.26.1 trees from `git archive`, so fetch both tags first (`git fetch origin tag v0.27.0 tag v0.26.1`). With the variable set, a missing tag is a failure. Each test checks four steps:
+
+1. `kk upgrade` stops after staging with exit 1 and the finishing command, with the previous release still active.
+2. The test interrupts that command after `place`. A second `kk upgrade` then prints the `releases/` form of the command, which completes the upgrade. The staged command is never left to finish on its own.
+3. `kk rollback` restores the release, and its dispatcher runs the old `python3` again.
+4. Rolling forward uses the rerun command that `run.py` prints.
+
+The `transition` job in `machine-delivery.yml` runs it with setup-python's 3.9 as the old interpreter. It is the only check that runs `guard.py` on a real 3.9, which is what keeps the engine usable by a released kk's upgrade self-test ([ADR 0017](../adr/0017-python-311-floor.md), Rule 2).
+
+Two CI steps load `kk/lib` under plain `python3`: the `test_migrate` step in `generated-check.yml` and `.github/scripts/release-guard-version.sh`. Their runners have 3.12. To run either by hand, put a 3.11+ interpreter first on `PATH` as `python3`.
 
 Run `make typecheck` for strict pyright over `kk/lib` and the guard. It runs pyright twice:
 
@@ -121,7 +136,9 @@ bash test/test-codex-hooks.sh
 bash test/test-generate-guard.sh
 ```
 
-`test/guard/test_guard.py` imports the engine and replays `test/fixtures/guard/corpus.jsonl`. Rows carry expected decisions/categories, optional cwd/project roots and per-row configuration fixtures. They use a synthetic home and project; submitted commands are never executed. `KK_GUARD_TEST_PYTHON` selects the engine test interpreter. The Python floor is 3.9 ([ADR 0016](../adr/0016-python-runtime.md)), with actual local runs on 3.9.6/macOS and 3.10.12/Linux. The syntax checks hold the engine to 3.9. They hold its launcher to 3.6 and keep it free of `from __future__` imports, so an older interpreter gets a refusal instead of a crash. These checks do not replace runs on those versions.
+`test/guard/test_guard.py` imports the engine and replays `test/fixtures/guard/corpus.jsonl`. Rows carry expected decisions/categories, optional cwd/project roots and per-row configuration fixtures. They use a synthetic home and project; submitted commands are never executed. `KK_GUARD_TEST_PYTHON` selects the engine test interpreter. The Python floor is 3.11 ([ADR 0017](../adr/0017-python-311-floor.md)), and CI runs the suite on 3.11 and the current release. Below the floor the launcher tests fail by design, because `run-guard.py` refuses the interpreter. The engine itself is held to 3.9, because a released kk runs a candidate's `guard.py` under its own `python3` during `kk upgrade`. The syntax checks hold the engine to the 3.9 grammar. They hold its launcher to 3.6 and keep it free of `from __future__` imports, so an older interpreter gets a refusal instead of a crash. These checks do not replace runs on those versions; the [transition test](#machine-delivery-tests) is the run on 3.9.
+
+Two tests guard the engine's scanning time. `test_literal_patterns_grow_linearly` times each of the eight literal and terminator patterns through its real call site at two input sizes. It fails when eight times the input takes 24 times as long or more; linear growth is 8 and quadratic is 64. `test_literal_scan_finds_what_finditer_finds` checks on 20,000 random texts that the engine's `literal_matches` returns what `finditer` returns. If the timing test flakes on CI, raise its repeat count before loosening the bound. `test_write_calls_are_refused_after_a_bounded_reading` covers the engine's reading limit for inline code. It compares two sizes of a script of write calls that never close: both must be refused, and eight times the input may take at most 24 times as long. `test_the_reading_limit_is_not_excused_as_prose` reaches the limit inside a nested command, where a plain failure would be dropped, and `test_ordinary_write_calls_stay_within_the_reading_allowance` pins the boundary and the cases that must stay allowed. `test_escape_decoding_grows_with_its_input` is the same two-size check for numeric escapes.
 
 The wrapper suite times 100 Read calls and every active Bash corpus row, including process startup, validation and cleanup. It always reports both p95 values when the timing probes run. Targets are 30 ms for file tools and 50 ms for Bash; local gates fail at 60/100 ms respectively when `CI` is unset. With `CI` present, timing is reported without enforcement. A CI-mode pass is not evidence that a local latency target passed.
 
@@ -129,9 +146,18 @@ The 2026-10-26 macOS arm64 run with the default Apple Python 3.9.6 measured **76
 
 A later wrapper optimization on the same host prefers an existing Homebrew Python, skips unused site startup and avoids subprocesses for empty output. That run measured **40.92 ms Read / 42.13 ms Bash**, passing both unchanged local gates and the Bash target. A second pass imports the engine through a small launcher so Python can reuse compiled bytecode: the unchanged benchmark measured **37.27 → 31.10 ms Read / 42.50 → 34.75 ms Bash** against its immediate predecessor. The 30 ms Read target remains open. Earlier measurements remain historical evidence.
 
-Launcher tests cover policy reloads between calls, unavailable caches, import isolation, source updates and loader failures. Cold starts and unwritable cache directories compile source. Apple Python 3.9.6 disables cache writes by default; its functional tests pass, with the corrupt-cache test explicitly skipped. The speedup was measured with Homebrew Python 3.15.1 and does not establish timing on other runtimes or hosts.
+Launcher tests cover policy reloads between calls, unavailable caches, import isolation, source updates and loader failures. Cold starts and unwritable cache directories compile source. Apple Python 3.9.6 disables cache writes by default; before the 3.11 floor its functional tests passed, with the corrupt-cache test explicitly skipped. The speedup was measured with Homebrew Python 3.15.1 and does not establish timing on other runtimes or hosts.
 
 Final verification on Linux after the shell-path and escaped-literal corrections passed 96 engine tests on Python 3.10 and 3.12, the complete wrapper suite (51 cases / 248 assertions), and Codex adapter checks. Read/Bash p95 measured **23.66/41.59 ms** with the unchanged local gates. The new regressions fail against the preceding engine and cover relative directory changes, wildcard matches and escaped interpreter paths, alongside benign and quoted/raw-literal controls. The current corrected engine still needs macOS timing; the user explicitly retained the 30 ms requirement.
+
+The baseline for the Python 3.11 floor work ([ADR 0017](../adr/0017-python-311-floor.md)) was taken on 2026-11-30 at `87887924`, before any change, on an Apple M4 Pro with macOS 27.2.1 and Homebrew Python 3.15.2. Each figure is the median p95 of three consecutive runs:
+
+| Interpreter selection | Read p95 | Bash p95 |
+| --- | --- | --- |
+| Pinned to `/opt/homebrew/bin/python3.15` | 43.75 ms | 49.23 ms |
+| Default list, which selected the same interpreter | 44.77 ms | 48.11 ms |
+
+Single runs on that host varied by about 3 ms for Read and up to 10 ms for Bash, so compare medians of at least three runs. Exporting `KK_GUARD_INTERPRETERS` does not pin these probes: `test-hooks.sh` removes the variable from their environment. The pinned runs used a scratch copy of the script with that one line changed. The matching runs on the final code, with the same pin and with the new default search, are not recorded here yet. Until they are, these figures are a baseline, not a result.
 
 Payload tests establish adapter contracts, not installed hook activation. Live probes must record versions, actual hook inputs/results and benign controls. The Claude bypass probe uses a disposable project outside temporary roots so `rm -rf ./scratch` is not intentionally exempt. Use synthetic files and an absent `.env`, never real credentials. The recorded Claude 2.1.296 probe denied both destructive and secrets access under bypass mode.
 

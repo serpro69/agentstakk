@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted, 2026-11-26.
+Accepted, 2026-11-26. The 3.9 floor is superseded by [ADR 0017](0017-python-311-floor.md); the decision to stay in Python stands.
 
 ## Context
 

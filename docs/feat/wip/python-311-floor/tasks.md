@@ -240,6 +240,12 @@ design.md §1 is updated to match.
   - On 3.6, `guard.py`'s `from __future__ import annotations` is a SyntaxError. v0.27's pre-staging self-test then fails with a traceback. Nothing is staged and Rule 1's command never appears.
 - *Deferred (owner Task 9, unassigned):* the release notes and ADR 0017 must give a workaround that works for any old `python3`: run `kk upgrade` with a 3.11+ interpreter named `python3` first on `PATH`. ADR 0017 must also state the real compatibility range of v0.27.0. *Verify:* release-note and ADR review.
 
+**Correction (2026-12-01, Task 9 review; Codex P2, confirmed against both tags).** The range above is too wide. Released kk needs Python 3.8:
+- `kk/lib/cli.py:479` at v0.27.0 and v0.26.1 calls `add_subparsers(dest="command", required=True)`, and `required` is new in 3.7. Under 3.6 every `kk` command fails there, before `main`'s handler.
+- `kk/lib/state.py:36` at both tags calls `temporary.unlink(missing_ok=True)` in `atomic_write`'s `finally`, and `missing_ok` is new in 3.8. Under 3.7 every journal write raises `TypeError`, including the first one of an installation and the trial journal of the upgrade self-test.
+
+So an installed kk runs under 3.8 or newer, and the "3.6" and "3.7" lines above describe hosts that cannot have kk at all. Only 3.8 remains below the guard's 3.9: the candidate's `guard.py` and `cli.py` pass a 3.8 grammar check (`ast.parse(feature_version=(3, 8))`, run 2026-12-01), so the upgrade probably reaches Rule 1's command there. Still not run on a real 3.8. The plugin-only guard is a different matter: earlier guards ran on 3.6 (ADR 0016), so those hosts are newly refused. ADR 0017 states both.
+
 **Observed, cli.py grammar.** Rule 1 works only if the whole candidate `cli.py` compiles under the old interpreter. A SyntaxError happens before the floor check and isn't caught by v0.27's `main`. So `cli.py` joins the guard at the 3.9 grammar check, instead of the 3.11 that Task 3 gave non-entry modules. Below the guard's floor, v0.27 never imports `cli.py`, because the self-test fails first.
 
 **Accepted decision (user, 2026-11-30): narrow success criterion 3 for interpreters found only through `HOME`.** Source: Codex P1 in the Task 4 review, which confirms Task 2's deferred item against the released validator.
@@ -566,24 +572,161 @@ Sizes count repetitions of the case's unit, not bytes. Before the fix, the escap
 - **Not re-reviewed:** the two review fixes. Each applies what the reviewer who raised it proposed.
 
 **Deferred:**
-- **(Unassigned) `check_inline_code` has a second quadratic path, outside the eight patterns.** Source: `code-reviewer` P3, inherited; confirmed by measurement. Each `WRITE_CALL` match calls `call_arguments`, a character loop that runs to the end of the code when no closing parenthesis follows. On a Bash heredoc of `open(` repeated, `guard.py` took 0.11 s at 4 KB, 0.35 s at 8 KB, 1.30 s at 16 KB and 5.10 s at 32 KB, the same at `b480d3f2` and after this task. About 55 KB would reach the 15-second timeout. It fails closed on Claude, like the finding above. *Reason deferred:* Task 8 covers the eight named patterns, and this is a loop, not one of them. *Next action:* find each call's end in one bracket-matching pass, or stop `call_arguments` at the end of the statement; add a growth case through `check_inline_code`. *Verify:* that case, and the corpus replay.
+- **(Closed 2026-12-01 by subtask 9.5; see Task 9's Execution context) `check_inline_code` has a second quadratic path, outside the eight patterns.** Source: `code-reviewer` P3, inherited; confirmed by measurement. Each `WRITE_CALL` match calls `call_arguments`, a character loop that runs to the end of the code when no closing parenthesis follows. On a Bash heredoc of `open(` repeated, `guard.py` took 0.11 s at 4 KB, 0.35 s at 8 KB, 1.30 s at 16 KB and 5.10 s at 32 KB, the same at `b480d3f2` and after this task. About 55 KB would reach the 15-second timeout. It fails closed on Claude, like the finding above. *Reason deferred:* Task 8 covers the eight named patterns, and this is a loop, not one of them. *Next action:* find each call's end in one bracket-matching pass, or stop `call_arguments` at the end of the statement; add a growth case through `check_inline_code`. *Verify:* that case, and the corpus replay.
 - **(Owner: Task 9, unassigned) Design §4 names only the atomic rewrite.** It says a superlinear pattern is rewritten in the lookahead-and-backreference form. This task found that form useless for the one superlinear case and changed the call site instead, which subtask 8.2 allows. *Next action:* ADR 0017 or a dated note in design §4 says so in a sentence, and the testing guide mentions the two new tests. *Verify:* `/kk:review-spec` in Task 10.
-- **(Owner: commit, then Task 10) `make check-guard`.** It compares with the last commit. *Next action:* run it after this task is committed. *Verify:* exit 0.
+- **(Closed 2026-12-01) `make check-guard`.** It compares with the last commit, so it was run after this task was committed as `6b4870d9`: exit 0, no tracked or untracked differences (capy run `4fd8127e`). Task 10 runs it again with the other gates.
 - **(Owner: Task 10) The timing test on CI.** It has run only on this Mac. The bound leaves a factor of three, and each time is the best of five. *Next action:* watch `test_literal_patterns_grow_linearly` on both CI legs. *Verify:* green there; if it flakes, raise the repeat count before loosening the bound.
 - **(Unassigned) Codex and a slow hook.** Whether Codex blocks or allows a call when its guard hook exceeds the time limit was not checked. *Next action:* check Codex's hook documentation or try a deliberately slow hook. *Verify:* the result is noted in the configuration guide's hook section.
 
 ## Task 9: Documentation and ADR 0017
-- **Status:** pending
+- **Status:** done
 - **Depends on:** Task 2, Task 3, Task 4
 - **Size:** M
 - **Can run in parallel with:** Task 5, Task 6, Task 7, Task 8
 - **Docs:** [implementation.md#task-9-documentation-and-adr-0017](./implementation.md#task-9-documentation-and-adr-0017), [design.md#5-documentation-and-decision-record](./design.md#5-documentation-and-decision-record)
 
 ### Subtasks
-- [ ] 9.1 Write `docs/adr/0017-python-311-floor.md` (floor, versioned discovery, separate Python on macOS / RHEL family / 22.04, transition rules including the 3.9-runnable guard and when it may be retired, why tomllib does not replace `config/read`, one Codex review, reopening condition)
-- [ ] 9.2 ADR 0016 status line and `docs/contributing/adrs.md` row: floor superseded by 0017
-- [ ] 9.3 Prerequisite pages: `docs/getting-started/install.md`, `plugin-only.md`, `README.md`, `docs/user-guide/configuration.md` (including the wrapper's candidate order), `docs/providers/claude-code.md`, `klaude-plugin/README.md`
-- [ ] 9.4 `docs/contributing/testing.md`: `KK_TEST_OLD_PYTHON` and the transition test (and its CI job), Task 1 baseline numbers, the guard floor paragraph (the 3.11/3.x matrix, the `python3.18` link, the two pyright configs and the `python3.19` stand-in rule were documented 2026-11-30 after Task 3); `test/guard/test_guard.py` module docstring → verify: `make docs-build`, `bash test/test-plugin-structure.sh`
+- [x] 9.1 Write `docs/adr/0017-python-311-floor.md` (floor, versioned discovery, separate Python on macOS / RHEL family / 22.04, transition rules including the 3.9-runnable guard and when it may be retired, why tomllib does not replace `config/read`, one Codex review, reopening condition)
+- [x] 9.2 ADR 0016 status line and `docs/contributing/adrs.md` row: floor superseded by 0017
+- [x] 9.3 Prerequisite pages: `docs/getting-started/install.md`, `plugin-only.md`, `README.md`, `docs/user-guide/configuration.md` (including the wrapper's candidate order), `docs/providers/claude-code.md`, `klaude-plugin/README.md`
+- [x] 9.4 `docs/contributing/testing.md`: `KK_TEST_OLD_PYTHON` and the transition test (and its CI job), Task 1 baseline numbers, the guard floor paragraph (the 3.11/3.x matrix, the `python3.18` link, the two pyright configs and the `python3.19` stand-in rule were documented 2026-11-30 after Task 3); `test/guard/test_guard.py` module docstring → verify: `make docs-build`, `bash test/test-plugin-structure.sh`
+- [x] 9.5 (added 2026-12-01, user decision) Fix Task 8's deferred quadratic path in `check_inline_code` (`call_arguments` on write calls that never close) in this release, so that it stays inside the one Codex guard review; add a growth test; `make generate-guard` → verify: `bash test/test-guard.sh` including the corpus replay, `make typecheck`, `bash test/test-hooks.sh`, `bash test/test-codex-hooks.sh`
+
+### Execution context
+
+**2026-12-01, observed. Base:** `6b4870d9` (branch `python-311-floor`). Candidate: the working tree.
+
+**Scope.** The ten files of implementation.md Task 9, plus three that earlier tasks' deferred items add:
+- `test/guard/test_guard.py`: the module docstring only (subtask 9.4).
+- `scripts/generate-guard.sh`: Task 2 deferred the rendering of the generated "Protected configuration" list to this task. That list is generated, so `configuration.md` can only change there through the generator.
+- `test/test-generate-guard.sh`: one new test case for that rendering.
+
+No file under `klaude-plugin/scripts/guard/` or `kodex-guard/` changed, so this task adds nothing to the Codex guard review.
+
+**Observed: ADR 0016's 3.9 floor was never released.** `git tag --contains ea143442` (the ADR 0016 commit) prints nothing, and the newest tag is v0.27.0. The release that ships ADR 0017 is therefore the first one to enforce any floor, and it carries ADR 0016's guard annotations too. ADR 0017 says so in Context and in Consequences.
+
+**Observed: `testing.md` still described a `tomli` fallback.** Task 5 removed it from `test-codex-structure.sh`. The opening paragraph now names the three suites that refuse an interpreter older than 3.11 and the two variables that select another one.
+
+**Observed with the working-tree guard, scratch `HOME` without kk state (the plugin-only condition):** `cp mytool ~/.local/bin/`, `cp mytool /opt/homebrew/bin/` and `install -m 755 mytool /usr/local/bin/` are denied (`selfmod`); `cp mytool ~/.local/bin/mytool` and `cp mytool /usr/bin/` are allowed; `ln -sf` and `ln -f` with a protected interpreter as an operand are denied; `ln -s` is allowed. The generated note in the configuration guide describes exactly these.
+
+**Decisions (author, within the plan; the user may override):**
+- **Generated list: both options of Task 2's deferred item.** The 30 interpreter entries are grouped into one line per directory, and an absolute entry is shown as `/x`, not in rule syntax as `//x`. The engine accepts both spellings in a `selfmod` entry (`guard.py`, the `startswith("//")` branch and `resolve`), so the displayed form is still valid in a project config. The grouping is derived from `guard-rules.json`; nothing about 3.11 to 3.19 is written into the generator.
+- **ADR 0017 status is "Accepted, 2026-12-01"**, the day it was written. ADR 0015 and 0016 were dated the same way.
+- **The reopening condition is the author's wording.** Design §5 asks for "an updated reopening condition" without giving one. ADR 0017 says: revisit when 3.11 leaves upstream security support (October 2027) or when kk or the guard needs a newer runtime, and repeat the transition analysis then. ADR 0016's condition for leaving Python is kept.
+- **Task 8's note went into ADR 0017, not design §4.** Task 8 allowed either. design.md is unchanged by this task.
+- **The ADR links the design record at `docs/feat/done/python-311-floor/`**, as ADR 0015 does for its feature. The link resolves once subtask 10.8 has moved the directory and the branch is merged.
+- **The prerequisite sentence names no command except on the install page**, which gives `uv python install 3.12` (verified in design §Problem). Homebrew and distribution packages are named without a command.
+
+**Where each inherited item landed:**
+
+| From | Item | Where |
+| --- | --- | --- |
+| Task 2 | `selfmod` false positives (directory destination, `ln -f`) | configuration guide, generated note; ADR Consequences |
+| Task 2 | Trust in `PATH` directories; pre-release interpreters; the interpreter's prefix; writers the guard doesn't parse; `PATH` entries with a literal `~` | ADR Consequences, "What the search trusts" |
+| Task 2 | Generated list: `//x`, 30 lines, the note | `scripts/generate-guard.sh` |
+| Task 3 | pyright cannot see 3.10-only library calls in the guard | ADR Consequences, Rule 2; already in the testing guide |
+| Task 3 | Pass 1 is never probed by kk | ADR Consequences |
+| Task 3, Task 5 | Plain-`python3` consumers | testing guide, Machine delivery tests |
+| Task 3, Task 4 | Rollback without a 3.11+ interpreter | ADR Consequences |
+| Task 4 | v0.27.0's real compatibility range; the `python3`-first workaround; the `~/.local/bin` workaround | ADR Context and Consequences |
+| Task 4 | Retirement set | ADR Consequences, Rule 2 |
+| Task 5, Task 6 | Released installer retry, both failure points, the recovery | ADR Consequences |
+| Task 7 | `state.json` is narrowed by a cast | ADR Consequences, Typing |
+| Task 8 | The call site changed, not a pattern; the two new tests | ADR Consequences; testing guide |
+
+**Verification (author-run, 2026-12-01; macOS 27.2.1 arm64; `python3` = Homebrew 3.15.2):**
+- `bash test/test-generate-guard.sh`: 6 cases, 22 assertions passed, 0 failed (capy run `4511e904`). The new case counts the interpreter names in the rendered list against the declaration and rejects `//` in the protected list. Mutation: with the `//` rewrite removed from the generator, that case fails (21 passed, 1 failed; capy run `11d91915`); restored, and the regenerated `configuration.md` is byte-identical to the reviewed render.
+- A second `make generate-guard` changes nothing, and `kodex-guard/` and `kk/baseline/` are untouched. `make check-guard` compares with the last commit, so it passes only once this task is committed.
+- `shellcheck scripts/generate-guard.sh test/test-generate-guard.sh`: only the existing SC1091 note.
+- `bash test/test-guard.sh`: 116 tests, OK (the docstring edit; capy run `82cc15af`).
+- `bash test/test-plugin-structure.sh`: 47 cases, 266 assertions passed, 0 failed (same run).
+- `make docs-build`, through `uv run --no-project --with-requirements requirements.txt` because mkdocs is not installed on this host: exit 0 under `--strict` (capy run `4511e904`). The three anchors the new links use exist in the built pages (`protected-configuration`, `permission-guard-verification`, `machine-delivery-tests`).
+- `grep -rnE "3\.(8|9|10)\b"` over the published pages, `README.md` and `klaude-plugin/README.md`: every remaining hit is history, Rule 2 or a distribution fact, in ADR 0016, ADR 0017, `adrs.md` and the testing guide.
+- Not run: CI. Nothing here executes on another platform.
+
+**Accepted decision (user, 2026-12-01): fix Task 8's deferred quadratic path now (subtask 9.5).** The author re-measured it on `6b4870d9` (a Bash heredoc of repeated `open(`: 0.11 s at 4 KiB, 0.34 s at 8 KiB, 1.27 s at 16 KiB) and pointed out that a later fix would cost Codex adopters a second guard review. The user answered "Yes, fix it together with any current reviews' findings".
+
+**9.5, what changed in `guard.py`.** `check_inline_code` called `call_arguments` for every `WRITE_CALL` match, and `call_arguments` reads to the call's closing bracket, or to the end of the code when there is none.
+- **The bracket-matching pass Task 8 suggested is not behavior-preserving, so it was not built.** `call_arguments` starts each call with no quote open, wherever the call sits. A single pass from the top of the code carries its quote state along, so it reads a call that starts inside a string or after an apostrophe in a comment differently. In the guard that can change an allow or a deny. An exact shared scan is possible (at most four quote states are live at one position), but the argument strings it must still hand back are quadratic in the nested case, so it would not bound the work either.
+- **Decision (author, following the engine's existing `shell nesting exceeds the inspection limit`; the user may override): a reading limit that refuses.** `check_inline_code` allows `ARGUMENT_SCAN_ALLOWANCE` (262,144 characters) plus `ARGUMENT_SCAN_PASSES` (16) times the code's length of argument reading. Past that it raises `UnknownWrite`, a `failure` denial that `check_literal_command`'s lenient retry does not excuse. `call_arguments` now also returns where it stopped; its splitting is unchanged, so every decision for code within the allowance is the same as before.
+- **What the limit means in practice.** Code that closes its calls spends about its own length. A script shorter than 1,300 characters cannot reach the limit at all: the shortest all-unclosed input that does is `rm(` repeated 435 times (computed 2026-12-01 from the engine's own pattern and scan). The 16 KiB case above is now refused in 0.06 s as a process, most of it interpreter start. The new behavior is a refusal where the engine used to allow after a long wait: the 4 to 16 KiB cases above were allowed before and are denied now.
+- **Evidence limit, closed in round 2.** At first no real code was measured against the allowance; the measurement is under "Review round 2" below.
+
+**Review round 1 (`/kk:review-code` isolated, 2026-12-01) and its fixes.** Backend: clink; PAL has no API providers. Roster: `codex` (OpenAI, assumed from PAL's shipped manifest). Claude (Anthropic, the authoring provider) was excluded; `agy` is missing and `gemini` is retired. Codex's command log shows reads of the eight criteria files, the context record, the patch and the candidate files.
+- **Verdicts:** Codex REQUEST_CHANGES (three P2, three P3); `code-reviewer` (Claude) COMMENT (one P2, six P3). No P0 or P1.
+- **Raised by both, fixed:**
+  - The Codex guard's prerequisite was missing from `plugin-only.md` (P2, both). The Codex paragraph there, the Codex provider page and the configuration guide's Hooks section now state it. The author had recorded this as optional; both reviewers disagreed, and design §5 names the page.
+  - ADR Rule 1 showed only the `staging/` command (Codex P2, `code-reviewer` P3). It now gives both forms and says when each is printed.
+  - The new generator test compared a count (P3, both). It now rebuilds every path from the rendered lines and compares them with the declaration.
+- **Codex only, fixed:**
+  - **P2, released compatibility.** Confirmed against both tags; see the correction in Task 4's Execution context. ADR Context and Consequences now say that released kk needs 3.8, and only the 3.8 case remains.
+  - **P2, the self-test.** The released validator runs the candidate's `kk status` first, and a failed guard self-test is a `kk: …` message that contains the traceback, not a bare traceback. ADR Context step 1 and Rule 2 say so.
+  - **P3:** pass 1 and 2 go by version first, and the guard's launcher checks every interpreter (ADR, configuration guide); a `//python3.N` entry at the root would have produced an empty directory label (the generator now groups only entries with a directory); `prepare_instructions.py` needs 3.9, so the ADR no longer says "any `python3`"; the guard test's docstring no longer lists parenthesised context managers, which `ast.parse(feature_version=(3, 9))` accepts (checked on 3.15.2).
+- **`code-reviewer` only, fixed (all P3):**
+  - The ADR's affected hosts now include those ADR 0016 listed for the floor that never shipped.
+  - The x86 example has its qualifier back.
+  - The testing guide and the ADR no longer say the staged command completes the upgrade in the test; the test interrupts it after `place` and finishes with the `releases/` form.
+  - The testing guide names `test-guard.sh` and `test-functional-review-tools.sh` among the suites that need 3.11, and puts the Apple 3.9.6 sentence in the past.
+  - The parity test in `test/kk/test_install.py` now requires every searched name to be a protected path in `guard-rules.json` for the three writable directories. This was an untested manual step inherited from Task 2.
+  - The four short prerequisite sentences say "Homebrew on macOS".
+
+**Review round 2 (2026-12-01; same backend and roster; the `code-reviewer` was resumed and Codex continued its own conversation).**
+- **Verdicts:** `code-reviewer` APPROVE for Task 9's code and documentation, no P0 to P2, three optional P3s. Codex REQUEST_CHANGES: one P2 and two P3s on the reading limit; of its six round-1 findings four resolved and two partly.
+- **Both confirmed from source** that `call_arguments` builds the same argument list as before, that decisions within the allowance are unchanged, and that `UnknownWrite` reaches the caller from every entry into `check_inline_code`. Total reading per piece of inline code is at most 262,144 + 17 times its length (`code-reviewer`).
+- **Codex P2, the limit can refuse code whose calls all close; fixed in text, threshold kept on evidence.** Calls nested inside one another are each read through the same inner text, so more than sixteen nested around a large literal reach the limit. The denial and the documentation said "unclosed". Now:
+  - the denial reads "the write calls in this inline code take more reading than the guard allows";
+  - the engine comment, the ADR and the configuration guide describe nested calls and give the fixed allowance (the `code-reviewer` raised the missing allowance figure too, as a P3);
+  - **measured (the evidence limit recorded above is closed):** with every file treated as one piece of inline code, none of 10,510 source files is refused: 491 in this repository, 2,036 in the Python 3.15 standard library and 7,983 JavaScript files under an installed `node_modules` tree. The most any file used was 5.9% of its allowance, and that file is `test/guard/test_guard.py`, which is full of adversarial strings; the next highest was 0.5%. No file needed more than 1.07 passes over itself, against the 16 allowed. Thirty flat writes of a 32 KiB literal use 6% (JavaScript) or less; 16 calls nested around a 32 KiB literal use 67%, and 32 are refused. Not measured: real payloads from agent sessions, and R or other languages.
+- **Codex P3s, fixed:**
+  - `test_the_reading_limit_is_not_excused_as_prose` reaches the limit inside `check_literal_command`, through a command that only appears once an outer string is decoded. The allow test now covers eight nested calls and the exact boundary (`rm(` repeated 434 and 435 times). The testing guide calls the timing test a two-size check.
+  - The configuration guide no longer says inspection is bounded; it names the two limits.
+  - **`_ansi_escape` (a third quadratic step, found by Codex; fixed here because `guard.py` already changes in this release).** It sliced the rest of the text for every numeric escape: decoding 16, 64 and 256 KiB of `\x41` escapes took 0.003, 0.017 and 0.146 s, about eight times as long for four times the input. It now matches in place with compiled patterns; what it decodes is unchanged. It also serves Bash's `$'...'`. `test_escape_decoding_grows_with_its_input` is its two-size check.
+- **Codex's two partly resolved findings, fixed:** ADR Rule 2 says the self-test message carries whatever the engine wrote to its error stream; the generator test filters the same way the generator does and requires one line per directory.
+- **`code-reviewer` P3s:**
+  - Fixed: the ADR's retried-install bullet names 3.6 (`SyntaxError`) and 3.7 (`TypeError`) again, because that path needs no installed kk; ADR 0016 is credited only with RHEL 8 and Ubuntu 20.04.
+  - Recorded as a known limit, not fixed: see "Per-piece allowance" under Deferred.
+
+**Review round 3 (2026-12-01; narrow: the changes since round 2).**
+- **Verdicts:** `code-reviewer` APPROVE, no P0 to P2, one optional P3. Codex APPROVE, two non-blocking P3s. Codex's command log again shows reads of the context record, the interdiff and both engine copies; it matched all 18 candidate blob hashes against the supplied patch.
+- **Both confirmed from source** that `_ansi_escape` decodes the same text and returns the same index as before, in both callers and at the end of the text, and that it stays within Python 3.9. Both judged that the growth test catches a return to slicing; its limits are that it times only the `\x` path and checks only the decoded length (decoded values are covered by older tests for `\x` and `\u`, not for octal or `\U`).
+- **Raised by both (P3), fixed in the ADR:** the 55 KB and 1.3 MB timeout sizes are estimates and are now labelled so.
+- **Codex P3, fixed:** the ADR no longer says "ordinary code does not come near it"; it reports the sample and what was not measured. The ADR and the configuration guide say that every textual match of a write call counts, including one in a comment or a string.
+- **`code-reviewer` P3, fixed:** "more than sixteen nested" is necessary, not sufficient, so both texts add "about 25 around a 32 KiB literal".
+- **Not re-reviewed:** these three wording fixes. Each applies what the reviewer who raised it proposed, and no code changed after round 3. `make docs-build` was rerun after them: exit 0.
+- **Both reviewers name one open decision before release:** the per-piece allowance under Deferred.
+- No finding met the bar for indexing as a systemic P0 or P1. The convention behind 9.5 (prefer a refusing inspection limit to a shared scan that is not provably decision-preserving; raise `UnknownWrite`) is indexed as `kk:project-conventions:guard-inspection-limits-over-shared-scans`, and the Task 4 correction replaces `kk:arch-decisions:released-kk-has-no-python-floor`.
+
+**Completion (2026-12-01).** Subtasks 9.1 to 9.5 are done and reviewed. Code and documentation are complete for this task. Release readiness is a separate matter and depends on Task 10: CI on both legs with the three timing tests, `make check-guard` after the commit, the latency comparison, the release notes, and the user's decision on the per-piece allowance. Nothing in this task is committed yet.
+
+**Verification on the final revision (author-run, 2026-12-01; macOS 27.2.1 arm64; `python3` = Homebrew 3.15.2). It supersedes the first list above where both name a suite.**
+- `bash test/test-guard.sh`: 120 tests, OK, the corpus replay among them (capy run `e2a278d8`). Four are new in this task:
+  - `test_write_calls_are_refused_after_a_bounded_reading`: scripts of 1,000 and 8,000 unclosed `open(` calls must be refused as `UnknownWrite`, the larger in at most 24 times the time; a heredoc of them is a `failure` denial; 32 nested calls around a 32 KiB literal are refused.
+  - `test_the_reading_limit_is_not_excused_as_prose`: see round 2.
+  - `test_ordinary_write_calls_stay_within_the_reading_allowance`: 20,000 closed calls, 200 unclosed ones, `rm(` 434 times and 8 nested calls are allowed; `rm(` 435 times is refused.
+  - `test_escape_decoding_grows_with_its_input`: 32,000 and 256,000 `\x41` escapes, the larger in at most 24 times the time.
+- Under `/usr/bin/python3` 3.9.6: those four, the literal-scan test and the corpus replay pass (same run).
+- `make typecheck`: 0 errors in both configurations, the guard's 3.9 one included (same run).
+- `env -u CI bash test/test-hooks.sh`: 282 passed, 0 failed, 2 skipped (the same two as Task 2). Read p95 37.24 ms and Bash p95 43.65 ms over 115 corpus rows; the run before the round-2 changes gave 36.71 and 44.08 ms. Single runs; Task 10.1 makes the comparison with Task 1.
+- `bash test/test-codex-hooks.sh`: 231 passed. `bash test/test-generate-guard.sh`: 23 assertions passed. `shellcheck` on the generator and its test: only the existing SC1091 note (same run).
+- `make generate-guard` copied `guard.py` to `kodex-guard/`; the two files are identical and a second run changed nothing. `kodex-guard/scripts/guard/guard.py` is the only generated file that changed besides `configuration.md`.
+- `KK_TEST_OLD_PYTHON=/usr/bin/python3 bash test/test-kk.sh`: 140 tests, OK, none skipped, on the revision before the round-2 changes (capy run `f3467fd5`). After them, only what they touch was rerun: both transition tests (released v0.27.0 and v0.26.1 run the final `guard.py` under 3.9.6 in their upgrade self-test) and the parity test, OK (capy run `ebd74fed`). The round-2 changes touch no file under `kk/`.
+- `bash test/test-plugin-structure.sh`: 266 assertions passed. `make docs-build` (through `uv run`, as above): exit 0 under `--strict`, rerun after the last documentation edit.
+- The pathological input of subtask 9.5 as a process: 0.04, 0.05 and 0.06 s at 4, 8 and 16 KiB, exit 2 (it took 0.11, 0.34 and 1.27 s and was allowed).
+- Mutations, each restored byte for byte; each fails its test (capy run `ebd74fed`):
+  - the allowance never runs out;
+  - the refusal raised as a plain `failure` (the retry-path test then sees an allow);
+  - the escape decoder slices again;
+  - one protected interpreter path removed from `guard-rules.json`;
+  - the generator lists every name under one directory;
+  - the generator splits one directory over two lines.
+- Not run: CI, Linux, an interpreter at exactly 3.11, the latency comparison of subtask 10.1, and `make check-guard`, which passes only once this task is committed.
+
+**Deferred:**
+- **(Owner: Task 10.6) Release-note inputs.** Several earlier items name "Task 9's release notes"; subtask 10.6 drafts them. ADR 0017's Consequences is the source. *Next action:* 10.6 covers, beyond the four items of design §5: the `~/.local/bin`-on-`PATH` workaround for uv-only hosts, the `python3`-first workaround for a 3.8 `python3`, the older hosts (RHEL 8 and Ubuntu 20.04, which ADR 0016 listed, and Amazon Linux 2), rollback through the retained release's own dispatcher, "rerun the current `install.sh`" for an interrupted first install, the denied directory-destination copies and `ln -f`, the new refusal of inline code past the reading limit, and that this is the first release to enforce any floor. *Verify:* release-note review against ADR 0017.
+- **(Unassigned) Per-piece allowance.** Source: `code-reviewer` round 2, P3, inherited. Every `check_inline_code` call gets its own fixed 262,144 characters, and the limit only applies above about 1.3 KB. A command made of very many pieces just under that size (many `python3 -c '…'` segments, or a capy batch) therefore still reads about 200 characters per character of input, as it did before this task. By the reviewer's arithmetic from the timings above, about 1.3 MB of such input reaches the 15-second hook timeout, where 55 KB did; not measured. *Reason deferred:* the fix is one budget shared across a whole `decide` call, which threads state through `check_command`'s recursion and the derived contexts: a wider engine change than 9.5. The measurements above would also support a smaller fixed part. *Next action:* the user decides whether it belongs in this release, since any later `guard.py` change costs a second Codex review; raised with the user on 2026-12-01, and subtask 10.7 asks again if it is still open. *Verify:* a growth case built from many small pieces, and the corpus replay.
+- **(Owner: Task 10.1) The after-change latency figures.** The testing guide holds Task 1's baseline and says the matching runs are not recorded yet. *Next action:* 10.1 adds both runs beside the baseline and removes that sentence. *Verify:* the sentence is gone and the table has the two new rows.
+- **(Optional, unassigned) The denial text still shows rule syntax.** A `selfmod` denial names the matched entry as written, for example `affects //opt/homebrew/bin/python3`. Changing it means a `guard.py` change. *Reason deferred:* outside this task, which changes no guard bytes. *Next action if wanted:* print the resolved path in `guard.py`'s `selfmod` denial and regenerate. Doing it before this release keeps it inside the one Codex review. *Verify:* the corpus replay and `make check-guard`.
+- **(Optional, unassigned, pre-existing) The ADR index has no rows for 0008, 0009 and 0011**, whose files exist. *Next action if wanted:* add the three rows to `docs/contributing/adrs.md`. *Verify:* `make docs-build`.
 
 ## Task 10: Final verification
 - **Status:** pending

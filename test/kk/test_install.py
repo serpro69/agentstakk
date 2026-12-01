@@ -526,6 +526,11 @@ class InterpreterDiscovery(InstallFixture):
         # Validation exposes the caller's uv interpreters under the same names.
         minors = [int(minor) for minor in re.search(r"for minor in ([0-9 ]+); do", search_block(sources["install.sh"])).group(1).split()]
         self.assertIn("range({}, {})".format(min(minors), max(minors) + 1), (ROOT / "kk/lib/validation.py").read_text())
+        # The guard runs these names from directories an agent can write, so each one is a protected path.
+        protected = json.loads((ROOT / "klaude-plugin/scripts/guard/guard-rules.json").read_text())["selfmod"]
+        for directory in ("~/.local/bin", "//opt/homebrew/bin", "//usr/local/bin"):
+            for name in ["python3"] + ["python3.{}".format(minor) for minor in minors]:
+                self.assertIn(directory + "/" + name, protected)
 
     def test_versioned_uv_interpreter_beats_an_old_python3_without_a_probe(self):
         if any(Path(directory, "python3.19").exists() for directory in ("/opt/homebrew/bin", "/usr/local/bin", "/usr/bin")):

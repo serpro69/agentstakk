@@ -41,6 +41,10 @@ jq '.secrets | unique | map("Read(" + . + ")")' "$RULES" >"$stage/deny.json"
 jq -r '
   def cell: gsub("[\r\n]"; " ") | gsub("&"; "&amp;") | gsub("<"; "&lt;") | gsub(">"; "&gt;") | gsub("\\|"; "&#124;") | gsub("`"; "&#96;");
   def code: "`" + cell + "`";
+  # Rule syntax marks an absolute path with a leading //; show the path itself.
+  def shown: if startswith("//") then .[1:] else . end;
+  # The interpreter candidates the guard may run: one line per directory, not one per name.
+  def interpreter: shown | test("^.+/python3(\\.[0-9]+)?$");
   "### Secrets\n",
   "These globs generate the Claude settings deny list and apply in the guard. Add project globs in `.claude/kk-guard.json` under `secrets`; user exceptions never loosen secrets.\n",
   "| Scope | Glob |", "|-------|------|",
@@ -56,11 +60,13 @@ jq -r '
   "\nThe hook exempts literal `rm` targets strictly beneath its temporary roots: " + (.tmp_roots | map(code) | join(", ")) + ". Secrets and protected configuration still apply. Codex native rules forbid `rm` even for temporary targets.\n",
   "### Protected configuration\n",
   "The guard blocks mutations of these paths, including moving their parent directories:\n",
-  (.selfmod[] | if . == "$KK_HOME/state.json#installed_paths" then
+  (.selfmod[] | select(interpreter | not) | if . == "$KK_HOME/state.json#installed_paths" then
     "- Each path recorded in `$KK_HOME/state.json` under `installed_paths`, including the `~/.local/bin/kk` launcher, the opt-in Codex rules file and toolbox sub-agents."
-    else "- " + code end),
+    else "- " + (shown | code) end),
+  (.selfmod | map(select(interpreter) | shown | capture("^(?<dir>.+)/(?<name>[^/]+)$")) | group_by(.dir)[] |
+    "- In " + (.[0].dir | code) + ", the interpreter names the guard may run: " + (map(.name) | sort | map(code) | join(", "))),
   "\nThe toolbox home defaults to `${XDG_DATA_HOME:-~/.local/share}/kk`. The configuration and Codex homes default to `~/.config` and `~/.codex`. A file in a shared directory becomes protected when the installer records its exact path. Reads still follow the secrets policy.",
-  "\nWhen copying an unrelated executable into `~/.local/bin/`, name its destination file explicitly. A directory-only destination is checked as a parent of the protected `kk` launcher.",
+  "\nWhen copying or installing an unrelated executable into a directory that holds a protected name, such as `~/.local/bin/` or `/usr/local/bin/`, name its destination file explicitly. A directory-only destination is checked as a parent of every protected path inside it: the interpreter names above and, on a machine installation, the `kk` launcher. `ln -f` checks each of its operands as a target, so a forced link that points to a protected interpreter is refused; create the link without `-f`. Both rules apply to plugin-only installations too.",
   "\nProject config may add paths under `selfmod`. To let an agent edit settings or guard files for one checkout, the user can add this entry to `~/.claude/kk-guard.json` (substitute the absolute project path):\n",
   "```json", "{\"version\":1,\"projects\":{\"/absolute/path/to/repo\":{\"disable_selfmod\":true}}}", "```",
   "\nThis exception does not allow reading or writing secrets."
