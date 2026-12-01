@@ -8,12 +8,15 @@ Most cases call the engine in-process: a check that raises `Denied` refuses
 the call, a check that returns allows it. A small set runs `guard.py` as a
 real process to pin the stdout/stderr/exit-code contract.
 
-Python floor is 3.9 (ADR 0016); CI runs this suite on 3.9 and the current
-release. `test_engine_parses_at_the_floor` additionally parses the engine
-with `ast.parse(feature_version=(3, 9))`, which rejects newer syntax that the
-parser knows about (`match`, parenthesised context managers). The launcher is
-held to 3.8 syntax so it can refuse an older interpreter instead of crashing.
-These are drift guards, not runs on those versions.
+Python floor is 3.11 (ADR 0017); CI runs this suite on 3.11 and the current
+release. The engine itself is held to 3.9, below the floor: a released kk runs
+a candidate's guard.py under its own python3 during `kk upgrade`.
+`test_engine_parses_on_3_9_for_the_v0_27_upgrade_self_test` therefore parses
+the engine with `ast.parse(feature_version=(3, 9))`, which rejects newer syntax
+that the parser knows about, such as `match`. The launcher is held to 3.6
+syntax so it can refuse an older interpreter instead of crashing. These are
+drift guards, not runs on those versions; the run on 3.9 is
+test/kk/test_transition.py.
 
 Fixtures (test/fixtures/guard/):
   glob-cases.json   pattern/path table for `glob_to_regex`
@@ -956,6 +959,58 @@ class DestructiveTests(unittest.TestCase):
                 size, ratio = growth(run, build, factor)
                 self.assertLess(ratio, 3 * factor, "%s on %s: %dx the input took %.0fx as long (sizes %d and %d)" % (
                     name, shape, factor, ratio, size, size * factor))
+
+    def test_write_calls_are_refused_after_a_bounded_reading(self):
+        """A write call that never closes is read to the end of the code.
+
+        Reading every such call takes sixty-four times as long for eight times
+        the input. Past its allowance the guard refuses instead. This compares
+        two sizes: the larger may take at most twenty-four times as long.
+        """
+        def refuse(calls):
+            code = "open(" * calls
+            started = time.perf_counter()
+            with self.assertRaises(guard.UnknownWrite):
+                guard.check_inline_code(code, self.ctx, self.policy)
+            return time.perf_counter() - started
+        factor = 8
+        small, large = (min(refuse(calls) for _ in range(3)) for calls in (1000, 1000 * factor))
+        self.assertLess(large / small, 3 * factor, "%dx the input took %.0fx as long" % (factor, large / small))
+        self.check("python3 - <<'PY'\n%s\nPY\n" % ("open(" * 2000), "failure")
+        # Calls that close are read through the same text once per enclosing call.
+        nested = "shutil.copy(" * 32 + '"""%s"""' % ("x" * 32768) + ")" * 32
+        self.assertIsInstance(outcome(guard.check_inline_code, nested, self.ctx, self.policy)[1], guard.UnknownWrite)
+
+    def test_the_reading_limit_is_not_excused_as_prose(self):
+        # The calls appear only once the outer string is decoded, so the limit is
+        # reached inside check_literal_command, whose retry excuses a plain failure.
+        code = 'import subprocess\nsubprocess.run("python3 -c \'%s\'", shell=True)\n' % ("op\\x65n(" * 2000)
+        self.assertIsNone(guard.WRITE_CALL.search(code))
+        kind, denied = outcome(guard.check_inline_code, code, self.ctx, self.policy)
+        self.assertEqual(kind, "deny")
+        self.assertIsInstance(denied, guard.UnknownWrite)
+
+    def test_ordinary_write_calls_stay_within_the_reading_allowance(self):
+        # Calls that close and do not contain each other cost their own length,
+        # however many there are. A short script may leave every call open, and
+        # a few calls may contain one another around a large literal.
+        nested = "shutil.copy(" * 8 + '"""%s"""' % ("x" * 32768) + ")" * 8
+        for code in ("open(name)\n" * 20000, "open(" * 200, "rm(" * 434, nested):
+            with self.subTest(length=len(code)):
+                self.assertEqual(outcome(guard.check_inline_code, code, self.ctx, self.policy)[0], "allow")
+        # The shortest input that reaches the limit: it pins the two constants.
+        self.assertIsInstance(outcome(guard.check_inline_code, "rm(" * 435, self.ctx, self.policy)[1], guard.UnknownWrite)
+
+    def test_escape_decoding_grows_with_its_input(self):
+        # One slice of the remaining text per numeric escape made this quadratic.
+        def decode(escapes):
+            match = guard.CODE_STRING.fullmatch('"' + "\\x41" * escapes + '"')
+            started = time.perf_counter()
+            self.assertEqual(len(guard.code_string_value(match)), escapes)
+            return time.perf_counter() - started
+        factor = 8
+        small, large = (min(decode(escapes) for _ in range(3)) for escapes in (32000, 32000 * factor))
+        self.assertLess(large / small, 3 * factor, "%dx the input took %.0fx as long" % (factor, large / small))
 
     def test_temporary_cleanup_boundaries(self):
         for command in ("rm -rf /tmp/kk-test", "rm /tmp/a /tmp/b", 'rm "/tmp/path with spaces/x"',

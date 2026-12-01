@@ -991,6 +991,11 @@ def _heredoc_substitutions(text: str, depth: int) -> List[ShellBody]:
     return bodies
 
 
+OCTAL_ESCAPE = re.compile(r"[0-7]{1,3}")
+HEX_ESCAPE = {"x": re.compile(r"[0-9a-fA-F]{1,2}"), "u": re.compile(r"[0-9a-fA-F]{1,4}"),
+              "U": re.compile(r"[0-9a-fA-F]{1,8}")}
+
+
 def _ansi_escape(text: str, i: int) -> Tuple[str, int]:
     """Decode an escape inside Bash's $'...' without evaluating shell text."""
     char = text[i + 1]
@@ -1001,12 +1006,11 @@ def _ansi_escape(text: str, i: int) -> Tuple[str, int]:
     if char == "c" and i + 2 < len(text):
         return chr(ord(text[i + 2].upper()) & 31), i + 3
     if char in "01234567":
-        match = re.match(r"[0-7]{1,3}", text[i + 1:])
+        match = OCTAL_ESCAPE.match(text, i + 1)  # In place: a slice per escape copies the rest of the text.
         assert match is not None  # char itself is an octal digit.
         return chr(int(match.group(), 8) % 256), i + 1 + len(match.group())
     if char in "xuU":
-        width = {"x": 2, "u": 4, "U": 8}[char]
-        match = re.match(r"[0-9a-fA-F]{1,%d}" % width, text[i + 2:])
+        match = HEX_ESCAPE[char].match(text, i + 2)
         if match:
             return chr(int(match.group(), 16)), i + 2 + len(match.group())
     return "\\" + char, i + 2
@@ -1384,8 +1388,22 @@ def code_string_value(match: Match[str]) -> str:
     return "".join(decoded)
 
 
-def call_arguments(text: str, start: int) -> List[str]:
-    """Split literal call arguments at top-level commas without executing code."""
+# call_arguments reads to a call's closing bracket, and to the end of the code
+# when the call never closes. Write calls that never close, or that contain
+# one another, are each read through the same text: the square of the code's
+# length at worst. check_inline_code therefore stops after this much reading,
+# a fixed allowance plus sixteen passes over the code, and refuses. Calls that
+# close and do not contain each other cost one pass in total.
+ARGUMENT_SCAN_ALLOWANCE = 1 << 18
+ARGUMENT_SCAN_PASSES = 16
+
+
+def call_arguments(text: str, start: int) -> Tuple[List[str], int]:
+    """Split literal call arguments at top-level commas without executing code.
+
+    Also return where the reading stopped: at the call's closing bracket, or
+    at the end of the text when the call never closes.
+    """
     args: List[str] = []
     begin, i, nesting, quote = start, start, 0, ""
     while i < len(text):
@@ -1401,14 +1419,14 @@ def call_arguments(text: str, start: int) -> List[str]:
         elif char in "([{":
             nesting += 1
         elif char == ")" and not nesting:
-            return args + [text[begin:i].strip()]
+            return args + [text[begin:i].strip()], i
         elif char in ")]}":
             nesting -= 1
         elif char == "," and not nesting:
             args.append(text[begin:i].strip())
             begin = i + 1
         i += 1
-    return args + [text[begin:].strip()]
+    return args + [text[begin:].strip()], len(text)
 
 
 def literal_argument(argument: Optional[str]) -> Optional[str]:
@@ -1570,8 +1588,15 @@ def check_inline_code(code: str, ctx: Context, policy: Policy) -> None:
         for command, direct, whole, partial in spawned_commands(text, literals):
             check_literal_command(command, local, narrowed(policy, direct, whole, partial))
     starts = [span[0] for span in prose]
+    allowance = ARGUMENT_SCAN_ALLOWANCE + ARGUMENT_SCAN_PASSES * len(code)
     for match in WRITE_CALL.finditer(code):
-        name, args = match.group(1), call_arguments(code, match.end())
+        name = match.group(1)
+        args, end = call_arguments(code, match.end())
+        allowance -= end - match.end()
+        if allowance < 0:
+            # These are write calls the guard has stopped reading, so the
+            # lenient retry in check_literal_command must not excuse them.
+            raise UnknownWrite("the write calls in this inline code take more reading than the guard allows")
         selected: List[Optional[str]]
         if name == "open":
             mode = literal_argument(named_argument(args, "mode", 1, "'r'"))
