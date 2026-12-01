@@ -478,17 +478,99 @@ design.md §1 is updated to match.
 - **(Optional, unassigned) No end-to-end `kk status --live` test uses a journal without `codex_snapshot`.** The refusal is tested on the interactive path; the batch path calls the same function first. *Next action if wanted:* a `test_status.py` case. *Verify:* it reports the refusal's text.
 
 ## Task 8: Guard regex timing
-- **Status:** pending
+- **Status:** done
 - **Depends on:** Task 1
 - **Size:** M
 - **Can run in parallel with:** Task 2, Task 3, Task 4, Task 5, Task 6, Task 7
 - **Docs:** [implementation.md#task-8-guard-regex-timing](./implementation.md#task-8-guard-regex-timing)
 
 ### Subtasks
-- [ ] 8.1 In `test/guard/test_guard.py`, add timed growth probes at two or more input sizes for `CODE_STRING`, `ARGV_GAP`, `ARGV_END`, `LINE_END`, `CLOSER`, `ARGUMENT_END`, `COMMAND_LITERAL` and `PROSE`, using each pattern's real call site
-- [ ] 8.2 Only for superlinear patterns: rewrite in `guard.py` with lookahead+backreference atomic emulation (unique names) or restructuring; check consumers for numbered-group, `findall` and `lastindex` shifts
-- [ ] 8.3 Record per pattern: sizes, ratio, changed or not → verify: `bash test/test-guard.sh`, `bash test/test-hooks.sh`, pyright clean in the guard's 3.9 environment
-- [ ] 8.4 If `guard.py` changed: `make generate-guard` → verify: `make check-guard`
+- [x] 8.1 In `test/guard/test_guard.py`, add timed growth probes at two or more input sizes for `CODE_STRING`, `ARGV_GAP`, `ARGV_END`, `LINE_END`, `CLOSER`, `ARGUMENT_END`, `COMMAND_LITERAL` and `PROSE`, using each pattern's real call site
+- [x] 8.2 Only for superlinear patterns: rewrite in `guard.py` with lookahead+backreference atomic emulation (unique names) or restructuring; check consumers for numbered-group, `findall` and `lastindex` shifts
+- [x] 8.3 Record per pattern: sizes, ratio, changed or not → verify: `bash test/test-guard.sh`, `bash test/test-hooks.sh`, pyright clean in the guard's 3.9 environment
+- [x] 8.4 If `guard.py` changed: `make generate-guard` → verify: `make check-guard`
+
+### Execution context
+
+**2026-12-01, observed. Base:** `b480d3f2` (branch `python-311-floor`, clean tree). Host: Apple M4 Pro, macOS 27.2.1; Homebrew Python 3.15.2 unless a line says otherwise.
+
+**Finding: one class of input is quadratic, and it is not backtracking.** The three literal scanners (`CODE_STRING`, `COMMAND_LITERAL`, `PROSE`) ran through `finditer` in `check_inline_code` and `split_prose`. On a string that never closes and holds escaped quotes (`'\'\'\'…`, `"\"\"…`, or `` `\`\`… ``), `finditer` tries each escaped quote as a new opening quote, and each try reads to the end of the line again. Measured with the raw patterns at `b480d3f2`:
+
+| Scan | 4 KB | 16 KB | 64 KB |
+| --- | --- | --- | --- |
+| `CODE_STRING.finditer`, `'` then `\'` repeated | 51 ms | 822 ms | 13.4 s |
+| `COMMAND_LITERAL.finditer`, `` ` `` then `` \` `` repeated | 47 ms | 730 ms | 11.6 s |
+| `PROSE.finditer`, either chain | 55 ms | 865 ms | 14.1 s |
+
+- **End to end** (`guard.py` as a process, a Bash heredoc whose Python holds one such string): 0.19 s at 4 KB, 2.64 s at 16 KB, 10.58 s at 32 KB. The three scans add up, so about 38 KB reaches the 15-second hook timeout.
+- **Consequence.** Claude registers the hook with `onFailure: "block"` (`klaude-plugin/hooks/hooks.json`), so the call stalls and is then refused; it is not let through. What Codex does with a hook that slow was not checked.
+- **The same cost needs no malice.** `CODE_STRING` runs on the raw code, so a long line of escaped quotes outside any string it knows (a comment, a JavaScript template literal) behaves the same way.
+- **An atomic group cannot fix it.** On 16 KB of the single-quote chain, the plain body took 0.44 s, a native possessive body 0.31 s and the lookahead-and-backreference form of design §4 0.47 s; all three still grow sixteenfold for four times the input. The cost is the restart, not backtracking inside one match.
+- **All other shapes are linear:** every shape tried for the five gap and terminator patterns (`ARGV_GAP`, `ARGV_END`, `LINE_END`, `CLOSER`, `ARGUMENT_END`), `CODE_STRING.fullmatch`, and the three scanners on strings left open on each line, open triple-quoted strings, comment banners, comment lines and prefix letters.
+
+**Fix (8.2, the "restructuring" branch; no pattern changed).** `guard.literal_matches(pattern, code)` yields what `pattern.finditer(code)` yields and replaces it at the three call sites. It walks the places where a literal or comment can start and asks the unchanged pattern to match there.
+- When a plain string fails to close, that quote character is skipped up to the end of its line, read with the same escapes.
+- When a backtick string fails to close, backticks are skipped for the rest of the code, because that string may span lines.
+- This is exact, not a heuristic. A try from a later quote of the same kind reads the same escapes as the first try, so it fails too. A string of another kind, or a triple-quoted one, can still start inside the stretch and is still tried.
+- Because the eight patterns are unchanged, no numbered group, `findall` or `lastindex` moves for any consumer (the check 8.2 asks for).
+- The new code is plain 3.9 Python, as design §3 Rule 2 requires.
+
+**Tests (8.1), in `test/guard/test_guard.py`:**
+- `test_literal_patterns_grow_linearly`: 35 cases over the eight patterns. Each calls the pattern the way the engine does: `literal_matches`, `CODE_STRING.fullmatch`, `ARGV_GAP.fullmatch(code, start, end)`, or `.match(code, pos)` after a literal. A case first doubles its input until one run takes a millisecond, then times eight times that size, taking the best of five runs each. It fails when the time grows 24-fold or more; linear is 8 and quadratic is 64.
+- `test_literal_scan_finds_what_finditer_finds`: 20,000 random texts over five alphabets of quotes, backslashes, line breaks, comment markers and prefix letters. For each of the three patterns, the spans and groups must equal `finditer`'s.
+
+**Per pattern (8.3), on the final code:**
+
+| Pattern | Call measured | Cases | Sizes (1× … 8×) | Time for 8× the input | Changed |
+| --- | --- | --- | --- | --- | --- |
+| `CODE_STRING` | `fullmatch` | 3 | 16,000–32,000 … 128,000–256,000 | 8.3–8.4× | no |
+| `CODE_STRING` | `literal_matches` | 7 | 1,000–16,000 … 8,000–128,000 | 7.9–8.5× | pattern no; call site yes |
+| `COMMAND_LITERAL` | `literal_matches` | 4 | 2,000–8,000 … 16,000–64,000 | 8.2–8.6× | pattern no; call site yes |
+| `PROSE` | `literal_matches` | 5 | 2,000–32,000 … 16,000–256,000 | 8.0–8.4× | pattern no; call site yes |
+| `ARGV_GAP` | `fullmatch(code, start, end)` | 4 | 8,000–32,000 … 64,000–256,000 | 7.9–8.8× | no |
+| `CLOSER` | `match(code, pos)` | 2 | 64,000 … 512,000 | 8.0–8.1× | no |
+| `ARGUMENT_END` | `match(code, pos)` | 2 | 128,000–256,000 … 1,024,000–2,048,000 | 8.0× | no |
+| `ARGV_END` | `match(code, pos)` | 4 | 16,000–64,000 … 128,000–512,000 | 8.0–9.6× | no |
+| `LINE_END` | `match(code, pos)` | 4 | 32,000–64,000 … 256,000–512,000 | 8.0–8.9× | no |
+
+Sizes count repetitions of the case's unit, not bytes. Before the fix, the escaped-quote cases through `finditer` took about 250 to 260 times as long for 16 times the input.
+
+**Verification (author-run, 2026-12-01, on the final bytes):**
+- The end-to-end command above now takes 0.04 s at 4, 16 and 32 KB (it took 10.58 s at 32 KB).
+- A scratch differential run, not committed: `literal_matches` equals `finditer` on 1,200,000 pattern and text pairs.
+- Mutations, each restored byte for byte; each fails one of the two new tests:
+  - the scan replaced by plain `finditer` (growth test);
+  - one failure ruling out both quote kinds (differential test);
+  - a quote ruled out to the end of the code instead of the line (differential test);
+  - tries inside the previous match (differential test);
+  - a backtick ruled out only to the end of its line (growth test). This one was missed at first: it is equivalent in result and slow only on escaped backticks spread over lines, so a growth case for that shape was added.
+- `bash test/test-guard.sh`: 116 tests, OK. The corpus replay is among them and unchanged.
+- Under `/usr/bin/python3` 3.9.6, the two new tests, the banner test and the corpus replay pass. The whole file run there fails five `LauncherTests`: they start `run-guard.py`, which refuses 3.9 by design since Task 2.
+- `env -u CI bash test/test-hooks.sh`: 282 passed, 0 failed, 2 skipped (the same two as Task 2).
+- **Latency.** Five runs of the wrapper probes, one before the review fixes and four after, gave Read p95 43.53, 50.75, 51.49, 44.34 and 44.64 ms (median 44.64) and Bash p95 52.24, 57.56, 54.92, 51.44 and 52.22 ms (median 52.24), with a load average near 5. Task 1's medians were 43.75 and 49.23 ms pinned, at a load average near 2. The Bash corpus has grown from 106 to 115 rows since then, so Task 10 makes the comparison. To isolate this task, the engine process alone was timed against `b480d3f2`, 150 interleaved runs per payload: +0.39 ms for a Read, +0.07 ms for a plain Bash command and +0.25 ms for a Bash heredoc of Python.
+- `bash test/test-codex-hooks.sh`: 231 passed. `bash test/test-generate-guard.sh`: passed.
+- `make typecheck`: 0 errors on both configurations, the guard's 3.9 one included.
+- **8.4:** `make generate-guard` copied `guard.py` to `kodex-guard/`, the two files are identical, and a second run changed nothing. `make check-guard` compares with the last commit, so it only passes once this is committed.
+- `KK_TEST_OLD_PYTHON=/usr/bin/python3 bash test/test-kk.sh`: 140 tests, OK, none skipped (capy run `a2f24324`). Both transition tests ran, so released v0.27.0 and v0.26.1 executed this `guard.py` under 3.9.6 in their upgrade self-test. This run predates the review fixes below, which change comments, a docstring and how one pattern's text is assembled; the guard, wrapper, Codex-hook and generator suites, pyright and the five mutations were rerun after them.
+- Not run: CI, Linux, Codex's behavior on a slow hook.
+
+**Review fixes (2026-12-01, isolated review; no requirement change):**
+- **Docstring (Codex P3).** `literal_matches` returns matches with the same spans and groups as `finditer`'s, but `Match.pos` is the try's start, not 0. No consumer reads `pos`. The docstring now promises spans and groups, which is what the differential test compares.
+- **One source for the prefix (`code-reviewer` P3).** `OPENER` repeated `CODE_STRING`'s prefix rule, and nothing said the two belong together. A new opener added to one pattern only would silently never be tried. `STRING_PREFIX` now builds both, and a comment at the patterns says to change `OPENER` and `LINE_REST` with them. The text and flags of all eight patterns are identical to `b480d3f2`'s, checked by loading both modules.
+
+**Review outcome (`/kk:review-code` isolated, one round, 2026-12-01):**
+- **Backend:** clink. PAL has no API providers. Claude (Anthropic, the authoring provider) was excluded from the clink roster. `agy` is missing and `gemini` is retired.
+- **`code-reviewer` (Claude):** APPROVE for the code, with two P3s. It derived the equivalence and the linear bound from the source and found no counterexample. One P3 is fixed above; the other is the inherited item under Deferred.
+- **Codex via clink:** COMMENT, with one P3, fixed above. Its provider, OpenAI, is assumed from PAL's shipped manifest. Its command log shows reads of all eight criteria files, the context record, the patch, both base copies and the scratch scripts. It reached the same equivalence argument on its own.
+- No finding was raised by both. Both name the commit and `make check-guard` as the open step for 8.4.
+- **Not re-reviewed:** the two review fixes. Each applies what the reviewer who raised it proposed.
+
+**Deferred:**
+- **(Unassigned) `check_inline_code` has a second quadratic path, outside the eight patterns.** Source: `code-reviewer` P3, inherited; confirmed by measurement. Each `WRITE_CALL` match calls `call_arguments`, a character loop that runs to the end of the code when no closing parenthesis follows. On a Bash heredoc of `open(` repeated, `guard.py` took 0.11 s at 4 KB, 0.35 s at 8 KB, 1.30 s at 16 KB and 5.10 s at 32 KB, the same at `b480d3f2` and after this task. About 55 KB would reach the 15-second timeout. It fails closed on Claude, like the finding above. *Reason deferred:* Task 8 covers the eight named patterns, and this is a loop, not one of them. *Next action:* find each call's end in one bracket-matching pass, or stop `call_arguments` at the end of the statement; add a growth case through `check_inline_code`. *Verify:* that case, and the corpus replay.
+- **(Owner: Task 9, unassigned) Design §4 names only the atomic rewrite.** It says a superlinear pattern is rewritten in the lookahead-and-backreference form. This task found that form useless for the one superlinear case and changed the call site instead, which subtask 8.2 allows. *Next action:* ADR 0017 or a dated note in design §4 says so in a sentence, and the testing guide mentions the two new tests. *Verify:* `/kk:review-spec` in Task 10.
+- **(Owner: commit, then Task 10) `make check-guard`.** It compares with the last commit. *Next action:* run it after this task is committed. *Verify:* exit 0.
+- **(Owner: Task 10) The timing test on CI.** It has run only on this Mac. The bound leaves a factor of three, and each time is the best of five. *Next action:* watch `test_literal_patterns_grow_linearly` on both CI legs. *Verify:* green there; if it flakes, raise the repeat count before loosening the bound.
+- **(Unassigned) Codex and a slow hook.** Whether Codex blocks or allows a call when its guard hook exceeds the time limit was not checked. *Next action:* check Codex's hook documentation or try a deliberately slow hook. *Verify:* the result is noted in the configuration guide's hook section.
 
 ## Task 9: Documentation and ADR 0017
 - **Status:** pending
