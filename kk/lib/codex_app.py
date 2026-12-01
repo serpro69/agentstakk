@@ -7,7 +7,8 @@ import os
 import subprocess
 from pathlib import Path
 from threading import Timer
-from typing import Any, Dict, Iterable, List, Sequence, Tuple
+from typing import Any
+from collections.abc import Iterable, Sequence
 
 from .payload import JSONObject, is_object
 
@@ -17,7 +18,7 @@ class NoMethod(Exception):
 
 
 def session(directory: Path, workspace: Path, flags: Sequence[str], executable: str,
-            requests: Sequence[Tuple[str, JSONObject]], timeout: float) -> List[Any]:
+            requests: Sequence[tuple[str, JSONObject]], timeout: float) -> list[Any]:
     """Return the results of the ordered (method, params) requests.
 
     Raises NoMethod when the vendor lacks a requested method, ValueError for any other
@@ -64,7 +65,7 @@ def session(directory: Path, workspace: Path, flags: Sequence[str], executable: 
 
 
 def origins(directory: Path, workspace: Path, flags: Sequence[str], executable: str,
-            timeout: float) -> Tuple[JSONObject, JSONObject]:
+            timeout: float) -> tuple[JSONObject, JSONObject]:
     """Return which layer set each configuration leaf for a directory, and the effective config.
 
     Origins map a dotted canonical path (array elements indexed) to its layer. Codex
@@ -78,10 +79,10 @@ def origins(directory: Path, workspace: Path, flags: Sequence[str], executable: 
 
 
 def layers(directory: Path, workspace: Path, flags: Sequence[str], executable: str,
-           timeout: float) -> Tuple[Dict[str, str], JSONObject]:
+           timeout: float) -> tuple[dict[str, str], JSONObject]:
     """Return the layer type that set each origin key, and the effective configuration."""
     found, config = origins(directory, workspace, flags, executable, timeout)
-    types: Dict[str, str] = {}
+    types: dict[str, str] = {}
     for key, origin in found.items():
         name = origin.get("name") if is_object(origin) else None
         layer = name.get("type") if is_object(name) else None
@@ -91,7 +92,7 @@ def layers(directory: Path, workspace: Path, flags: Sequence[str], executable: s
     return types, config
 
 
-def origin_keys(keys: Iterable[str], path: Sequence[str]) -> List[str]:
+def origin_keys(keys: Iterable[str], path: Sequence[str]) -> list[str]:
     """Return the origin keys that stand for the leaf at a path of key components."""
     # Codex reports array elements separately: tui.status_line.0, tui.status_line.1, ...
     name = ".".join(path)

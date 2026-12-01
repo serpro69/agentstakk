@@ -9,7 +9,7 @@ import subprocess
 import sys
 import time
 from pathlib import Path
-from typing import Generator
+from collections.abc import Generator
 
 from . import payload, state
 from .payload import JSONObject, is_object

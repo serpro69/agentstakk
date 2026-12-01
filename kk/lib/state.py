@@ -11,7 +11,8 @@ import sys
 import tempfile
 from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
-from typing import IO, Callable, Generator, Optional
+from typing import IO
+from collections.abc import Callable, Generator
 
 from .payload import JSONObject, is_object, release_id
 
@@ -121,7 +122,7 @@ def promote(state: JSONObject, version: str, claude_phase: str = "ready") -> Non
     state["candidate"] = None
 
 
-def rollback_version(record: JSONObject) -> Optional[str]:
+def rollback_version(record: JSONObject) -> str | None:
     candidate: JSONObject = record["candidate"] or {}
     if candidate.get("operation") == "rollback":
         return candidate["version"]
@@ -142,7 +143,7 @@ def remember_candidate(record: JSONObject, candidate: JSONObject) -> None:
             entry[key] = candidate[key]
 
 
-def remember_placed(home: Path, record: JSONObject, abandoned: Optional[str]) -> None:
+def remember_placed(home: Path, record: JSONObject, abandoned: str | None) -> None:
     """Start the retention clock now for directories whose earlier use is unknown."""
     now = datetime.now(timezone.utc).isoformat()
     for path in (home / "releases").iterdir():
@@ -157,7 +158,7 @@ def remember_placed(home: Path, record: JSONObject, abandoned: Optional[str]) ->
             entry["superseded_at"] = now
 
 
-def prune(home: Path, record: JSONObject, now: Optional[datetime] = None) -> None:
+def prune(home: Path, record: JSONObject, now: datetime | None = None) -> None:
     cutoff = (now or datetime.now(timezone.utc)) - timedelta(days=14)
     candidate: JSONObject = record["candidate"] or {}
     keep = {record["active"], record["rollback_target"], candidate.get("version")}

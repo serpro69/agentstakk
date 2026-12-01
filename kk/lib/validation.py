@@ -9,13 +9,13 @@ import re
 import subprocess
 import sys
 import tempfile
-from typing import Callable, Dict, Sequence, Set, Tuple
+from collections.abc import Callable, Sequence
 
 from .payload import JSONObject, read_json
 from . import state
 
 
-def check_event(command: Sequence[str], event: JSONObject, expected: str, workspace: Path, env: Dict[str, str],
+def check_event(command: Sequence[str], event: JSONObject, expected: str, workspace: Path, env: dict[str, str],
                 timeout: float = 30) -> None:
     body = dict(event, cwd=str(workspace), hook_event_name="PreToolUse")
     result = subprocess.run(command, input=json.dumps(body), text=True, capture_output=True,
@@ -31,17 +31,17 @@ def check_event(command: Sequence[str], event: JSONObject, expected: str, worksp
         expected, event["tool_name"], result.returncode, result.stderr.strip()))
 
 
-def validate_codex(root: Path, workspace: Path, env: Dict[str, str]) -> None:
+def validate_codex(root: Path, workspace: Path, env: dict[str, str]) -> None:
     plugin = root / "kodex-guard"
     groups = read_json(plugin / "hooks/hooks.json")["hooks"]["PreToolUse"]
-    samples: Dict[str, Tuple[str, Callable[[str], JSONObject]]] = {
+    samples: dict[str, tuple[str, Callable[[str], JSONObject]]] = {
         "Bash": ("Bash", lambda name: {"command": "cat " + name}),
         "Edit": ("apply_patch", lambda name: {"command": "*** Begin Patch\n*** Add File: " + name
                                                + "\n+fixture\n*** End Patch"}),
         "mcp__kk__capy_execute": ("mcp__kk__capy_execute",
                                    lambda name: {"language": "shell", "code": "cat " + name}),
     }
-    covered: Set[str] = set()
+    covered: set[str] = set()
     for group in groups:
         # Codex matchers use POSIX character classes. The shipped MCP matcher
         # uses [:space:], whose Python equivalent is \s.

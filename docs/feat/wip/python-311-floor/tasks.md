@@ -352,15 +352,46 @@ design.md §1 is updated to match.
 - **Observation (pre-existing, optional, unassigned):** the fake Claude still runs on the host `python3` in `test_codex_activation.py` (`claude_only`, the test at line ~293) and in `test_claude_launch.py`'s relative `bin` test. It parses on 3.6, so this works anywhere a `/usr/bin/python3` exists. *Next action if needed:* link to the `vendor-bin/claude` shim. *Verify:* those tests on a host without `/usr/bin/python3`.
 
 ## Task 6: Typing pass for kk
-- **Status:** pending
+- **Status:** done
 - **Depends on:** Task 3
 - **Size:** S
 - **Can run in parallel with:** Task 4, Task 5, Task 8
 - **Docs:** [implementation.md#task-6-typing-pass-for-kk](./implementation.md#task-6-typing-pass-for-kk)
 
 ### Subtasks
-- [ ] 6.1 Run `pyupgrade --py311-plus` (or ruff `UP`, target py311) from a scratch environment over `kk/lib/*.py` except `run.py`, and `test/kk/*.py`; never the guard
-- [ ] 6.2 Review the diff for non-mechanical changes; remove now-unused `typing` imports; keep `from __future__ import annotations` → verify: `make typecheck`, `bash test/test-kk.sh`
+- [x] 6.1 Run `pyupgrade --py311-plus` (or ruff `UP`, target py311) from a scratch environment over `kk/lib/*.py` except `run.py`, and `test/kk/*.py`; never the guard
+- [x] 6.2 Review the diff for non-mechanical changes; remove now-unused `typing` imports; keep `from __future__ import annotations` → verify: `make typecheck`, `bash test/test-kk.sh`
+
+### Execution context
+
+**2026-12-01, observed. Base:** `2e9061da` (branch `python-311-floor`, clean tree).
+
+- **Tool:** ruff 0.15.15, the existing local binary (`~/.local/share/nvim/mason/bin/ruff`), run with `--isolated --target-version py311`. It is not a project dependency, and the repo has no ruff configuration. An attempt to fetch ruff through `uvx` was denied by the session's permission policy, so the local binary was used instead.
+- **Scope:** 29 files: `kk/lib/*.py` except `run.py`, and `test/kk/*.py`. The guard is not touched.
+- **Baseline:** `F401` (unused imports) is clean, so any unused import after the rewrite was orphaned by it. `test/kk/*.py` has no `typing` imports. No `TypeVar`-bound self pattern exists, so nothing converts to `Self`.
+- **Decision (author, within the task; the user may override): typing rules only.** All `UP` rules at py311 report 349 sites. 140 of them are not typing: `UP032` (134 `.format` → f-string), `UP017` (5 `timezone.utc` → `datetime.UTC`) and `UP031` (1 `%` format). Design §4 describes this pass as converting "to builtin generics, `X | Y` and `Self`", and the task is a typing pass. So it applies `UP006`, `UP007`, `UP035`, `UP045` and `UP037`, then `F401` to drop orphaned imports. The other rules would rewrite string formatting in nearly every module, which is outside this task.
+- **Runtime aliases (not annotations), checked:** `payload.JSONObject`, `state.Checkpoint`, `codex_launch.Protected`, `codex_profile.Leaf` and `codex_profile.Plan` are evaluated at import. After the rewrite, `Protected` and `Plan` contain `X | None`, which needs 3.10 at runtime. Both modules only run under kk's 3.11 interpreter. `payload.py`, which a released installer may import under an older `python3` (Task 5 residual), keeps `JSONObject = dict[str, Any]`, which is valid on 3.9. `cli.py` must still compile at 3.9 (Task 4); annotation-only `X | Y` does.
+- **Result:** 16 `kk/lib` modules changed. 175 typing rewrites, plus 51 orphaned `typing` names removed by `F401`. Afterwards, no typing-rule or `F401` findings remain. `test/kk/*.py` is unchanged, because only non-typing rules applied there. `from __future__ import annotations` is kept everywhere.
+
+**Verification (author-run, 2026-12-01; macOS 27.2.1 arm64; test interpreter Homebrew 3.15.2):**
+- `make typecheck`: both pyright configurations report 0 errors (capy run `bb0e12a3`).
+- `KK_TEST_OLD_PYTHON=/usr/bin/python3 bash test/test-kk.sh`: 140 tests, OK, none skipped. Both transition tests (v0.27.0, v0.26.1) ran under the Command Line Tools 3.9.6, so the rewritten `cli.py` was imported by released kk under 3.9 (capy run `a67fa42d`).
+- Under `/usr/bin/python3` 3.9.6, `runpy` of `kk/lib/payload.py` imports, giving `JSONObject = dict[str, typing.Any]`, and `cli.py` compiles.
+- Not run: CI, Linux.
+
+**Review outcome (`/kk:review-code` isolated, one round, 2026-12-01):**
+- **Backend:** clink. PAL has no API providers. Claude (Anthropic, the authoring provider) was excluded from the clink roster. `gemini` is retired and `agy` is missing.
+- **`code-reviewer` (Claude):** APPROVE for the code, with two P3s.
+- **Codex via clink:** COMMENT, with one P3. Its provider, OpenAI, is assumed from PAL's shipped manifest. Its command log shows reads of the criteria and source, and an AST comparison of the candidate against HEAD blobs.
+- **Corroborated P3, fixed in this record (both reviewers):** a released installer below 3.9 now fails earlier.
+  - Under 3.7 or 3.8, the released v0.27 or older `install.sh` `intact()` path (Task 5 residual) now fails while importing `payload.py`: `JSONObject = dict[str, Any]` raises `TypeError`, because builtin generics need 3.9 (PEP 585). Before this change, the import succeeded and `fingerprint` raised `AttributeError`.
+  - Neither exception is caught (released `install.sh:57`, `:174`). The outcome is the same: a traceback with nothing activated, and the same recovery, rerunning the current `install.sh`.
+  - 3.9 and 3.10 still reach Task 5's `AttributeError`. 3.6 already failed at `from __future__ import annotations`.
+  - Source reasoning only; no 3.7 or 3.8 interpreter is on this host.
+  - *Next action (Task 9, unassigned):* ADR 0017's transition residual for the released installer names both failure points. *Verify:* ADR review.
+- **P3, not changed (`code-reviewer`, optional):** in 12 modules, the new `from collections.abc import …` lines sit where the `typing` import was, not in sorted position. No linter enforces import order here, and design §4 asks for tool output without hand-written refactoring, so the lines stay as ruff placed them.
+- **Both reviewers on the rule-set decision:** neither objects to the typing-only rule set. Both note it narrows implementation.md step 1's literal `--select UP`, so it stays marked as user-overridable above.
+- **Not re-reviewed:** this record entry. It applies the wording both reviewers proposed, and no code changed after the review.
 
 ## Task 7: TypedDict state records
 - **Status:** pending

@@ -8,7 +8,7 @@ import json
 import os
 from pathlib import Path
 import stat
-from typing import Any, Dict, Optional, Tuple
+from typing import Any
 
 TYPE_CHECKING = False
 if TYPE_CHECKING:
@@ -18,7 +18,7 @@ if TYPE_CHECKING:
 MANIFEST = Path(".codex-plugin/plugin.json")
 
 
-def is_object(value: object) -> TypeIs[Dict[str, Any]]:
+def is_object(value: object) -> TypeIs[dict[str, Any]]:
     # Release scripts import this module alone, so it keeps its own JSON check.
     return isinstance(value, dict)
 
@@ -34,7 +34,7 @@ def with_version(data: bytes, version: str) -> bytes:
     # key order and escapes. Walk the validated object's top-level members.
     decoder = json.JSONDecoder()
     pos = text.index("{") + 1
-    span: Optional[Tuple[int, int]] = None
+    span: tuple[int, int] | None = None
     while True:
         while text[pos] in " \r\n\t":
             pos += 1

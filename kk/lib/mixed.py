@@ -5,7 +5,8 @@ from __future__ import annotations
 import subprocess
 import sys
 from pathlib import Path
-from typing import Iterable, List, NamedTuple, Optional, Set, Tuple, Union
+from typing import NamedTuple
+from collections.abc import Iterable
 
 from . import claude, codex_plugins, payload
 from .payload import JSONObject
@@ -30,10 +31,10 @@ def check_claude_pilot(home: Path) -> None:
                          "RC4 marketplace switch, then rerun this command.".format(home))
 
 
-def check_codex_pilot(home: Path, record: JSONObject, directory: Optional[Union[str, Path]]) -> None:
+def check_codex_pilot(home: Path, record: JSONObject, directory: str | Path | None) -> None:
     if not is_pilot_catalog(home / ".agents/plugins/marketplace.json"):
         return
-    homes: Set[str] = set(record.get("codex_plugins", {}))
+    homes: set[str] = set(record.get("codex_plugins", {}))
     if directory is not None:
         homes.add(str(directory))
     for previous in sorted(homes):
@@ -52,7 +53,7 @@ class Install(NamedTuple):
     project: str
 
 
-def inventory(tool: str, workspace: Path, directory: Optional[Path]) -> List[JSONObject]:
+def inventory(tool: str, workspace: Path, directory: Path | None) -> list[JSONObject]:
     if tool == "claude":
         return claude.vendor(workspace, "list")
     if directory is None:
@@ -60,7 +61,7 @@ def inventory(tool: str, workspace: Path, directory: Optional[Path]) -> List[JSO
     return codex_plugins.vendor(workspace, directory, "list", timeout=codex_plugins.INVENTORY_TIMEOUT)["installed"]
 
 
-def other_copies(tool: str, rows: List[JSONObject]) -> List[Install]:
+def other_copies(tool: str, rows: list[JSONObject]) -> list[Install]:
     if tool == "claude":
         return [Install(p["id"], p["scope"], p.get("enabled") is not False, p.get("projectPath") or "")
                 for p in rows if p["id"] in claude.OTHER_PLUGINS]
@@ -68,16 +69,16 @@ def other_copies(tool: str, rows: List[JSONObject]) -> List[Install]:
             for p in rows if p["pluginId"] in (*claude.OTHER_PLUGINS, *OTHER_GUARDS)]
 
 
-def claude_managed(rows: List[JSONObject]) -> bool:
+def claude_managed(rows: list[JSONObject]) -> bool:
     return any(p["id"] == claude.PLUGIN_ID and p["scope"] == "user" and p.get("enabled") is True for p in rows)
 
 
-def inspect(tool: str, workspace: Path, directory: Optional[Path] = None, *,
-            claude_plugin: Optional[Path] = None) -> Tuple[List[Install], List[str]]:
+def inspect(tool: str, workspace: Path, directory: Path | None = None, *,
+            claude_plugin: Path | None = None) -> tuple[list[Install], list[str]]:
     try:
         rows = inventory(tool, workspace, directory)
         installs = other_copies(tool, rows)
-        issues: List[str] = []
+        issues: list[str] = []
         if tool == "claude":
             if not claude_managed(rows):
                 issues.append("managed user-scope plugin {} is missing or disabled".format(claude.PLUGIN_ID))

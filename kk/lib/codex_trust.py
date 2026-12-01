@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 import sys
-from typing import Iterable, List, Optional, Sequence, Tuple
+from collections.abc import Iterable, Sequence
 
 from . import claude, codex_app, codex_plugins, mixed, payload
 from .codex_plugins import GUARD_ID
@@ -15,7 +15,7 @@ REVIEW_UI = "/hooks in plain codex (no named profile)"
 NoTrustMethod = codex_app.NoMethod  # hooks/list is the only method the trust read requests.
 
 
-def hooks(directory: Path, workspace: Path, flags: Sequence[str], executable: str) -> List[JSONObject]:
+def hooks(directory: Path, workspace: Path, flags: Sequence[str], executable: str) -> list[JSONObject]:
     result, = codex_app.session(directory, workspace, flags, executable,
                                 [("hooks/list", {"cwds": [str(workspace)]})], 10)
     rows = result["data"]
@@ -25,7 +25,7 @@ def hooks(directory: Path, workspace: Path, flags: Sequence[str], executable: st
 
 
 def check(release: Path, directory: Path, workspace: Path, flags: Sequence[str] = (), *, acknowledged: bool = False,
-          prompt: bool = False, executable: Optional[str] = None) -> Tuple[str, List[str]]:
+          prompt: bool = False, executable: str | None = None) -> tuple[str, list[str]]:
     groups = payload.read_json(release / "kodex-guard/hooks/hooks.json")["hooks"]["PreToolUse"]
     try:
         rows = hooks(directory, workspace, flags, executable or codex_plugins.executable())
@@ -43,7 +43,7 @@ def check(release: Path, directory: Path, workspace: Path, flags: Sequence[str] 
     except (OSError, ValueError, KeyError, TypeError) as exc:
         return "awaiting review", ["could not verify Codex guard: " + str(exc)]
     listed = {h["key"]: h for h in rows if h.get("pluginId") == GUARD_ID and h.get("source") == "plugin"}
-    issues: List[str] = []
+    issues: list[str] = []
     if any(h.get("source") == "plugin" and h.get("enabled") is True
            and h.get("pluginId") in (*claude.OTHER_PLUGINS, *mixed.OTHER_GUARDS) for h in rows):
         issues.append("other marketplace hooks also apply in this workspace")
@@ -65,8 +65,8 @@ def check(release: Path, directory: Path, workspace: Path, flags: Sequence[str] 
     return ("awaiting review" if issues else "ready"), issues
 
 
-def machine(release: Path, saved: JSONObject, *, prompt: bool = False, inventory_issues: Optional[List[str]] = None,
-            workspace: Path = Path("/")) -> Tuple[str, List[str]]:
+def machine(release: Path, saved: JSONObject, *, prompt: bool = False, inventory_issues: list[str] | None = None,
+            workspace: Path = Path("/")) -> tuple[str, list[str]]:
     # A caller's cwd and TMPDIR can both be inside a trusted repository.
     directory = Path(saved["codex_snapshot"]["directory"])
     if inventory_issues is None:

@@ -14,14 +14,15 @@ import subprocess
 import sys
 from contextlib import ExitStack
 from types import FrameType
-from typing import IO, Callable, Dict, Iterable, List, NamedTuple, Optional, Sequence, Set, Tuple
+from typing import IO, NamedTuple
+from collections.abc import Callable, Iterable, Sequence
 
 from . import codex_app, codex_plugins, codex_profile, codex_trust, notice, payload, state
 from .codex_profile import NO_DAEMON, Leaf
 from .payload import JSONObject, is_object
 
 # Returns the secrets glob that protects any of the given paths, if one does.
-Protected = Callable[[Sequence[str]], Optional[str]]
+Protected = Callable[[Sequence[str]], str | None]
 
 
 ARG_LIMIT = 122880  # Linux per-argument limit less 8 KiB, including TOML escaping.
@@ -56,10 +57,10 @@ OTHER_COMMANDS = {
 # no_daemon says kk may add --no-daemon: the launch opens the session TUI, and the caller
 # chose neither a remote server nor the flag itself.
 class Options(NamedTuple):
-    workspace: Optional[Path]
-    profile: Optional[str]
+    workspace: Path | None
+    profile: str | None
     batch: bool
-    config_flags: List[str]
+    config_flags: list[str]
     directory: Path
     model: bool
     permissions: bool
@@ -79,10 +80,10 @@ def display(value: object) -> str:
 
 def launch_options(args: Sequence[str]) -> Options:
     directory = Path.cwd()
-    profile: Optional[str] = None
-    command: Optional[str] = None
-    trust_flags: List[str] = []
-    noted: Set[str] = set()
+    profile: str | None = None
+    command: str | None = None
+    trust_flags: list[str] = []
+    noted: set[str] = set()
     dynamic_workspace = False
     own_server = True
     listing = prompt = False
@@ -147,7 +148,7 @@ def workspace_root(directory: Path) -> Path:
     raise ValueError("cannot resolve Codex workspace: " + display(os.fsdecode(result.stderr).strip()))
 
 
-def import_workspace(directory: Path) -> Optional[Path]:
+def import_workspace(directory: Path) -> Path | None:
     try:
         return workspace_root(directory)
     except (OSError, ValueError) as exc:
@@ -175,7 +176,7 @@ def import_policy(root: Path) -> Protected:
     return lambda paths: guard.secrets_match(paths, policy)
 
 
-def read_inside(root: Path, path: Path, protected: Protected, limit: Optional[int] = None) -> bytes:
+def read_inside(root: Path, path: Path, protected: Protected, limit: int | None = None) -> bytes:
     """Open the resolved in-repo file without following a substituted symlink."""
     relative = path.resolve(strict=True).relative_to(root)
     if protected((os.path.normpath(path), str(root / relative))):
@@ -195,7 +196,7 @@ def read_inside(root: Path, path: Path, protected: Protected, limit: Optional[in
             return stream.read() if limit is None else stream.read(limit)
 
 
-def import_names(root: Path, protected: Protected) -> List[str]:
+def import_names(root: Path, protected: Protected) -> list[str]:
     agents = root / "AGENTS.md"
     try:
         content = read_inside(root, agents, protected).decode("utf-8")
@@ -205,7 +206,7 @@ def import_names(root: Path, protected: Protected) -> List[str]:
         print("kk: skipped AGENTS.md ({})".format(display(exc)), file=sys.stderr)
         return []
     fence = ""
-    names: List[str] = []
+    names: list[str] = []
     for line in content.splitlines():
         marker = re.match(r"^ {0,3}(`{3,}|~{3,})(.*)$", line)
         if fence:
@@ -225,7 +226,7 @@ def import_record(home: Path, root: Path) -> Path:
     return home / "imports" / (key + ".json")
 
 
-def saved_consent(path: Path, names: Iterable[str]) -> Optional[bool]:
+def saved_consent(path: Path, names: Iterable[str]) -> bool | None:
     try:
         entry = payload.read_json(path)
     except FileNotFoundError:
@@ -235,8 +236,8 @@ def saved_consent(path: Path, names: Iterable[str]) -> Optional[bool]:
     return entry["approved"] if entry.get("paths") == sorted(names) else None
 
 
-def eligible_imports(root: Path, protected: Protected) -> Dict[str, int]:
-    sizes: Dict[str, int] = {}
+def eligible_imports(root: Path, protected: Protected) -> dict[str, int]:
+    sizes: dict[str, int] = {}
     for name in import_names(root, protected):
         try:
             if Path(name).is_absolute():
@@ -254,7 +255,7 @@ def eligible_imports(root: Path, protected: Protected) -> Dict[str, int]:
     return sizes
 
 
-def import_argument(home: Path, root: Path, interactive: bool) -> List[str]:
+def import_argument(home: Path, root: Path, interactive: bool) -> list[str]:
     if not (root / "AGENTS.md").exists():
         return []
     protected = import_policy(root)
@@ -277,7 +278,7 @@ def import_argument(home: Path, root: Path, interactive: bool) -> List[str]:
             print("kk: repository imports were not injected (no stored approval for this list).", file=sys.stderr)
         return []
     text = (home / "codex-instructions.md").read_text(encoding="utf-8")
-    argument: Optional[str] = None
+    argument: str | None = None
     for name, size in sizes.items():
         try:
             if size > ARG_LIMIT:
@@ -298,25 +299,25 @@ def report_imports(home: Path) -> None:
     if root is None:
         return
     path = import_record(home, root)
-    names: Dict[str, int] = eligible_imports(root, import_policy(root)) if (root / "AGENTS.md").exists() else {}
+    names: dict[str, int] = eligible_imports(root, import_policy(root)) if (root / "AGENTS.md").exists() else {}
     if names or path.exists():
         answer = saved_consent(path, names)
         print("Codex imports: {} ({})".format({True: "approved", False: "declined", None: "undecided"}[answer], path))
 
 
-def launch_flags(baseline: List[Leaf], explicit: List[Leaf], options: Options,
-                 lookup: Optional[Tuple[Dict[str, str], JSONObject]], imports: List[str]) -> List[str]:
+def launch_flags(baseline: list[Leaf], explicit: list[Leaf], options: Options,
+                 lookup: tuple[dict[str, str], JSONObject] | None, imports: list[str]) -> list[str]:
     """Return kk's configuration flags for one launch.
 
     Baseline leaves yield to a value any layer set; explicit leaves yield only to a
     repository. When the lookup failed nothing is known about other layers, so no leaf
     is passed. Approved imports replace the instructions in either case.
     """
-    kept: List[Leaf] = []
+    kept: list[Leaf] = []
     if lookup is not None:
         layers, config = lookup
 
-        def setters(path: Sequence[str]) -> Set[str]:
+        def setters(path: Sequence[str]) -> set[str]:
             return {layers[key] for key in codex_app.origin_keys(layers, path)}
 
         def empty_array(path: Sequence[str]) -> bool:
@@ -348,7 +349,7 @@ def require_applied_home(saved: JSONObject) -> Path:
     return codex_home
 
 
-def workspace_imports(home: Path, directory: Optional[Path], interactive: bool) -> List[str]:
+def workspace_imports(home: Path, directory: Path | None, interactive: bool) -> list[str]:
     if directory is None:
         print("kk: skipping repository imports because Codex selects the session workspace.", file=sys.stderr)
         return []
@@ -357,7 +358,7 @@ def workspace_imports(home: Path, directory: Optional[Path], interactive: bool) 
 
 
 def session_flags(home: Path, release: Path, saved: JSONObject, codex_home: Path, options: Options,
-                  executable: str, prompt: bool) -> List[str]:
+                  executable: str, prompt: bool) -> list[str]:
     """Return kk's flags for a launch without a named profile; prompt allows asking about imports."""
     try:
         instructions = (home / "codex-instructions.md").read_text(encoding="utf-8")
@@ -365,7 +366,7 @@ def session_flags(home: Path, release: Path, saved: JSONObject, codex_home: Path
         raise ValueError("kk's Codex instructions are missing; run kk apply") from None
     baseline, chosen, _, _ = codex_profile.compose(release, saved["codex_snapshot"]["settings"])
     imports = workspace_imports(home, options.workspace, prompt)
-    lookup: Optional[Tuple[Dict[str, str], JSONObject]]
+    lookup: tuple[dict[str, str], JSONObject] | None
     try:
         lookup = codex_app.layers(codex_home, options.directory, options.config_flags, executable, 5)
     except (codex_app.NoMethod, ValueError, OSError) as exc:
@@ -377,7 +378,7 @@ def session_flags(home: Path, release: Path, saved: JSONObject, codex_home: Path
     return launch_flags(baseline, [*chosen, (("developer_instructions",), instructions)], options, lookup, imports)
 
 
-def launch(home: Path, args: List[str]) -> int:
+def launch(home: Path, args: list[str]) -> int:
     options = launch_options(args)
     if options.batch and not home.is_dir():
         raise ValueError("no active release; finish installing kk first")
@@ -386,7 +387,7 @@ def launch(home: Path, args: List[str]) -> int:
         return launch_checked(home, args, options, lock)
 
 
-def launch_checked(home: Path, args: List[str], options: Options, lock: Optional[IO[str]]) -> int:
+def launch_checked(home: Path, args: list[str], options: Options, lock: IO[str] | None) -> int:
     directory, explicit = options.workspace, options.profile
     batch = lock is not None
     record = state.load(home)
@@ -404,7 +405,7 @@ def launch_checked(home: Path, args: List[str], options: Options, lock: Optional
         raise ValueError("Codex is not configured for the active release; " + codex_plugins.activation_hint(saved))
     executable = codex_plugins.executable()
     release = home / "releases" / active
-    flags: List[str] = []
+    flags: list[str] = []
     if batch:
         if directory is None or explicit is not None:
             raise ValueError("cannot verify the Codex guard for this session's workspace or named profile; "
@@ -451,13 +452,13 @@ def launch_checked(home: Path, args: List[str], options: Options, lock: Optional
     return run_batch(argv, executable, env, lock)
 
 
-def run_batch(argv: List[str], executable: str, env: Dict[str, str], lock: IO[str]) -> int:
+def run_batch(argv: list[str], executable: str, env: dict[str, str], lock: IO[str]) -> int:
     # Keep an independent holder while the vendor is running, including when
     # its entry point spawns the native binary or closes inherited descriptors.
     # The inherited copy also covers the interval if the supervisor is killed.
     with subprocess.Popen(argv, executable=executable, env=env, pass_fds=(lock.fileno(),)) as child:
         with ExitStack() as handlers:
-            def forward(number: int, _frame: Optional[FrameType]) -> None:
+            def forward(number: int, _frame: FrameType | None) -> None:
                 # A terminal interrupt reaches the whole foreground group,
                 # even when all standard descriptors have been redirected.
                 if number in (signal.SIGINT, signal.SIGQUIT):

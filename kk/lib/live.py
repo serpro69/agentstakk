@@ -8,14 +8,14 @@ from pathlib import Path
 import re
 import subprocess
 import tempfile
-from typing import Iterable, Iterator, Set
+from collections.abc import Iterable, Iterator
 
 from . import codex_plugins, codex_profile, mixed, state
 from .payload import is_array, is_object
 
 
 def claude_errors(stream: str, canary: Path) -> Iterator[str]:
-    requests: Set[str] = set()
+    requests: set[str] = set()
     for line in stream.splitlines():
         event = json.loads(line)
         if not is_object(event) or not is_object(event.get("message")):

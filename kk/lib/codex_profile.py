@@ -12,7 +12,8 @@ import shutil
 import subprocess
 import sys
 import tempfile
-from typing import Any, Collection, Dict, Iterable, Iterator, List, Optional, Sequence, Tuple, Union
+from typing import Any
+from collections.abc import Collection, Iterable, Iterator, Sequence
 
 from . import codex_app, codex_plugins, mixed, payload, state
 from .claude_launch import check_keys, object_value, switches
@@ -20,9 +21,9 @@ from .payload import JSONObject, is_array, is_object
 from .state import override_path
 
 # A setting at a path of table keys, and its value.
-Leaf = Tuple[Tuple[str, ...], Any]
+Leaf = tuple[tuple[str, ...], Any]
 # Files to publish, obsolete files, the instructions and the saved inputs (see prepare).
-Plan = Tuple[Dict[Path, bytes], List[Path], Optional[bytes], Optional[JSONObject]]
+Plan = tuple[dict[Path, bytes], list[Path], bytes | None, JSONObject | None]
 
 
 # Codex splits a -c key on every dot, even inside quotes, so only a plain name can head a launch flag.
@@ -38,7 +39,7 @@ def codex_home() -> Path:
     return Path(os.environ.get("CODEX_HOME") or Path.home() / ".codex").resolve()
 
 
-def override_bytes() -> Optional[bytes]:
+def override_bytes() -> bytes | None:
     path = override_path()
     try:
         return path.read_bytes()
@@ -48,7 +49,7 @@ def override_bytes() -> Optional[bytes]:
         return None
 
 
-def digest(raw: Optional[bytes]) -> str:
+def digest(raw: bytes | None) -> str:
     return hashlib.sha256(raw).hexdigest() if raw is not None else "missing"
 
 
@@ -75,7 +76,7 @@ def toml_value(value: object) -> str:
     return json.dumps(value, ensure_ascii=False, allow_nan=False).replace(chr(127), r"\u007f")
 
 
-def codex_settings(raw: Optional[bytes]) -> JSONObject:
+def codex_settings(raw: bytes | None) -> JSONObject:
     try:
         config = object_value(json.loads(raw) if raw is not None else {}, str(override_path()))
     except (UnicodeError, json.JSONDecodeError) as exc:
@@ -86,7 +87,7 @@ def codex_settings(raw: Optional[bytes]) -> JSONObject:
     return config
 
 
-def leaves(table: JSONObject, path: Tuple[str, ...] = ()) -> Iterator[Leaf]:
+def leaves(table: JSONObject, path: tuple[str, ...] = ()) -> Iterator[Leaf]:
     """Flatten nested tables into (path tuple, value) pairs; an empty table is its own leaf."""
     for key, value in table.items():
         if is_object(value) and value:
@@ -113,12 +114,12 @@ def merge(pairs: Iterable[Leaf]) -> JSONObject:
     return table
 
 
-def config_flags(table: JSONObject) -> List[str]:
+def config_flags(table: JSONObject) -> list[str]:
     # One flag per top-level key: a second inline table for a key would replace the first.
     return [part for key, value in table.items() for part in ("-c", key + "=" + toml_value(value))]
 
 
-def compose(release: Path, config: JSONObject) -> Tuple[List[Leaf], List[Leaf], str, bool]:
+def compose(release: Path, config: JSONObject) -> tuple[list[Leaf], list[Leaf], str, bool]:
     """Check the overrides against the release baseline and return what a launch is built from.
 
     Returns baseline leaves, explicit leaves, the instructions and the native switch.
@@ -159,7 +160,7 @@ def compose(release: Path, config: JSONObject) -> Tuple[List[Leaf], List[Leaf], 
             selected.get("nativeForbids", False))
 
 
-def validate_files(release: Path, directory: Path, settings: JSONObject, rules: Optional[bytes], executable: str) -> None:
+def validate_files(release: Path, directory: Path, settings: JSONObject, rules: bytes | None, executable: str) -> None:
     """Stop publication when Codex rejects a value kk may pass at launch, or the candidate rules."""
     # An isolated working directory avoids a trusted project's config masking
     # candidate errors. Retain base user configuration (e.g. custom providers).
@@ -169,7 +170,7 @@ def validate_files(release: Path, directory: Path, settings: JSONObject, rules: 
         if base.exists():
             (scratch / "config.toml").symlink_to(base)
         env = dict(os.environ, CODEX_HOME=str(scratch))
-        def run(operation: str, args: List[str], capture: bool = False) -> str:
+        def run(operation: str, args: list[str], capture: bool = False) -> str:
             # The arguments carry codex.settings values, so a failure names only the operation.
             try:
                 result = subprocess.run([executable] + args, cwd=scratch, env=env, stdin=subprocess.DEVNULL,
@@ -191,7 +192,7 @@ def validate_files(release: Path, directory: Path, settings: JSONObject, rules: 
             raise ValueError("kk codex passes {} to its sessions, and this Codex CLI refused it; update Codex. {}".format(
                 NO_DAEMON, exc)) from None
 
-        def unreported(table: JSONObject) -> Tuple[List[Leaf], List[str]]:
+        def unreported(table: JSONObject) -> tuple[list[Leaf], list[str]]:
             """Return the leaves Codex does not report under kk's name, and the other names it reported."""
             try:
                 layers, _ = codex_app.layers(scratch, scratch, config_flags(table), executable, 30)
@@ -201,7 +202,7 @@ def validate_files(release: Path, directory: Path, settings: JSONObject, rules: 
                 raise ValueError("kk checks setting names through Codex config/read, which failed: {}. Run the command "
                                  "again; if this Codex CLI has no config/read, update Codex".format(exc)) from exc
             names = {key for key, layer in layers.items() if layer == "sessionFlags"}
-            missing: List[Leaf] = []
+            missing: list[Leaf] = []
             for path, value in leaves(table):
                 # Any layer vouches for a name: a managed layer outranks a flag and is reported in its place.
                 keys = codex_app.origin_keys(layers, path)
@@ -249,13 +250,13 @@ def check_destinations(paths: Iterable[Path], owned: Collection[str]) -> None:
 
 
 def prepare(release: Path, record: JSONObject, *, required: bool = False,
-            snapshot: Union[JSONObject, None, ellipsis] = ...) -> Optional[Plan]:
+            snapshot: JSONObject | None | ellipsis = ...) -> Plan | None:
     executable = shutil.which("codex")
     if not executable and snapshot is ...:
         if required or record.get("codex_paths"):
             raise ValueError("codex executable not found on PATH")
         return None
-    saved: Optional[JSONObject]
+    saved: JSONObject | None
     if snapshot is not ...:
         saved = snapshot
         if saved is None:
@@ -266,12 +267,12 @@ def prepare(release: Path, record: JSONObject, *, required: bool = False,
         raw = override_bytes()
         saved = {"directory": str(directory), "settings": codex_settings(raw), "override_hash": digest(raw)}
     baseline, explicit, instructions, native = compose(release, saved["settings"])
-    files: Dict[Path, bytes] = {}
+    files: dict[Path, bytes] = {}
     agents = release / "kk/baseline/codex/agents"
     for agent in sorted(agents.iterdir()):
         if agent.suffix == ".toml":
             files[directory / "agents" / ("kk-" + agent.name)] = agent.read_bytes()
-    rules: Optional[bytes] = None
+    rules: bytes | None = None
     if native:
         rules = (release / "kk/baseline/codex/kk.rules").read_bytes()
         files[directory / "rules/kk.rules"] = rules
@@ -288,7 +289,7 @@ def prepare(release: Path, record: JSONObject, *, required: bool = False,
     return files, obsolete, instructions.encode(), saved
 
 
-def prepare_activation(release: Path, record: JSONObject) -> Optional[Plan]:
+def prepare_activation(release: Path, record: JSONObject) -> Plan | None:
     candidate = record["candidate"]
     home = release.parent.parent
     if candidate["phase"] == "activating" and "codex_inputs" in candidate:
@@ -380,7 +381,7 @@ def publish_new(home: Path, record: JSONObject, path: Path, data: bytes) -> None
         reconcile_claim(home, record)
 
 
-def publish(home: Path, record: JSONObject, version: str, plan: Optional[Plan]) -> None:
+def publish(home: Path, record: JSONObject, version: str, plan: Plan | None) -> None:
     if plan is None:
         return
     files, obsolete, instructions, saved = plan
