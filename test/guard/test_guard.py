@@ -41,11 +41,13 @@ import importlib.util
 import io
 import json
 import os
+import random
 import re
 import runpy
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from unittest import mock
 
@@ -108,6 +110,74 @@ def substitute(value, mapping):
     if isinstance(value, list):
         return [substitute(v, mapping) for v in value]
     return value
+
+
+def growth_cases():
+    """(pattern name, the engine's call, input shape, builder of that input at a size)."""
+    def scan(pattern):
+        return lambda text: sum(1 for _ in guard.literal_matches(pattern, text))
+
+    def between(text):  # The gap between two literals of one run.
+        return guard.ARGV_GAP.fullmatch('"a"' + text + '"b"', 3, 3 + len(text))
+
+    def after(pattern):  # What follows a literal.
+        return lambda text: pattern.match('"a"' + text, 3)
+
+    return (
+        ("CODE_STRING", guard.CODE_STRING.fullmatch, "open string", lambda n: "'" + "a" * n),
+        ("CODE_STRING", guard.CODE_STRING.fullmatch, "escaped quotes", lambda n: "'" + "\\'" * n),
+        ("CODE_STRING", guard.CODE_STRING.fullmatch, "open triple", lambda n: '"""' + '""x' * n),
+        ("CODE_STRING", scan(guard.CODE_STRING), "escaped quotes", lambda n: "'" + "\\'" * n),
+        ("CODE_STRING", scan(guard.CODE_STRING), "escaped double quotes", lambda n: '"' + '\\"' * n),
+        ("CODE_STRING", scan(guard.CODE_STRING), "escaped quotes of both kinds", lambda n: "'\"" + "\\'\\\"" * n),
+        ("CODE_STRING", scan(guard.CODE_STRING), "open string on each line", lambda n: "x = 'aaaaaaaa\n" * n),
+        ("CODE_STRING", scan(guard.CODE_STRING), "continued lines", lambda n: "'" + "a\\\n" * n),
+        ("CODE_STRING", scan(guard.CODE_STRING), "open triples", lambda n: "'''" + "''x" * n + '"""' + '""x' * n),
+        ("CODE_STRING", scan(guard.CODE_STRING), "prefix letters", lambda n: "rb" * n),
+        ("COMMAND_LITERAL", scan(guard.COMMAND_LITERAL), "escaped backticks", lambda n: "`" + "\\`" * n),
+        ("COMMAND_LITERAL", scan(guard.COMMAND_LITERAL), "escaped backticks on many lines", lambda n: "`" + "\\`\n" * n),
+        ("COMMAND_LITERAL", scan(guard.COMMAND_LITERAL), "escaped quotes", lambda n: "'" + "\\'" * n),
+        ("COMMAND_LITERAL", scan(guard.COMMAND_LITERAL), "open backtick over strings", lambda n: "`" + "'a' " * n),
+        ("PROSE", scan(guard.PROSE), "comment banner", lambda n: '"lint",\n' + "#" * n),
+        ("PROSE", scan(guard.PROSE), "comment lines", lambda n: "# don't \"x\n" * n),
+        ("PROSE", scan(guard.PROSE), "markers glued to code", lambda n: "x#" * n),
+        ("PROSE", scan(guard.PROSE), "escaped quotes", lambda n: "'" + "\\'" * n),
+        ("PROSE", scan(guard.PROSE), "escaped backticks", lambda n: "`" + "\\`" * n),
+        ("ARGV_GAP", between, "names, then no literal", lambda n: ", " + "name, " * n + "!"),
+        ("ARGV_GAP", between, "spaces, then no literal", lambda n: "," + " " * n + "!"),
+        ("ARGV_GAP", between, "dotted name, then no comma", lambda n: ", " + "a.b$c@d." * n + "!"),
+        ("ARGV_GAP", between, "spread names, then no name", lambda n: ", " + "...a , " * n + "*"),
+        ("CLOSER", after(guard.CLOSER), "spaces, then no bracket", lambda n: " " * n + "x"),
+        ("CLOSER", after(guard.CLOSER), "comma and spaces, then no bracket", lambda n: " " * n + "," + " " * n + "x"),
+        ("ARGUMENT_END", after(guard.ARGUMENT_END), "spaces, then no end", lambda n: " " * n + "x"),
+        ("ARGUMENT_END", after(guard.ARGUMENT_END), "comma, spaces, then a list", lambda n: " " * n + "," + " " * n + "["),
+        ("ARGV_END", after(guard.ARGV_END), "brackets, then a plus", lambda n: "]" + " )" * n + " +"),
+        ("ARGV_END", after(guard.ARGV_END), "brackets, then no plus", lambda n: "]" + " )" * n + " x"),
+        ("ARGV_END", after(guard.ARGV_END), "brackets and spaces", lambda n: ")" + "    ]" * n + " " * n + "x"),
+        ("ARGV_END", after(guard.ARGV_END), "spaces, then a method", lambda n: " " * n + "]" + " " * n + "."),
+        ("LINE_END", after(guard.LINE_END), "brackets, then a plus", lambda n: "," + " )" * n + " +"),
+        ("LINE_END", after(guard.LINE_END), "brackets, then no plus", lambda n: ")" + " ]" * n + " x"),
+        ("LINE_END", after(guard.LINE_END), "blank lines", lambda n: "\n" * n + "x"),
+        ("LINE_END", after(guard.LINE_END), "spaces around a line break", lambda n: " " * n + "\n" + " " * n + "+"),
+    )
+
+
+def growth(run, build, factor):
+    """The size timed and how many times longer `factor` times that input took."""
+    def best(text):
+        times = []
+        for _ in range(5):
+            started = time.perf_counter()
+            run(text)
+            times.append(time.perf_counter() - started)
+        return min(times)
+
+    # Start from a size that takes long enough to time.
+    size, small = 500, best(build(500))
+    while small < 0.001 and size < 200000:
+        size *= 2
+        small = best(build(size))
+    return size, best(build(size * factor)) / small
 
 
 class Sandbox(object):
@@ -861,6 +931,31 @@ class DestructiveTests(unittest.TestCase):
         started = __import__("time").monotonic()
         self.check("python3 - <<'PY'\n%s\nPY\n" % code)
         self.assertLess(__import__("time").monotonic() - started, 2.0)
+
+    def test_literal_scan_finds_what_finditer_finds(self):
+        # The patterns define the literals; the scan only skips tries that cannot succeed.
+        rng = random.Random(8)
+        alphabets = ("'\"`\\\n#/ rbx", "'\"\\\n rRbBfFuU_1", "'\\\n", "\"\\'`\n# /", "'\"`\\\n\t#/ rb.x,+)]")
+        for _ in range(20000):
+            alphabet = rng.choice(alphabets)
+            text = "".join(rng.choice(alphabet) for _ in range(rng.randint(0, rng.choice((8, 20, 60)))))
+            for pattern in (guard.CODE_STRING, guard.COMMAND_LITERAL, guard.PROSE):
+                self.assertEqual([(m.span(), m.groupdict()) for m in guard.literal_matches(pattern, text)],
+                                 [(m.span(), m.groupdict()) for m in pattern.finditer(text)], repr(text))
+
+    def test_literal_patterns_grow_linearly(self):
+        """Each pattern, called as the engine calls it, on input built to make it retry.
+
+        The check is relative: eight times the input may take about eight
+        times as long. A pattern that rereads its input from each retry
+        takes sixty-four times as long.
+        """
+        factor = 8
+        for name, run, shape, build in growth_cases():
+            with self.subTest(pattern=name, shape=shape):
+                size, ratio = growth(run, build, factor)
+                self.assertLess(ratio, 3 * factor, "%s on %s: %dx the input took %.0fx as long (sizes %d and %d)" % (
+                    name, shape, factor, ratio, size, size * factor))
 
     def test_temporary_cleanup_boundaries(self):
         for command in ("rm -rf /tmp/kk-test", "rm /tmp/a /tmp/b", 'rm "/tmp/path with spaces/x"',

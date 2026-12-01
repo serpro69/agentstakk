@@ -1277,7 +1277,10 @@ def mutation_operands(segment: Sequence[ShellToken], words: Sequence[str]) -> Li
 # Literal-only interpreter inspection: never eval the source or expand paths.
 # Plain strings end on their own line, so an apostrophe in a comment cannot
 # pair with a later quote and swallow the literals between them.
-CODE_STRING = re.compile(r"(?P<prefix>(?<!\w)[rRuUbBfF]{1,2})?"
+# literal_matches relies on how CODE_STRING, COMMAND_LITERAL and PROSE start
+# and on where their strings end: change OPENER and LINE_REST with them.
+STRING_PREFIX = r"(?<!\w)[rRuUbBfF]{1,2}"
+CODE_STRING = re.compile(r"(?P<prefix>" + STRING_PREFIX + r")?"
                          r"(?:\"\"\"(?P<double3>(?:(?!\"\"\").)*)\"\"\"|'''(?P<single3>(?:(?!''').)*)'''|"
                          r"'(?P<single>(?:[^'\\\n]|\\.)*)'|\"(?P<double>(?:[^\"\\\n]|\\.)*)\")", re.DOTALL)
 WRITE_CALL = re.compile(r"\b(open|(?:shutil\.)?(?:copy\w*|move|rmtree)|os\.(?:rename|replace|remove|unlink)|"
@@ -1322,6 +1325,39 @@ ARGUMENT_END = re.compile(r"\s*(?:,(?!\s*\[)|\))")
 ARGV_END = re.compile(r"\s*(?:,\s*)?(?:\](?!\s*\.)|\))(?!(?:\s*[)\]])*\s*\+)")
 LINE_END = re.compile(r"\s*[,)\]](?!(?:\s*[)\]])*\s*\+)|"
                       r"[ \t]*(?:[;}]|\n(?!\s*(?:[+.%]|[rRuUbBfF]{0,2}['\"`]))|\Z)")
+# Every place where CODE_STRING, COMMAND_LITERAL or PROSE can start a match,
+# and what a plain string reads up to the end of its line.
+OPENER = re.compile(r"(?:" + STRING_PREFIX + r")?(?P<quote>['\"])|`|(?<!\S)(?:#|//)")
+LINE_REST = re.compile(r"(?:[^\\\n]|\\.)*", re.DOTALL)
+
+
+def literal_matches(pattern: Pattern[str], code: str) -> Iterator[Match[str]]:
+    """The matches `pattern.finditer(code)` finds, with the same spans and
+    groups, for CODE_STRING, COMMAND_LITERAL and PROSE.
+
+    finditer retries a string that never closes from each escaped quote
+    inside it, and every retry reads to the end of the line: quadratic in
+    the length of that line. A retry from a later quote of the same kind
+    reads the same escapes as the first try did, so it fails as well. One
+    failed try therefore rules out that quote for the rest of the line, and
+    a backtick, whose string may span lines, for the rest of the code.
+    """
+    pos = 0
+    unclosed: Dict[str, int] = {}  # Quote character to the position where one can open a string again.
+    for opener in OPENER.finditer(code):
+        start = opener.start()
+        quote = opener.group("quote") or code[start]
+        if start < pos or opener.end() <= unclosed.get(quote, 0):
+            continue
+        match = pattern.match(code, start)
+        if match is not None:
+            pos = match.end()
+            yield match
+        elif quote == "`":
+            unclosed[quote] = len(code)
+        elif quote in "'\"":
+            rest = LINE_REST.match(code, opener.end())  # Always matches: it can be empty.
+            unclosed[quote] = rest.end() if rest else opener.end()
 
 
 def code_string_value(match: Match[str]) -> str:
@@ -1401,7 +1437,7 @@ def split_prose(code: str) -> Tuple[str, List[Tuple[int, int]]]:
     spans: List[Tuple[int, int]] = []
     kept: List[str] = []
     last = 0
-    for match in PROSE.finditer(code):
+    for match in literal_matches(PROSE, code):
         spans.append(match.span())
         if match.group("comment") is not None:
             kept.append(code[last:match.start()])
@@ -1508,14 +1544,14 @@ def check_literal_command(command: str, ctx: Context, policy: Policy) -> None:
 
 
 def check_inline_code(code: str, ctx: Context, policy: Policy) -> None:
-    for match in CODE_STRING.finditer(code):
+    for match in literal_matches(CODE_STRING, code):
         path = code_string_value(match)
         if path_like(path, ctx):
             check_path(path, ctx, policy, "inline code")
     # The child's directory is unknown, so relative targets are not tmp.
     local = uncertain_context(ctx)
     text, prose = split_prose(code)
-    literals = list(COMMAND_LITERAL.finditer(text))
+    literals = list(literal_matches(COMMAND_LITERAL, text))
     # The gate reads code, not what its strings say: a script that only
     # writes about `subprocess` starts nothing. A string that is exactly a
     # spawn module's name is an import (`require("child_process")`), so it stays.
