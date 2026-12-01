@@ -286,8 +286,8 @@ def launch(home: Path, argv: list[str]) -> None:
     release = home / "releases" / payload.release_id(record["active"])
     if release.resolve() != Path(__file__).resolve().parents[2]:
         raise ValueError("active release changed; rerun kk claude")
-    candidate: JSONObject = record["candidate"] or {}
-    if candidate.get("phase") == "activating":
+    candidate = record["candidate"]
+    if candidate and candidate.get("phase") == "activating":
         print("kk: activation in progress; Claude's plugin may differ from the active release", file=sys.stderr)
     layer, needs_validation = compose(release, settings, set() if restricted else sources)
     if print_layer and not needs_validation:

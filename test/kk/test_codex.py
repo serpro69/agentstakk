@@ -234,6 +234,13 @@ class CodexFiles(InstallFixture):
         self.assertEqual(json.loads(named.stdout), ["-p", "personal", "hello"])
         (self.toolbox / "codex-instructions.md").unlink()
         self.assertIn("run kk apply", self.invoke(self.link, "codex", "hello", ok=False).stderr)
+        # kk status --live reports the launcher's last "kk:" line, so a journal without the
+        # applied settings must be refused on one line, not end in a traceback.
+        record = self.state()
+        del record["releases"][record["active"]]["codex_snapshot"]
+        cli.state.write_json(self.state_file, record)
+        refused = self.invoke(self.link, "codex", "hello", ok=False).stderr
+        self.assertEqual(refused.strip().splitlines()[-1], "kk: kk's saved Codex settings are missing; run kk apply")
 
     def test_apply_stops_when_codex_reports_a_value_under_another_name(self):
         self.install()

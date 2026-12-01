@@ -43,13 +43,14 @@ from . import live, migrate, mixed, notice
 from .codex_profile import Plan
 from .payload import JSONObject
 from .run import load_cli
+from .state import Candidate, ReleaseRecord, StateRecord
 
 
 def entry_link() -> Path:
     return Path.home() / ".local/bin/kk"
 
 
-def check_link(home: Path, record: JSONObject) -> None:
+def check_link(home: Path, record: StateRecord) -> None:
     link = entry_link()
     if (home / "bin").is_symlink():
         raise ValueError("toolbox bin directory is a symlink: {}".format(home / "bin"))
@@ -73,11 +74,13 @@ def entry_digest(path: Path) -> str | None:
     return None
 
 
-def complete_publication(home: Path, record: JSONObject) -> None:
+def complete_publication(home: Path, record: StateRecord) -> None:
     """A promoted release can finish publishing its dispatcher after a crash."""
+    assert "pending_entry" in record  # Callers found a pending publication.
     version = payload.release_id(record["pending_entry"])
     if version != record["active"]:
         raise ValueError("journaled dispatcher does not belong to the active release")
+    assert "pending_entry_sha256" in record  # Journaled together with pending_entry.
     expected = record["pending_entry_sha256"]
     draft = home / "bin/.kk-next"
     entry = home / "bin/kk"
@@ -96,10 +99,11 @@ def complete_publication(home: Path, record: JSONObject) -> None:
     state.write_json(home / "state.json", record)
 
 
-def finish_install(home: Path, record: JSONObject, release: Path, codex_plan: Plan | None | ellipsis = ..., *,
+def finish_install(home: Path, record: StateRecord, release: Path, codex_plan: Plan | None | ellipsis = ..., *,
                    codex_catalog_error: BaseException | None = None) -> None:
     """Run in the release being activated, under the caller's writer lock."""
     check_link(home, record)
+    assert record["candidate"] is not None  # Every caller journals the candidate first.
     # Pre-Task-9 active releases invoke this entry point without a prepared plan.
     if codex_plan is ...:
         codex_plan = codex_profile.prepare_activation(release, record)
@@ -193,12 +197,15 @@ def replace_pending(source: Path, destination: Path, work: Path) -> None:
         source.rename(destination)
 
 
-def prepare(home: Path, record: JSONObject, args: argparse.Namespace, archive_file: Path | None,
+def prepare(home: Path, record: StateRecord, args: argparse.Namespace, archive_file: Path | None,
             work: Path) -> str | None:
     candidate = record["candidate"]
     source: JSONObject = {"local": str(args.local.resolve())} if args.local else {
         "tag": args.version, "repository": payload.upgrade_repository()}
-    candidate_source = payload.canonical_source(candidate["source"]) if candidate else None
+    candidate_source: JSONObject | None = None
+    if candidate:
+        assert "source" in candidate  # Only a rollback has none, and install_locked refused it.
+        candidate_source = payload.canonical_source(candidate["source"])
     if candidate and not args.local and not args.version:
         assert candidate_source is not None  # Every staged or activating candidate records its source.
         source = candidate_source
@@ -224,7 +231,8 @@ def prepare(home: Path, record: JSONObject, args: argparse.Namespace, archive_fi
         version = payload.tag_name(source["tag"]) if source["tag"] else payload.latest_tag(source["repository"])
         source["tag"] = version
         existing = record["releases"].get(version, {})
-        if payload.canonical_source(existing.get("source")) == source:
+        retained = existing.get("source")
+        if retained is not None and payload.canonical_source(retained) == source:
             directory = codex_profile.codex_home()
             snapshot: JSONObject = existing.get("codex_snapshot") or {}
             needs_codex = shutil.which("codex") and (
@@ -239,7 +247,7 @@ def prepare(home: Path, record: JSONObject, args: argparse.Namespace, archive_fi
             placed = home / "releases" / version
             payload.verify_saved(placed, existing)
             validation.validate(placed)
-            record["candidate"] = {"version": version, "phase": "staged", "source": existing["source"],
+            record["candidate"] = {"version": version, "phase": "staged", "source": retained,
                                    "digest_format": 2, "digest": payload.fingerprint(placed)}
             if version == record["active"]:
                 record["candidate"]["operation"] = "add-codex"
@@ -287,8 +295,8 @@ def install_locked(home: Path, args: argparse.Namespace, archive_file: Path | No
             raise ValueError("mixed installation; run kk status for recovery commands")
         print("Already installed:", record["active"])
         return
-    candidate: JSONObject = record["candidate"] or {}
-    if candidate.get("operation") == "rollback":
+    candidate = record["candidate"]
+    if candidate and candidate.get("operation") == "rollback":
         raise ValueError("rollback in progress; run kk rollback to finish restoring the release")
     check_link(home, record)
     work = home / ".first-install-work"
@@ -305,7 +313,8 @@ def install_locked(home: Path, args: argparse.Namespace, archive_file: Path | No
         shutil.rmtree(work)
 
 
-def activate_staged(home: Path, record: JSONObject, version: str, work: Path) -> None:
+def activate_staged(home: Path, record: StateRecord, version: str, work: Path) -> None:
+    assert record["candidate"] is not None  # prepare journaled the candidate.
     stage = home / "staging" / version
     release = home / "releases" / version
     source = stage if stage.is_dir() else release
@@ -313,6 +322,7 @@ def activate_staged(home: Path, record: JSONObject, version: str, work: Path) ->
     codex_plan = staged_cli.codex_profile.prepare_activation(source, record)
     if record["active"] and record["candidate"]["phase"] == "staged":
         active = record["releases"][record["active"]]
+        assert "tools" in active  # A promoted release records its tools.
         old = home / "releases" / record["active"]
         if active["tools"].get("claude") == "awaiting review":
             _, issues = mixed.inspect("claude", Path("/"), claude_plugin=old / "klaude-plugin")
@@ -342,9 +352,9 @@ def activate_staged(home: Path, record: JSONObject, version: str, work: Path) ->
     candidate.finish_install(home, record, release, codex_plan)
 
 
-def rollback_locked(home: Path, record: JSONObject) -> None:
-    pending: JSONObject = record["candidate"] or {}
-    if pending.get("operation") == "add-codex" and pending["phase"] == "activating":
+def rollback_locked(home: Path, record: StateRecord) -> None:
+    pending = record["candidate"]
+    if pending and pending.get("operation") == "add-codex" and pending["phase"] == "activating":
         raise ValueError("first Codex installation on the active release is unfinished; "
                          "there is no earlier Codex installation to restore. Resume offline with kk upgrade")
     target = state.rollback_version(record)
@@ -378,9 +388,13 @@ def rollback_locked(home: Path, record: JSONObject) -> None:
             print("Restoring a different Codex guard. Open sessions may run without protection until "
                   "the restored hooks are reviewed. Continuing offline recovery.", file=sys.stderr, flush=True)
     if not previous or previous.get("operation") != "rollback":
-        rollback: JSONObject = {"operation": "rollback", "phase": "activating", "version": target}
+        rollback: Candidate = {"operation": "rollback", "phase": "activating", "version": target}
         if not saved.get("codex_snapshot"):
-            departing = pending.get("codex_inputs") or record["releases"][record["active"]].get("codex_snapshot")
+            departing = pending.get("codex_inputs") if pending else None
+            if not departing:
+                active = record["active"]
+                assert active is not None  # A rollback target exists only beside an active release.
+                departing = record["releases"][active].get("codex_snapshot")
             if departing:
                 rollback["restore_absent_codex"] = departing["directory"]
                 print("Restoring a Claude-only release. Open Codex sessions may lose their managed guard.",
@@ -399,16 +413,19 @@ def rollback_locked(home: Path, record: JSONObject) -> None:
         shutil.rmtree(staging)
 
 
-def tool_status(home: Path, record: JSONObject, tool: str, saved: JSONObject, check_live: bool) -> bool:
+def tool_status(home: Path, record: StateRecord, tool: str, saved: ReleaseRecord, check_live: bool) -> bool:
+    active = record["active"]
+    assert active is not None  # status reports tools only for an active release.
     workspace = Path.cwd().resolve()
     directory = codex_profile.codex_home()
     copies, issues = mixed.inspect(tool, workspace, directory,
-                                  claude_plugin=home / "releases" / record["active"] / "klaude-plugin")
+                                  claude_plugin=home / "releases" / active / "klaude-plugin")
     for entry in copies:
         origin = "Pilot marketplace" if entry.plugin.endswith("@" + claude.PILOT_MARKETPLACE) else "Git-marketplace"
         print("{} {} install: {} ({} scope, {}{})".format(
             origin, tool, entry.plugin, entry.scope, "enabled" if entry.enabled else "disabled",
             ", " + entry.project if entry.project else ""))
+    assert "tools" in saved  # A promoted release records its tools.
     configured = tool in saved["tools"] and (tool == "claude" or codex_plugins.receipt(record, directory, "kk-guard"))
     if configured and any(i.scope == "user" and not i.plugin.endswith("@" + claude.PILOT_MARKETPLACE) for i in copies):
         print("Run kk status --remove-mixed to review user-scope removal.")
@@ -420,14 +437,14 @@ def tool_status(home: Path, record: JSONObject, tool: str, saved: JSONObject, ch
             print("{} live: skipped (not managed by this installation)".format(tool))
         return not check_live or tool not in saved["tools"]
     phase = "awaiting review" if issues else saved["tools"][tool]
-    candidate: JSONObject = record["candidate"] or {}
-    changing = candidate.get("phase") == "activating" or record.get("codex_write_pending")
+    candidate = record["candidate"]
+    changing = (candidate and candidate.get("phase") == "activating") or record.get("codex_write_pending")
     if tool == "codex" and not changing:
         if saved.get("codex_snapshot", {}).get("directory") != str(directory):
             phase = "awaiting review"
             issues.append("managed guard missing in this CODEX_HOME; " + codex_plugins.activation_hint(saved))
         else:
-            phase, issues = codex_trust.machine(home / "releases" / record["active"], saved,
+            phase, issues = codex_trust.machine(home / "releases" / active, saved,
                                                inventory_issues=issues, workspace=workspace)
     elif tool == "claude" and not changing and not issues:
         phase = "ready"
@@ -449,13 +466,16 @@ def tool_status(home: Path, record: JSONObject, tool: str, saved: JSONObject, ch
 def remove_mixed(home: Path) -> None:
     with state.writer(home), state.codex_access(home):
         record = state.load(home)
-        candidate: JSONObject = record["candidate"] or {}
-        if not record["active"] or not record["installed_paths"] or candidate.get("phase") == "activating":
+        candidate = record["candidate"]
+        if (not record["active"] or not record["installed_paths"]
+                or (candidate and candidate.get("phase") == "activating")):
             raise ValueError("finish activation before reviewing Git-marketplace copies")
         workspace = Path.cwd().resolve()
         directory = codex_profile.codex_home()
         release = home / "releases" / record["active"]
-        for tool in record["releases"][record["active"]]["tools"]:
+        saved = record["releases"][record["active"]]
+        assert "tools" in saved  # A promoted release records its tools.
+        for tool in saved["tools"]:
             if tool == "claude":
                 mixed.remove_user_copies(tool, workspace, directory)
             elif codex_plugins.receipt(record, directory, "kk-guard"):
@@ -471,11 +491,14 @@ def status(home: Path, check_live: bool = False) -> int:
     if active and not record["installed_paths"]:
         # The staging smoke test dispatches through a private journal before
         # there are any published paths or vendor installations to inspect.
-        for tool, phase in record["releases"][active]["tools"].items():
+        saved = record["releases"][active]
+        assert "tools" in saved  # A promoted release records its tools.
+        for tool, phase in saved["tools"].items():
             print("Recorded {}: {} (no published installation)".format(tool, phase))
         verified = False
     elif active:
         saved = record["releases"][active]
+        assert "tools" in saved  # A promoted release records its tools.
         tools = list(saved["tools"])
         if "codex" not in tools and shutil.which("codex"):
             tools.append("codex")
@@ -504,8 +527,9 @@ def status(home: Path, check_live: bool = False) -> int:
             print("Recovery command:", recovery_command(home, active))
         else:
             print("Run kk upgrade to activate the staged release.")
-        if candidate.get("step"):
-            print("Journaled step:", candidate["step"])
+        step = candidate.get("step")
+        if step:
+            print("Journaled step:", step)
     print("Rollback target:", record["rollback_target"] or "none")
     return 1 if check_live and not verified else 0
 
@@ -568,9 +592,9 @@ def main() -> int:
         return 1
 
 
-def apply_locked(home: Path, record: JSONObject, owner: str | None) -> None:
-    candidate: JSONObject = record["candidate"] or {}
-    if not owner or candidate.get("phase") == "activating" or record.get("pending_entry"):
+def apply_locked(home: Path, record: StateRecord, owner: str | None) -> None:
+    candidate = record["candidate"]
+    if not owner or (candidate and candidate.get("phase") == "activating") or record.get("pending_entry"):
         raise ValueError("finish install, upgrade or rollback before running kk apply")
     release = home / "releases" / payload.release_id(owner)
     codex_profile.reconcile_claim(home, record)

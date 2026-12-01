@@ -16,6 +16,7 @@ from uuid import uuid4
 
 if TYPE_CHECKING:
     from typing_extensions import TypeIs
+    from .state import Candidate, ReleaseRecord
 
 # Parsed JSON objects: journals, manifests and vendor replies. Existing checks
 # narrow their values; the alias documents the shape, it does not validate it.
@@ -86,15 +87,16 @@ def fingerprint(root: Path, *, legacy: bool = False) -> str:
     return digest.hexdigest()
 
 
-def verify_saved(root: Path, saved: JSONObject) -> None:
+def verify_saved(root: Path, saved: Candidate | ReleaseRecord) -> None:
     if not root.is_dir() or root.is_symlink():
         raise ValueError("journaled payload is missing: {}".format(root))
     if "digest_format" in saved:
         if type(saved["digest_format"]) is not int or saved["digest_format"] != 2:
             raise ValueError("unsupported release digest format")
-    if not saved.get("digest") and ("digest_format" in saved or "source" in saved):
+    digest = saved.get("digest")
+    if not digest and ("digest_format" in saved or "source" in saved):
         raise ValueError("missing journaled release digest")
-    if saved.get("digest") and fingerprint(root, legacy="digest_format" not in saved) != saved["digest"]:
+    if digest and fingerprint(root, legacy="digest_format" not in saved) != digest:
         raise ValueError("journaled payload changed: {}".format(root))
     # Re-derive executable cache bytes from the verified source before
     # exercising the registered handler; an open interpreter can recreate them.

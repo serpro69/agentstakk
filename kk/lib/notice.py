@@ -13,6 +13,7 @@ from collections.abc import Generator
 
 from . import payload, state
 from .payload import JSONObject, is_object
+from .state import StateRecord
 
 
 DAY = 24 * 60 * 60
@@ -49,14 +50,15 @@ def newer(latest: str, installed: str) -> bool:
     return upstream > local or (upstream == local and bool(prerelease))
 
 
-def installed_tag(home: Path, record: JSONObject) -> str:
+def installed_tag(home: Path, record: StateRecord) -> str:
     active = record["active"]
+    assert active is not None  # Both callers checked for an active release.
     source = record["releases"][active].get("source", {})
     return source.get("tag") or "v" + payload.read_json(
         home / "releases" / active / "klaude-plugin/.claude-plugin/plugin.json")["version"]
 
 
-def check(home: Path, record: JSONObject) -> None:
+def check(home: Path, record: StateRecord) -> None:
     active = record["active"]
     if not active:
         raise ValueError("no active release; finish installing kk first")
@@ -98,7 +100,7 @@ def refresh(home: Path, repository: str) -> None:
         return  # An optional notification must never make a launch fail.
 
 
-def on_launch(home: Path, record: JSONObject) -> None:
+def on_launch(home: Path, record: StateRecord) -> None:
     if not (sys.stdin.isatty() and sys.stderr.isatty()):
         return
     try:
@@ -110,6 +112,8 @@ def on_launch(home: Path, record: JSONObject) -> None:
         if not is_object(config) or config.get("launchNotice", True) is not True:
             return
         active = record["active"]
+        if not active:
+            return  # Nothing is installed to compare with the latest release.
         source = record["releases"][active].get("source", {})
         repo = payload.canonical_repository(source.get("repository", payload.upgrade_repository()))
         release = home / "releases" / payload.release_id(active)

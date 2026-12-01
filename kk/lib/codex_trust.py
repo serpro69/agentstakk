@@ -9,6 +9,7 @@ from collections.abc import Iterable, Sequence
 from . import claude, codex_app, codex_plugins, mixed, payload
 from .codex_plugins import GUARD_ID
 from .payload import JSONObject
+from .state import ReleaseRecord
 
 
 REVIEW_UI = "/hooks in plain codex (no named profile)"
@@ -65,8 +66,9 @@ def check(release: Path, directory: Path, workspace: Path, flags: Sequence[str] 
     return ("awaiting review" if issues else "ready"), issues
 
 
-def machine(release: Path, saved: JSONObject, *, prompt: bool = False, inventory_issues: list[str] | None = None,
+def machine(release: Path, saved: ReleaseRecord, *, prompt: bool = False, inventory_issues: list[str] | None = None,
             workspace: Path = Path("/")) -> tuple[str, list[str]]:
+    assert "codex_snapshot" in saved  # Callers checked that Codex is configured for this release.
     # A caller's cwd and TMPDIR can both be inside a trusted repository.
     directory = Path(saved["codex_snapshot"]["directory"])
     if inventory_issues is None:
