@@ -949,15 +949,27 @@ class DestructiveTests(unittest.TestCase):
     def test_literal_patterns_grow_linearly(self):
         """Each pattern, called as the engine calls it, on input built to make it retry.
 
-        The check is relative: eight times the input may take about eight
+        The check is relative: sixteen times the input may take about sixteen
         times as long. A pattern that rereads its input from each retry
-        takes sixty-four times as long.
+        takes 256 times as long. The limit is eight times linear, half of
+        quadratic, because the cost per character is not constant on Linux.
+        glibc keeps a freed block for the next call only up to its mmap
+        threshold, 32 MiB at most by default. A match whose backtracking
+        stack is larger gets fresh pages from the kernel on every call, at
+        two to four times the cost per character (measured 2026-12-03 with
+        glibc 2.35). The step happens once and the cost is flat on either
+        side of it.
         """
-        factor = 8
-        for name, run, shape, build in growth_cases():
+        factor = 16
+        cases = growth_cases() + tuple(
+            # Through the engine's entry point: a call site that went back to finditer shows here.
+            ("check_inline_code", lambda text: guard.check_inline_code(text, self.ctx, self.policy), shape, build)
+            for shape, build in (("escaped quotes", lambda n: "x = '" + "\\'" * n),
+                                 ("escaped backticks", lambda n: "x = `" + "\\`" * n)))
+        for name, run, shape, build in cases:
             with self.subTest(pattern=name, shape=shape):
                 size, ratio = growth(run, build, factor)
-                self.assertLess(ratio, 3 * factor, "%s on %s: %dx the input took %.0fx as long (sizes %d and %d)" % (
+                self.assertLess(ratio, 8 * factor, "%s on %s: %dx the input took %.0fx as long (sizes %d and %d)" % (
                     name, shape, factor, ratio, size, size * factor))
 
     def test_write_calls_are_refused_after_a_bounded_reading(self):

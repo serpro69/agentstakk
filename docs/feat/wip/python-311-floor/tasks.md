@@ -729,20 +729,129 @@ No file under `klaude-plugin/scripts/guard/` or `kodex-guard/` changed, so this 
 - **(Optional, unassigned, pre-existing) The ADR index has no rows for 0008, 0009 and 0011**, whose files exist. *Next action if wanted:* add the three rows to `docs/contributing/adrs.md`. *Verify:* `make docs-build`.
 
 ## Task 10: Final verification
-- **Status:** pending
+- **Status:** in-progress
 - **Depends on:** Task 1, Task 2, Task 3, Task 4, Task 5, Task 6, Task 7, Task 8, Task 9
 - **Size:** S
 - **Can run in parallel with:** —
 
 ### Subtasks
-- [ ] 10.1 Re-run Task 1's latency probes with the same pinned interpreter and with default discovery; record both in `docs/contributing/testing.md`; an unexplained regression blocks completion
-- [ ] 10.2 Run `/kk:test`: all `test/test-*.sh`, `make typecheck`, `make check-guard`, `make docs-build`; CI green on the 3.11 and `3.x` legs and the `transition` job. Broaden only for a concrete unresolved risk, such as an uncovered platform in the candidate list
-- [ ] 10.3 Run `/kk:document` skill to update any relevant docs
-- [ ] 10.4 Run `/kk:review-code` skill with language input Python and Bash
-- [ ] 10.5 Run `/kk:review-spec` skill to verify the implementation matches design and implementation docs
-- [ ] 10.6 Draft the release-note items design §5 requires (breaking floor, install step, one Codex guard review, staged-dispatcher command) where the release maintainer will find them
+- [x] 10.1 Re-run Task 1's latency probes with the same pinned interpreter and with default discovery; record both in `docs/contributing/testing.md`; an unexplained regression blocks completion (2026-12-03: compared on a Linux host against its own baseline run; the user accepted that in place of the Mac pinned repeat)
+- [ ] 10.2 Run `/kk:test`: all `test/test-*.sh`, `make typecheck`, `make check-guard`, `make docs-build`; CI green on the 3.11 and `3.x` legs and the `transition` job. Broaden only for a concrete unresolved risk, such as an uncovered platform in the candidate list (local part done 2026-12-03; CI on the final candidate is open, see Execution context)
+- [x] 10.3 Run `/kk:document` skill to update any relevant docs
+- [ ] 10.4 Run `/kk:review-code` skill with language input Python and Bash (round 1 done 2026-12-03; open findings await a user decision, see Execution context)
+- [ ] 10.5 Run `/kk:review-spec` skill to verify the implementation matches design and implementation docs (round 1 done 2026-12-03; open findings await a user decision, see Execution context)
+- [x] 10.6 Draft the release-note items design §5 requires (breaking floor, install step, one Codex guard review, staged-dispatcher command) where the release maintainer will find them (drafted in [release-notes.md](./release-notes.md); where to publish it is the maintainer's choice)
 - [ ] 10.7 In case any outstanding, non-blocking, tasks are present - ask user on how they'd prefer to follow up on those, for example by creating follow-up github issues or recording follow-up in some other way.
 - [ ] 10.8 Move completed feature docs from `docs/feat/wip/` to `docs/feat/done`, updating all the markdown references
+
+### Execution context
+
+**2026-12-03, observed. Base:** `d707a144` (branch `python-311-floor`, clean tree, equal to `origin/python-311-floor`; draft PR #220). Candidate: the working tree.
+
+**Host.** Intel i7-11800H (16 threads, 62 GiB), Pop!_OS 22.04 (jammy), kernel 7.1.1, glibc 2.35, Bash 5.1.16. `/usr/bin/python3` is 3.10.12. uv's 3.8.20, 3.9, 3.11.13, 3.12.11 and 3.14.10 are in `~/.local/bin`, and `python3` on `PATH` is uv's 3.12.11. No `/usr/bin`, `/usr/local/bin` or Homebrew location holds a Python 3.11+. This is not the Mac of Tasks 1 to 4 and 6 to 9.
+
+**Observed: CI was red at `d707a144`.** `gh pr checks 220`: `typecheck`, `transition`, `plugin-validate`, `build` and `freshness` pass. Both `test` legs (3.11.18 and 3.15.2) fail in the "Guard engine" step, and so did the run at `243cc906`. The later steps of those jobs were skipped, so the kk suite last ran on CI at `2e9061da`.
+- The failing test is `test_literal_patterns_grow_linearly` (Task 8), in four cases, at 26 to 30 times for 8 times the input: `CODE_STRING.fullmatch` on an open string and on escaped quotes, and `ARGV_END` and `LINE_END` on "brackets, then a plus". Both legs fail the same cases at the same ratios.
+- It is not a flake and not regex growth. The four cases give 23 to 26 times on this host under 3.11.13 and 3.14.10. The time per input unit is flat, steps up once, and is flat again up to 2,048,000 units. Peak memory grows by about 230 bytes per unit, which is the regex engine's backtracking stack.
+- **Cause, isolated by measurement (`CODE_STRING.fullmatch` on an open string, 32,000 and 512,000 units, 3.11.13):** glibc keeps a freed block for the next call only up to its mmap threshold, which adapts up to 32 MiB by default. Larger blocks go back to the kernel, and the next call faults in fresh pages.
+  - Default settings: 32.8 ns per unit at the small size and 110.0 at the large one, a step of 3.35.
+  - Memory kept at every size (`MALLOC_MMAP_THRESHOLD_` and `MALLOC_TRIM_THRESHOLD_` raised together, or `MALLOC_TOP_PAD_` alone): 36 and 48 ns, a step of 1.3.
+  - Memory returned at every size (either threshold raised alone, which switches the adaptive threshold off): 85 to 91 ns and 99 to 100 ns, a step of 1.1 to 1.2. The small size is then as slow as the large one.
+  - Task 8's Mac figures show no step, which is why Task 8 passed there.
+- The patterns are unchanged since `87887924`, so the engine did not regress. Task 8's test measured across the step.
+
+**Fix (test only; the "Fail loud" rule applies, so this is stated plainly: a bound was changed, on evidence).** `test_literal_patterns_grow_linearly` now times 16 times the input and fails at 128 times or more. It was 8 and 24.
+- Linear growth is 16, quadratic is 256. On this host the largest ratio is 47 to 49. CI's failing ratios imply a step of up to 3.8, so about 60 there.
+- The test still catches what it was written for. With `literal_matches` replaced by plain `finditer`, the eight escaped-quote and escaped-backtick scan cases measure 252 to 260.
+- Task 8's note "raise the repeat count before loosening the bound" was about flakes. A repeat count cannot remove a step that every run pays.
+- **Added after review (Codex P3):** two cases go through `check_inline_code`, because the other cases call `literal_matches` directly and would not notice a call site that went back to `finditer`. Three scratch copies of `guard.py`, each with one of the three call sites reverted, all fail the new cases at 215 to 240 times; the candidate passes on 3.11.13 and 3.14.10.
+
+**10.1, latency (median p95 of three runs; four configurations run in turn, three rounds; `CI` unset; load average 0.8 to 1.9).** The baseline revision `87887924` ran from a scratch worktree outside the repository.
+
+| Revision and interpreter selection | Read p95 (three runs) | Bash p95 (three runs) |
+| --- | --- | --- |
+| `87887924`, pinned to uv 3.14.10 | **26.27** (26.16, 26.28, 26.27) | **45.74** (45.26, 46.10, 45.74), 106 rows |
+| `87887924`, default list, `/usr/bin/python3` 3.10.12 | **25.30** (25.84, 25.27, 25.30) | **45.24** (44.49, 45.24, 45.69), 106 rows |
+| Candidate, pinned to uv 3.14.10 | **26.58** (26.33, 26.58, 26.68) | **45.92** (45.92, 45.93, 45.90), 115 rows |
+| Candidate, default search, pass 1 hit | **27.82** (27.06, 35.70, 27.82) | **46.54** (46.48, 46.59, 46.54), 115 rows |
+| Candidate, default search, pass 2 hit | **31.29** (30.97, 31.77, 31.29) | **52.81** (52.76, 53.08, 52.81), 115 rows |
+
+- **Pin method changed, as Task 1's note allowed.** Task 1's recipe rewrites `guard_env`. The discovery tests added in Task 2 use `guard_env` too, so with that recipe they see the pin, fail, and the script stops before the probes. The pin is now added on the two probe lines only (`"${guard_env[@]}" KK_GUARD_INTERPRETERS=<path> "$TEST_PYTHON" …`), in a scratch copy, for both revisions. A bogus pin makes `guard.sh` deny at both revisions, so the variable is honoured.
+- **Pinned to pinned: +0.31 ms Read, +0.18 ms Bash.** Pinned runs varied by 0.1 to 0.8 ms, so this is at the edge of the variation. Task 8 measured +0.39 ms for a Read in the engine alone, which fits: the engine compiles five more patterns at start.
+- **Pass 1 hit.** The suite gives the guard a private `HOME`, which hides uv's `~/.local/bin`. For this row a scratch copy links uv's `python3.14` into the private `HOME` of both probes (the Bash probe's sandbox has its own `HOME`, and the link is made there too). It ran in a second batch, in turn with three more pinned runs (26.24, 26.69, 26.77 Read; 46.45, 45.82, 46.73 Bash). One Read run is an outlier at 35.70 ms.
+- **Pass 2 hit is what the unmodified suite measures on this host,** for the same reason: pass 1 finds nothing, and pass 2 walks 29 absolute `PATH` directories to `~/.local/bin/python3.14`. Outside the suite, with the real `HOME`, pass 1 finds that interpreter.
+- **The search timed alone (200 iterations, Bash 5.1.16):** 0.35 ms for a pass-1 hit; 3.2 ms for a pass-1 miss followed by the pass-2 hit, about 0.11 ms per `PATH` directory; 0.7 ms when all three passes run on a two-entry `PATH`. Replacing `command -v … >/dev/null 2>&1` with `[[ -f && -x ]]` saves about a third (2.2 ms), so most of the cost is building and walking the list, not the redirections. Not changed.
+- **Assessment.** No unexplained regression. The pinned difference is small and explained. Design Assumption 5 (under 1 ms) holds for pass 1. The `PATH` pass costs more than design §1's "well under 1 ms" says; design §1 and Assumption 5 now carry dated notes with the measured figures, and ADR 0017 and the testing guide state the cost. Whether design criterion 4's "no worse" accepts that cost on `PATH`-only hosts is an open decision (below).
+- **Evidence limit.** The Mac pinned runs of Task 1 were not repeated on the final code. The Mac has only Task 9's single unmodified-suite runs (37.24 ms Read, 43.65 ms Bash on the final guard), taken under a different load than the baseline.
+
+**10.2, verification on the candidate (author-run, 2026-12-03, this host).**
+- All 14 suites under `python3` 3.12.11 with `CI` unset, exit 0 each (capy batch `d2b38718`): `test-codex-hooks.sh` 231 assertions; `test-codex-structure.sh` 34; `test-cpr.sh` 31; `test-functional-review-tools.sh` 15 tests; `test-generate-guard.sh` 23; `test-guard.sh` 120 tests; `test-handoff-stub.sh`; `test-hooks.sh` 286 passed, 0 failed (Read p95 31.58 ms, Bash p95 51.03 ms, the pass-2 figures); `test-kk.sh` 140 tests, 2 skipped (the transition tests, without `KK_TEST_OLD_PYTHON`); `test-plugin-structure.sh` 266; `test-review-eval-staging.sh` 20 tests; `test-review-instructions.sh` 9 tests; `test-semver-compare.sh` 48; `test-template-sync.sh`.
+- `test-hooks.sh` runs two discovery tests here that the Mac and CI skip, because this host has no versioned interpreter in a standard location: "A versioned interpreter on PATH wins over an older python3" and "~/.local/bin/python3.N is found when PATH lacks it". Both pass.
+- **Exactly 3.11** (Task 7's deferred item, locally): `KK_TEST_PYTHON` = uv 3.11.13 with `KK_TEST_OLD_PYTHON` = uv 3.9: `test-kk.sh` 140 tests, OK, none skipped. With `KK_GUARD_TEST_PYTHON` = 3.11.13: `test-guard.sh` 120 tests OK, `test-hooks.sh` 286 passed, `test-codex-hooks.sh` 231 passed.
+- **Newest here:** `KK_TEST_PYTHON` = uv 3.14.10 with `KK_TEST_OLD_PYTHON` = `/usr/bin/python3` 3.10.12: `test-kk.sh` 140 tests, OK, none skipped.
+- **Transition from a real 3.8** (Task 4's deferred item): `KK_TEST_OLD_PYTHON` = uv 3.8.20, both tags (v0.27.0, v0.26.1): 2 tests, OK (capy run `6d62c08a`). ADR 0017's 3.8 bullet and the release-note draft now say so. Nothing in CI holds the guard or `cli.py` to 3.8.
+- `make typecheck`: 0 errors in both configurations. `make check-guard`: exit 0. `shellcheck` on `install.sh`, `kk/bin/kk`, `guard.sh`, the generator and the changed test scripts: only the existing SC1091 note. `make docs-build` through `uv run --no-project --with-requirements requirements.txt`: exit 0 under `--strict`, rerun after the last documentation edit.
+- After the review fixes below, `test-guard.sh` was rerun on 3.11.13, 3.12.11 and 3.14.10: 120 tests, OK each (capy batch `4aa262ad`). Nothing else those fixes touch is executable.
+- **Not run:** CI on the candidate (nothing is pushed yet), macOS, an interpreter selected by kk or the guard at exactly 3.11 (the tests' dispatched calls select 3.14.10 here; CI's `python3.18` link covers that), Ubuntu's `python3.11` 3.11.0~rc1 package.
+
+**10.3, documentation.** The Python profile has no documentation rubric. Changes:
+- `docs/contributing/testing.md`: the before-and-after latency table for this host, the pin method, and the timing test's new sizes, limit and reason.
+- `docs/adr/0017-python-311-floor.md`: the measured latency and the cost of the `PATH` pass; that version-first order lets a name in any `PATH` directory win on a host that reaches pass 2; a version-manager shim that works only inside one project, for upgrades (Codex P2).
+- `design.md`: dated measurement notes in §1 and Assumption 5. No requirement was changed.
+- `test/guard/test_guard.py`: the timing test's docstring.
+
+**10.6, release notes.** `.github/workflows/release.yml` creates the release with `--generate-notes`, and `.github/release.yml` sorts a PR under "Breaking Change" only when it carries the `💔 breaking` label. PR #220 has no label and an empty description. `docs/about/changelog.md` is the published page where v0.26.0's breaking notes went. The draft is [release-notes.md](./release-notes.md) in this directory: the four items design §5 requires and the eight inputs Task 9 listed. *Open (owner: the maintainer):* publish it as a `changelog.md` entry, in the PR description, or both, and label the PR.
+
+**10.4, code review round 1 (2026-12-03).** By the user's instruction for this task, the Claude-side review ran in the implementing session (standard mode), not through the `code-reviewer` sub-agent; the external review ran isolated as usual. Scope: `git diff master` of the working tree, 63 files; criteria: the common functional method and the four Python checklists.
+- **Backend:** clink; PAL has no API providers. Roster: `codex` (OpenAI, assumed from PAL's shipped manifest). Claude (Anthropic, the authoring provider) was excluded; `agy` is missing and `gemini` is retired.
+- **Codex: REQUEST_CHANGES.** Executed and adequately evidenced: its command log shows reads of the eight criteria files, the change context, both diffs, the historical bundle and the candidate files (78 commands, none denied). It ran no tests.
+- **In-session review (author-sourced, so weigh it as such): no new code defect beyond the CI failure above.** It read the full diff and the three shell entry points, and traced the floor checks, the asserts added in Task 7 and their callers, `promote`'s rewritten selection and the `literal_matches` equivalence argument.
+
+| # | Finding | Source and severity | Status |
+| --- | --- | --- | --- |
+| 1 | **The guard's `PATH` search trusts directories an agent can write.** When pass 1 finds nothing, any absolute `PATH` directory can supply the interpreter, and a silent exit 0 is an allow. A project's own directory qualifies when it is on `PATH` under its absolute spelling, as an activated virtual environment is. Before this work a host with a working `/usr/bin/python3` at 3.9 or 3.10 never consulted `PATH`; now it does unless a standard location holds a 3.11+. Version-first order also lets a `python3.19` in any `PATH` directory win. | Codex P1 (blocks release). In-session: the same exposure, noted before Codex returned, rated P2: the documented install routes all end in pass 1, and on a `PATH`-only host the real interpreter (a pyenv shim, say) is as writable as a planted one, before and after this work. | **Open, user decision.** Task 2 recorded this as a residual; the user's decision then covered the standard locations only. |
+| 2 | A candidate that exits 2 without being Python (a shim that fails that way) is treated as a malformed engine denial, and the wrapper blocks every call although a later candidate works. Inherited; the new search reaches more shims. Suggested: use the existing health probe before failing closed. | Codex P2. In-session: no shim that exits 2 was identified; pyenv's is recalled as exiting 127 and asdf's 126, and neither was run here. | **Open, user decision** (a `guard.sh` change). |
+| 3 | The upgrade documentation says "on `PATH`", but a pyenv version selected only by a project's `.python-version` fails in the released validator's temporary directory, so nothing is staged. | Codex P2 | **Fixed** in ADR 0017 and the release-note draft. |
+| 4 | Design criterion 4 says "no worse"; the `PATH` search costs 4.7 ms Read and 6.9 ms Bash over the pinned runs. Task 10 allows an explained regression. Reconcile the two. | Codex P2 | **Open, user decision.** The standard-location Bash measurement did link the interpreter into the corpus sandbox's own `HOME` (Codex asked). |
+| 5 | The timing test called `literal_matches` directly; the allocator explanation was stated more strongly than the first measurement supported. | Codex P3 | **Fixed:** the two `check_inline_code` cases and the isolation measurement above; the docstring and testing guide now say two to four times and name what was measured. |
+
+- **Finding 1 reproduced (author-run, 2026-12-03, scratch project and `HOME`, `PATH` = the project's `.venv/bin` and a tools directory, `/usr/bin/python3` 3.10.12).** With a real `python3.12` linked in `.venv/bin`, the candidate guard denies a Read of `.env` (exit 2). After a two-line file named `python3.19` that exits 0 is written to `.venv/bin`, the same call is allowed (exit 0). The baseline guard at `87887924` still denies it in that state, because it runs `/usr/bin/python3` and never reaches `PATH`. The `Write` that creates the file is not a protected path, so one ordinary tool call disables the guard on such a host. The in-session rating of P2 predates this run; the reproduction supports Codex's rating for hosts of this kind.
+- No finding meets the bar for indexing as a systemic P0 or P1 pattern beyond `kk:review-findings:guard-interpreter-path-trust`, which already records finding 1's pattern from Task 2.
+- **Not re-reviewed:** the fixes for findings 3 and 5, and whatever findings 1, 2 and 4 lead to. A second round follows the user's decisions.
+
+**10.5, spec review round 1 (2026-12-03).** As for 10.4, the Claude-side pass ran in the implementing session and the independent pass was Codex through clink (same backend and roster; a fresh conversation). Scope: Tasks 1 to 9, 10.1 and 10.6. Codex's assessment: DEVIATIONS_FOUND. It is adequately evidenced: its command log shows reads of the four methodology files, the three feature documents, ADR 0017, the release-note draft, the published pages and the candidate sources (106 commands, 2 failed, none denied). It ran no tests.
+
+| # | Finding | Source, type and severity | Status |
+| --- | --- | --- | --- |
+| S1 | Design §1's "predates this design" and the release draft's "interpreter paths … are protected" understate which hosts now use `PATH`. | Codex DOC_INCON P1; same subject as code-review finding 1 | **Open with finding 1.** ADR 0017 and the draft already state the wider exposure; design §1 follows the decision. |
+| S2 | A fresh installation or upgrade with this release also stops when the only qualifying interpreter is a shim that works in one project: `validation.validate` changes the working directory as well as `HOME`. Design §1 says pyenv works through `PATH`. | Codex SPEC_DEV P1. In-session: it fails before staging, and `kk` could not run outside that project anyway, so a refusal at install time is the useful outcome; a documentation gap. | **Fixed in ADR 0017** (the shim bullet now covers this release's own self-test). Design §1's sentence is in the list of plan and design notes below. |
+| S3 | The exit-2 shim (code-review finding 2) conflicts with design's constraint that a broken interpreter must not block every call when a later one works. | Codex SPEC_DEV P2 | **Open with finding 2.** |
+| S4 | 10.1 was checked off without the Mac repeat that implementation.md Task 10 specifies. | Codex SPEC_DEV P2 | **10.1 unchecked.** User decision: accept the Linux comparison or leave the Mac runs open. |
+| S5 | Neither transition test let the first printed command finish; Task 4.3 requires that it exits 0 and activates the release. | Codex MISSING_IMPL P2; in-session, the same gap as an outdated plan | **Fixed:** `test_printed_command_finishes_the_upgrade_when_left_to_run`, for both tags. It passes with `KK_TEST_OLD_PYTHON` at 3.8.20 and 3.9 (4 tests, OK). ADR 0017 and the testing guide describe both tests. |
+| S6 | The reading limit refuses input that closes its calls, and that policy is recorded as an author decision, not a user one. The release draft said a large literal is needed; the count is of characters read, whatever they are. | Codex EXTRA_IMPL P2 | **Draft wording fixed.** The policy needs the user's explicit confirmation. |
+| S7 | The release draft promised the `releases/` command after any interruption, and addressed `kk codex` to plugin-only Codex users. | Codex OUTDATED_DOC P2, DOC_INCON P2 | **Fixed** in the draft. |
+| S8 | Plan and design statements the code has moved past: implementation.md Task 4 step 1 (the `staging/` location only, older message wording) and step 2 (skip on a missing tag; the test fails instead when the variable is set); Task 6 (all `UP` rules; typing rules were applied); design §1 "a one-line edit" (the validation range and the protected paths move too) and "pyenv still works through the `PATH` pass" (only a globally selected version); design §4 (the atomic rewrite; the fix was at the call sites, plus the reading limit and escape decoding); design "Not Doing" (`prepare_instructions.py` on "any `python3`"; it needs 3.9). | Codex SPEC_DEV P3 ×2, OUTDATED_DOC P3 ×2; in-session OUTDATED_DOC P3 ×3 | **Open, user decision:** add dated notes to design.md and implementation.md, or leave them as written. ADR 0017 is correct on each point. |
+| S9 | Does criterion 4's "no worse" allow an explained increase on `PATH`-only hosts? | Codex AMBIGUOUS P2; code-review finding 4 | **Open, user decision.** |
+
+- Codex found the rest of Tasks 5 to 9 implemented as specified, the release draft complete against design §5, and the canonical and generated guard files identical.
+- Rerun after these fixes: the four transition tests under 3.8.20, 3.9 and 3.10.12 as the old interpreter; `make docs-build`.
+- No `SPEC_DEV` or `EXTRA_IMPL` finding has been confirmed as intentional by the user yet, so nothing is indexed.
+- **Not re-reviewed:** the fixes for S2, S5, S6 and S7.
+
+**Accepted decisions (user, 2026-12-03, after both round-1 reports).**
+- **Finding 1 and S1: the guard skips `PATH` directories inside the project.** The user chose "Skip project dirs" over "Protect all PATH names" (the engine protecting the interpreter names in every `PATH` directory, at about ten `realpath` calls per directory on every call and with more denied copies) and "Accept and document". A host whose only Python 3.11+ is a project environment gets the install hint. Other writable `PATH` directories remain a documented residual.
+- **Three more guard changes go into this release,** so that they stay inside the one Codex guard review: the retry past a candidate that exits 2 without being Python (finding 2, S3); one reading allowance for a whole command instead of one per piece of inline code (Task 9's deferred item); and the denial naming the real path instead of rule syntax (Task 9's optional item).
+- **Criterion 4 (finding 4, S9):** accepted as met. Pinned +0.3 ms and the standard-location search +0.35 ms are within "no worse"; the `PATH` pass's cost of about 0.11 ms per directory is accepted as explained and documented.
+- **10.1 (S4):** the Linux before-and-after comparison replaces the Mac pinned repeat.
+- **Reading limit (S6):** refusing inline code past the allowance, including nested calls that close, is the intended policy.
+- **S8:** add dated notes to design.md and implementation.md.
+- **Commit, do not push.** The user pushes; CI on the candidate stays open until then.
+
+**Observation (pre-existing, unassigned): the literal patterns hold about 230 bytes per character of an unterminated string.** `CODE_STRING.fullmatch` on a 2 MB open string peaks at about 500 MiB and takes 0.2 s. This is the regex engine's backtracking stack for `(?:[^'\\\n]|\\.)*`, unchanged by this feature. *Next action if wanted:* measure what a real hook payload of that size does end to end, then decide whether inline code needs a size limit. *Verify:* a wrapper run on such a payload stays inside the hook's time and memory.
+
+**Deferred:**
+- **(Owner: this task, after the user's go-ahead) CI on the candidate.** Nothing in this task is committed or pushed. *Next action:* commit, push, and watch `machine-delivery.yml`. *Verify:* both `test` legs pass all four steps, including `test_literal_patterns_grow_linearly`, `test_write_calls_are_refused_after_a_bounded_reading` and `test_escape_decoding_grows_with_its_input`; the "Make interpreter discovery select the matrix Python" step prints the matrix version; `transition` passes. This closes the CI items deferred in Tasks 3, 4, 7 and 8.
+- **(Closed 2026-12-03 by the user's decision) The Mac pinned latency runs.** The Linux comparison replaces them. The testing guide keeps the pin method, should anyone repeat them on the Mac.
 
 ## Dependency Graph
 
