@@ -104,6 +104,16 @@ def checkpoint(home, record, step):
         self.assertEqual(finished.returncode, status, finished.stdout + finished.stderr)
         return finished
 
+    def test_printed_command_finishes_the_upgrade_when_left_to_run(self):
+        self.invoke(self.release / "install.sh", "--local", self.release)
+        command = self.upgrade_under_old_python("--local", self.checkout)
+        version = self.state()["candidate"]["version"]
+        self.assertEqual(command, self.expected_command(self.toolbox / "staging" / version))
+        self.finish(command)
+        record = self.state()
+        self.assertEqual((record["active"], record["candidate"]), (version, None))
+        self.assertIn("claude: ready", self.invoke(self.link, "status").stdout)
+
     def test_upgrade_stops_with_the_finishing_command_and_resumes_with_it(self):
         self.invoke(self.release / "install.sh", "--local", self.release)
         released = self.state()["active"]
