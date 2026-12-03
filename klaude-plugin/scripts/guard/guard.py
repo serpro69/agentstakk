@@ -175,7 +175,8 @@ class Context(object):
     """What one hook invocation knows. `project_root` and `exec_dir` are
     distinct on purpose; see the module docstring."""
 
-    __slots__ = ("tool_name", "tool_input", "project_root", "exec_dir", "home", "permission_mode", "cwd_certain", "other_dirs")
+    __slots__ = ("tool_name", "tool_input", "project_root", "exec_dir", "home", "permission_mode", "cwd_certain",
+                 "other_dirs", "reading")
 
     def __init__(self, tool_name: str, tool_input: JSONObject, project_root: str, exec_dir: str, home: str,
                  permission_mode: str = "") -> None:
@@ -187,6 +188,9 @@ class Context(object):
         self.permission_mode = permission_mode
         self.cwd_certain = True
         self.other_dirs: Tuple[str, ...] = ()
+        # Argument reading left to this invocation (see ARGUMENT_SCAN_ALLOWANCE).
+        # One cell, shared by every context derived from this one.
+        self.reading = [ARGUMENT_SCAN_ALLOWANCE]
 
 
 def command_context(ctx: Context, exec_dir: Optional[str] = None, certain: Optional[bool] = None) -> Context:
@@ -195,6 +199,7 @@ def command_context(ctx: Context, exec_dir: Optional[str] = None, certain: Optio
                      exec_dir if exec_dir is not None else ctx.exec_dir, ctx.home, ctx.permission_mode)
     result.cwd_certain = ctx.cwd_certain if certain is None else certain
     result.other_dirs = ctx.other_dirs if exec_dir is None else ()
+    result.reading = ctx.reading
     return result
 
 
@@ -770,7 +775,8 @@ def check_path(path: str, ctx: Context, policy: Policy, action: str, mutation: b
         raise Denied("secrets", "%s of %s matches %s" % (action, path, glob))
     entry = selfmod_match(paths, policy) if mutation else None
     if entry:
-        raise Denied("selfmod", "%s of %s affects %s" % (action, path, entry))
+        # Rule syntax marks an absolute path with a leading //; name the path itself.
+        raise Denied("selfmod", "%s of %s affects %s" % (action, path, entry[1:] if entry.startswith("//") else entry))
 
 
 # ---------------------------------------------------------------------------
@@ -1391,9 +1397,12 @@ def code_string_value(match: Match[str]) -> str:
 # call_arguments reads to a call's closing bracket, and to the end of the code
 # when the call never closes. Write calls that never close, or that contain
 # one another, are each read through the same text: the square of the code's
-# length at worst. check_inline_code therefore stops after this much reading,
-# a fixed allowance plus sixteen passes over the code, and refuses. Calls that
-# close and do not contain each other cost one pass in total.
+# length at worst. check_inline_code therefore stops after this much reading
+# and refuses: a fixed allowance for the whole invocation, plus sixteen passes
+# over each piece of inline code it is given. Calls that close and do not
+# contain each other cost one pass in total. The fixed part is shared (see
+# Context.reading) so that a command made of many small pieces, each within
+# what one piece may read, cannot multiply it.
 ARGUMENT_SCAN_ALLOWANCE = 1 << 18
 ARGUMENT_SCAN_PASSES = 16
 
@@ -1588,12 +1597,13 @@ def check_inline_code(code: str, ctx: Context, policy: Policy) -> None:
         for command, direct, whole, partial in spawned_commands(text, literals):
             check_literal_command(command, local, narrowed(policy, direct, whole, partial))
     starts = [span[0] for span in prose]
-    allowance = ARGUMENT_SCAN_ALLOWANCE + ARGUMENT_SCAN_PASSES * len(code)
+    reading = ctx.reading
+    reading[0] += ARGUMENT_SCAN_PASSES * len(code)
     for match in WRITE_CALL.finditer(code):
         name = match.group(1)
         args, end = call_arguments(code, match.end())
-        allowance -= end - match.end()
-        if allowance < 0:
+        reading[0] -= end - match.end()
+        if reading[0] < 0:
             # These are write calls the guard has stopped reading, so the
             # lenient retry in check_literal_command must not excuse them.
             raise UnknownWrite("the write calls in this inline code take more reading than the guard allows")

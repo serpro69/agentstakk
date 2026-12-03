@@ -729,8 +729,12 @@ class DestructiveTests(unittest.TestCase):
         self.addCleanup(__import__("shutil").rmtree, self.sandbox.base)
         # Static analysis needs no actual checkout here. The filesystem sandbox
         # is under /tmp and would deliberately qualify for temporary cleanup.
-        self.ctx = guard.Context("Bash", {}, "/work/project", "/work/project", "/users/guard-test")
+        self.ctx = self.invocation()
         self.policy = guard.compile_policy(guard.load_rules(RULES), self.ctx, {})
+
+    def invocation(self):
+        """The context of one more hook invocation: each has its own reading allowance."""
+        return guard.Context("Bash", {}, "/work/project", "/work/project", "/users/guard-test")
 
     def check(self, command, category=None):
         kind, denied = outcome(guard.check_command, command, self.ctx, self.policy)
@@ -983,7 +987,7 @@ class DestructiveTests(unittest.TestCase):
             code = "open(" * calls
             started = time.perf_counter()
             with self.assertRaises(guard.UnknownWrite):
-                guard.check_inline_code(code, self.ctx, self.policy)
+                guard.check_inline_code(code, self.invocation(), self.policy)
             return time.perf_counter() - started
         factor = 8
         small, large = (min(refuse(calls) for _ in range(3)) for calls in (1000, 1000 * factor))
@@ -991,7 +995,24 @@ class DestructiveTests(unittest.TestCase):
         self.check("python3 - <<'PY'\n%s\nPY\n" % ("open(" * 2000), "failure")
         # Calls that close are read through the same text once per enclosing call.
         nested = "shutil.copy(" * 32 + '"""%s"""' % ("x" * 32768) + ")" * 32
-        self.assertIsInstance(outcome(guard.check_inline_code, nested, self.ctx, self.policy)[1], guard.UnknownWrite)
+        self.assertIsInstance(outcome(guard.check_inline_code, nested, self.invocation(), self.policy)[1],
+                              guard.UnknownWrite)
+
+    def test_pieces_of_one_command_share_the_reading_allowance(self):
+        # One piece of 400 calls that never close stays inside what a piece may
+        # read. A second one in the same command finds the fixed part spent:
+        # otherwise a command of many such pieces is read about 200 characters
+        # per character of input.
+        piece = "python3 -c '%s'" % ("rm(" * 400)
+        self.assertEqual(outcome(guard.check_command, piece, self.invocation(), self.policy)[0], "allow")
+        self.assertIsInstance(outcome(guard.check_command, piece + "; " + piece, self.invocation(), self.policy)[1],
+                              guard.UnknownWrite)
+        batch = guard.Context("mcp__capy__capy_batch_execute", {"commands": [{"command": piece}, {"command": piece}]},
+                              "/work/project", "/work/project", "/users/guard-test")
+        self.assertIsInstance(outcome(guard.evaluate, batch, self.policy)[1], guard.UnknownWrite)
+        # Calls that close draw nothing from the fixed part, however many pieces there are.
+        closed = "; ".join(["python3 -c 'open(name)'"] * 2000)
+        self.assertEqual(outcome(guard.check_command, closed, self.invocation(), self.policy)[0], "allow")
 
     def test_the_reading_limit_is_not_excused_as_prose(self):
         # The calls appear only once the outer string is decoded, so the limit is
@@ -1009,9 +1030,16 @@ class DestructiveTests(unittest.TestCase):
         nested = "shutil.copy(" * 8 + '"""%s"""' % ("x" * 32768) + ")" * 8
         for code in ("open(name)\n" * 20000, "open(" * 200, "rm(" * 434, nested):
             with self.subTest(length=len(code)):
-                self.assertEqual(outcome(guard.check_inline_code, code, self.ctx, self.policy)[0], "allow")
+                self.assertEqual(outcome(guard.check_inline_code, code, self.invocation(), self.policy)[0], "allow")
         # The shortest input that reaches the limit: it pins the two constants.
-        self.assertIsInstance(outcome(guard.check_inline_code, "rm(" * 435, self.ctx, self.policy)[1], guard.UnknownWrite)
+        self.assertIsInstance(outcome(guard.check_inline_code, "rm(" * 435, self.invocation(), self.policy)[1],
+                              guard.UnknownWrite)
+
+    def test_a_protected_absolute_path_is_named_as_a_path(self):
+        # The declaration writes it in rule syntax, with a leading //.
+        kind, denied = outcome(guard.check_command, "cp /usr/bin/true /opt/homebrew/bin/python3", self.ctx, self.policy)
+        self.assertEqual((kind, denied and denied.category), ("deny", "selfmod"))
+        self.assertIn(" affects /opt/homebrew/bin/python3.", denied.reason())
 
     def test_escape_decoding_grows_with_its_input(self):
         # One slice of the remaining text per numeric escape made this quadratic.

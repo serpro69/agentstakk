@@ -34,6 +34,10 @@ jobs:
           /usr/local/bin/python3.18 -c 'import sys; print(sys.version)'
       - name: Guard engine
         run: bash test/test-guard.sh
+      # Fail-closed cases and interpreter selection of guard.sh. With CI set, its
+      # latency probes report their p95 without enforcing the local limits.
+      - name: Guard wrapper
+        run: bash test/test-hooks.sh
       - name: Codex adapters
         env:
           KK_GUARD_INTERPRETERS: ${{ steps.python.outputs.python-path }}

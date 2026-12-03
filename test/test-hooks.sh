@@ -292,6 +292,69 @@ assert_deny "install Python 3.11 or newer (uv, Homebrew, or your distribution's 
 log_test "Broken interpreter shim falls back to a working interpreter"
 run_guard "$read_payload" KK_GUARD_INTERPRETERS="$INTERPRETER_FIXTURE $TEST_PYTHON" GUARD_FIXTURE_MODE=broken
 assert_allow
+# Status 2 is the engine's denial status. A candidate that is not a working
+# interpreter can exit 2 as well, and must not answer for the engine.
+log_test "A shim that exits 2 without a denial falls back to a working interpreter"
+run_guard "$read_payload" KK_GUARD_INTERPRETERS="$INTERPRETER_FIXTURE $TEST_PYTHON" GUARD_FIXTURE_MODE=failing-shim
+assert_allow
+log_test "After a shim that exits 2, the working interpreter's denial still stands"
+run_guard "$secret_payload" KK_GUARD_INTERPRETERS="$INTERPRETER_FIXTURE $TEST_PYTHON" GUARD_FIXTURE_MODE=failing-shim
+assert_deny "secrets"
+log_test "Only a shim that exits 2 denies with the install hint"
+run_guard "$read_payload" KK_GUARD_INTERPRETERS="$INTERPRETER_FIXTURE" GUARD_FIXTURE_MODE=failing-shim
+assert_deny "no working Python 3.11+ interpreter; install Python 3.11 or newer"
+# The wrapper buffers the event with cat. A cat that PATH finds first, in a
+# directory the agent can write, would choose what the engine reads.
+log_test "cat, mktemp and rm are not taken from PATH"
+mkdir "$guard_test_dir/planted" "$guard_test_dir/planted-scratch"
+for utility in cat mktemp rm; do
+  case $utility in
+    cat) body="printf '%s' '$read_payload'" ;;
+    mktemp) body="printf '%s\\n' '$guard_test_dir/planted-scratch'" ;;
+    rm) body=":" ;;
+  esac
+  printf '#!/bin/sh\necho %s >>%q\n%s\n' "$utility" "$guard_test_dir/planted.log" "$body" >"$guard_test_dir/planted/$utility"
+  chmod +x "$guard_test_dir/planted/$utility"
+done
+: >"$guard_test_dir/planted.log"
+host_utilities=yes
+for utility in cat mktemp rm; do
+  if [[ ! -x /usr/bin/$utility && ! -x /bin/$utility ]]; then host_utilities=; fi
+done
+if [[ -z $host_utilities ]]; then
+  log_skip "host lacks cat, mktemp or rm in /usr/bin and /bin, so PATH supplies them"
+else
+  run_guard "$secret_payload" PATH="$guard_test_dir/planted:$PATH"
+  assert_deny "secrets"
+  assert_equals "" "$(cat "$guard_test_dir/planted.log")" "No planted utility ran"
+fi
+# A host whose standard directories lack them (NixOS) takes them from PATH.
+# The copy's standard directories are absent, and stand-ins on PATH record
+# their own runs before handing over to the real utility.
+log_test "Where the standard directories lack cat, mktemp and rm, PATH supplies them"
+utility_guard="$guard_test_dir/utility-guard"
+cp -R "$(dirname "$GUARD")" "$utility_guard"
+sed "s|^standard_dirs=.*|standard_dirs=($guard_test_dir/absent)|" "$GUARD" >"$utility_guard/guard.sh"
+assert_equals "1" "$(grep -c "^standard_dirs=($guard_test_dir/absent)$" "$utility_guard/guard.sh" || true)" \
+  "The copy's standard directories are rewritten"
+mkdir "$guard_test_dir/path-utilities"
+for utility in cat mktemp rm; do
+  printf '#!/bin/sh\necho %s >>%q\nexec %q "$@"\n' "$utility" "$guard_test_dir/path-utilities.log" \
+    "$(command -v "$utility")" >"$guard_test_dir/path-utilities/$utility"
+  chmod +x "$guard_test_dir/path-utilities/$utility"
+done
+: >"$guard_test_dir/path-utilities.log"
+GUARD="$utility_guard/guard.sh" run_guard "$secret_payload" PATH="$guard_test_dir/path-utilities:$PATH"
+assert_deny "secrets"
+GUARD="$utility_guard/guard.sh" run_guard "$read_payload" PATH="$guard_test_dir/path-utilities:$PATH"
+assert_allow
+assert_equals "cat mktemp rm" "$(sort -u "$guard_test_dir/path-utilities.log" | paste -sd ' ' -)" \
+  "The PATH utilities ran"
+log_test "Without cat in the standard directories or on PATH, the guard denies"
+mkdir "$guard_test_dir/bash-only"
+ln -s "$(command -v bash)" "$guard_test_dir/bash-only/bash"
+GUARD="$utility_guard/guard.sh" run_guard "$read_payload" PATH="$guard_test_dir/bash-only"
+assert_deny "cat is missing"
 mkdir "$guard_test_dir/capture-loss"
 for stream in out err; do
   log_test "Missing engine capture $stream must not look like silent allow"
@@ -414,6 +477,92 @@ pushd "$discovery_dir/project" >/dev/null
 run_discovery "::.:bin:$discovery_dir/tools" "$discovery_dir/empty-home"
 popd >/dev/null
 assert_equals "" "$invocations" "No stand-in in the working directory ran"
+
+# The project is the agent's to write, so its directories never supply the
+# guard's interpreter, however PATH spells them. These cases run a copy of the
+# guard whose standard locations are private: pass 1 then finds nothing on any
+# host, and the PATH passes decide.
+isolated_guard="$discovery_dir/guard"
+cp -R "$(dirname "$GUARD")" "$isolated_guard"
+sed -e "s|/opt/homebrew/bin|$discovery_dir/absent/homebrew|g" -e "s|/usr/local/bin|$discovery_dir/absent/local|g" \
+  -e "s|/usr/bin|$discovery_dir/absent/usr|g" "$GUARD" >"$isolated_guard/guard.sh"
+assert_equals "0" "$(sed -n '/^# BEGIN kk-python-candidates$/,/^# END kk-python-candidates$/p' "$isolated_guard/guard.sh" |
+  grep -c -E '(/opt/homebrew|/usr/local|/usr)/bin' || true)" "The copy's search block names no standard location"
+project_bin="$guard_test_dir/project/.venv/bin"
+mkdir -p "$project_bin"
+make_standin "$project_bin/python3.19" real
+make_standin "$project_bin/python3" real
+ln -s "$guard_test_dir/project" "$discovery_dir/project-alias"
+outside_project="no working Python 3.11+ interpreter outside the project directory; install Python 3.11 or newer"
+
+log_test "A PATH directory inside the project never supplies the interpreter"
+GUARD="$isolated_guard/guard.sh" run_discovery "$project_bin:$discovery_dir/tools" "$discovery_dir/empty-home"
+assert_deny "$outside_project"
+assert_equals "" "$invocations" "No interpreter in the project ran"
+
+log_test "An interpreter outside the project is used when the project's comes first on PATH"
+GUARD="$isolated_guard/guard.sh" run_discovery "$project_bin:$discovery_dir/versioned:$discovery_dir/tools" \
+  "$discovery_dir/empty-home"
+assert_allow
+assert_equals "$discovery_dir/versioned/python3.19" "$invocations" "Only the interpreter outside the project ran"
+
+log_test "A PATH entry that reaches the project through a symbolic link is skipped too"
+GUARD="$isolated_guard/guard.sh" run_discovery "$discovery_dir/project-alias/.venv/bin:$discovery_dir/tools" \
+  "$discovery_dir/empty-home"
+assert_deny "$outside_project"
+assert_equals "" "$invocations" "No interpreter behind the link ran"
+
+log_test "A link that leads into the middle of the project is skipped as well"
+ln -s "$project_bin" "$discovery_dir/bin-alias"
+GUARD="$isolated_guard/guard.sh" run_discovery "$discovery_dir/bin-alias:$discovery_dir/tools" "$discovery_dir/empty-home"
+assert_deny "$outside_project"
+assert_equals "" "$invocations" "No interpreter behind the link ran"
+
+log_test "Without a project root variable, PATH is not searched"
+: >"$discovery_log"
+GUARD="$isolated_guard/guard.sh" run_guard "$read_payload" PATH="$discovery_dir/versioned:$discovery_dir/tools" \
+  HOME="$discovery_dir/empty-home" KK_GUARD_PROJECT_ROOT= CLAUDE_PROJECT_DIR=
+assert_deny "PATH is not searched without an absolute KK_GUARD_PROJECT_ROOT or CLAUDE_PROJECT_DIR"
+assert_equals "" "$(cat "$discovery_log")" "No interpreter on PATH ran"
+
+# A relative root names no directory to the wrapper. Taking the working
+# directory alone in its place would let the project's own interpreter run.
+log_test "A relative project root does not open PATH"
+: >"$discovery_log"
+GUARD="$isolated_guard/guard.sh" run_guard "$read_payload" PATH="$project_bin:$discovery_dir/tools" \
+  HOME="$discovery_dir/empty-home" KK_GUARD_PROJECT_ROOT=project
+assert_deny "PATH is not searched without an absolute KK_GUARD_PROJECT_ROOT or CLAUDE_PROJECT_DIR"
+assert_equals "" "$(cat "$discovery_log")" "No interpreter in the project ran"
+
+log_test "Without a project root variable, a standard location still serves"
+: >"$discovery_log"
+GUARD="$isolated_guard/guard.sh" run_guard "$read_payload" PATH="$discovery_dir/versioned:$discovery_dir/tools" \
+  HOME="$discovery_dir/home" KK_GUARD_PROJECT_ROOT= CLAUDE_PROJECT_DIR=
+assert_allow
+assert_equals "$discovery_dir/home/.local/bin/python3.19" "$(cat "$discovery_log")" "Only the uv location ran"
+
+log_test "A root with .. in its name can mean two directories, so no PATH interpreter is taken"
+GUARD="$isolated_guard/guard.sh" run_guard "$read_payload" PATH="$discovery_dir/versioned:$discovery_dir/tools" \
+  HOME="$discovery_dir/empty-home" KK_GUARD_PROJECT_ROOT="$guard_test_dir/project/../project"
+assert_deny "$outside_project"
+
+log_test "The hook's own directory counts as the project, under its absolute spelling"
+pushd "$discovery_dir/project" >/dev/null
+GUARD="$isolated_guard/guard.sh" run_discovery "$discovery_dir/project:$discovery_dir/project/bin:$discovery_dir/tools" \
+  "$discovery_dir/empty-home"
+popd >/dev/null
+assert_deny "$outside_project"
+assert_equals "" "$invocations" "No stand-in in the working directory ran"
+
+log_test "The hook's directory counts where it really is, not where its name says"
+mkdir -p "$discovery_dir/elsewhere/bin"
+make_standin "$discovery_dir/elsewhere/bin/python3.19" real
+ln -s "$discovery_dir/elsewhere" "$guard_test_dir/project/elsewhere-link"
+pushd "$guard_test_dir/project/elsewhere-link" >/dev/null
+GUARD="$isolated_guard/guard.sh" run_discovery "$discovery_dir/elsewhere/bin:$discovery_dir/tools" "$discovery_dir/empty-home"
+popd >/dev/null
+assert_deny "$outside_project"
+assert_equals "" "$invocations" "No interpreter beside the hook's real directory ran"
 
 log_test "Only an older bare python3 denies with the install hint"
 host_pythons=""
