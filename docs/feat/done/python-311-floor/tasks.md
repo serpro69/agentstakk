@@ -3,7 +3,7 @@
 > Design: [./design.md](./design.md)
 > Implementation: [./implementation.md](./implementation.md)
 > Issue: [#213](https://github.com/serpro69/agentstakk/issues/213)
-> Status: in-progress
+> Status: done
 > Created: 2026-11-27
 > Not Doing: production tomllib use, `KK_PYTHON` override, possessive quantifiers or `(?>…)` in guard.py, hand-written modernization sweeps, floor for cpr.py/prepare_instructions.py, changing v0.27.x or making install.sh upgrade, recording the interpreter in state.json
 
@@ -729,20 +729,20 @@ No file under `klaude-plugin/scripts/guard/` or `kodex-guard/` changed, so this 
 - **(Optional, unassigned, pre-existing) The ADR index has no rows for 0008, 0009 and 0011**, whose files exist. *Next action if wanted:* add the three rows to `docs/contributing/adrs.md`. *Verify:* `make docs-build`.
 
 ## Task 10: Final verification
-- **Status:** in-progress
+- **Status:** done
 - **Depends on:** Task 1, Task 2, Task 3, Task 4, Task 5, Task 6, Task 7, Task 8, Task 9
 - **Size:** S
 - **Can run in parallel with:** —
 
 ### Subtasks
 - [x] 10.1 Re-run Task 1's latency probes with the same pinned interpreter and with default discovery; record both in `docs/contributing/testing.md`; an unexplained regression blocks completion (2026-12-03: compared on a Linux host against its own baseline run; the user accepted that in place of the Mac pinned repeat)
-- [ ] 10.2 Run `/kk:test`: all `test/test-*.sh`, `make typecheck`, `make check-guard`, `make docs-build`; CI green on the 3.11 and `3.x` legs and the `transition` job. Broaden only for a concrete unresolved risk, such as an uncovered platform in the candidate list (local part done 2026-12-03; CI on the final candidate is open, see Execution context)
+- [x] 10.2 Run `/kk:test`: all `test/test-*.sh`, `make typecheck`, `make check-guard`, `make docs-build`; CI green on the 3.11 and `3.x` legs and the `transition` job. Broaden only for a concrete unresolved risk, such as an uncovered platform in the candidate list (2026-12-03: locally on the final tree, and CI green at `993aa49b`, see Execution context "Close-out")
 - [x] 10.3 Run `/kk:document` skill to update any relevant docs
-- [ ] 10.4 Run `/kk:review-code` skill with language input Python and Bash (round 1 done 2026-12-03; open findings await a user decision, see Execution context)
-- [ ] 10.5 Run `/kk:review-spec` skill to verify the implementation matches design and implementation docs (round 1 done 2026-12-03; open findings await a user decision, see Execution context)
+- [x] 10.4 Run `/kk:review-code` skill with language input Python and Bash (2026-12-03: five rounds, the last one approved, see Execution context)
+- [x] 10.5 Run `/kk:review-spec` skill to verify the implementation matches design and implementation docs (2026-12-03: two rounds; round 2 found S1 to S9 resolved and four wording issues, fixed, see Execution context)
 - [x] 10.6 Draft the release-note items design §5 requires (breaking floor, install step, one Codex guard review, staged-dispatcher command) where the release maintainer will find them (drafted in [release-notes.md](./release-notes.md); where to publish it is the maintainer's choice)
-- [ ] 10.7 In case any outstanding, non-blocking, tasks are present - ask user on how they'd prefer to follow up on those, for example by creating follow-up github issues or recording follow-up in some other way.
-- [ ] 10.8 Move completed feature docs from `docs/feat/wip/` to `docs/feat/done`, updating all the markdown references
+- [x] 10.7 In case any outstanding, non-blocking, tasks are present - ask user on how they'd prefer to follow up on those, for example by creating follow-up github issues or recording follow-up in some other way. (2026-12-03: one GitHub issue per item, #222 to #229, see Execution context "Close-out")
+- [x] 10.8 Move completed feature docs from `docs/feat/wip/` to `docs/feat/done`, updating all the markdown references (2026-12-03: no reference outside the directory needed a change; ADR 0017 already linked `done/`)
 
 ### Execution context
 
@@ -939,8 +939,16 @@ No file under `klaude-plugin/scripts/guard/` or `kodex-guard/` changed, so this 
 **Observation (pre-existing, unassigned): the literal patterns hold about 230 bytes per character of an unterminated string.** `CODE_STRING.fullmatch` on a 2 MB open string peaks at about 500 MiB and takes 0.2 s. This is the regex engine's backtracking stack for `(?:[^'\\\n]|\\.)*`, unchanged by this feature. *Next action if wanted:* measure what a real hook payload of that size does end to end, then decide whether inline code needs a size limit. *Verify:* a wrapper run on such a payload stays inside the hook's time and memory.
 
 **Deferred:**
-- **(Owner: this task, after the user's go-ahead) CI on the candidate.** Nothing in this task is committed or pushed. *Next action:* commit, push, and watch `machine-delivery.yml`. *Verify:* both `test` legs pass all four steps, including `test_literal_patterns_grow_linearly`, `test_write_calls_are_refused_after_a_bounded_reading` and `test_escape_decoding_grows_with_its_input`; the "Make interpreter discovery select the matrix Python" step prints the matrix version; `transition` passes. This closes the CI items deferred in Tasks 3, 4, 7 and 8.
+- **(Closed 2026-12-03, see "Close-out") CI on the candidate.** Nothing in this task is committed or pushed. *Next action:* commit, push, and watch `machine-delivery.yml`. *Verify:* both `test` legs pass all four steps, including `test_literal_patterns_grow_linearly`, `test_write_calls_are_refused_after_a_bounded_reading` and `test_escape_decoding_grows_with_its_input`; the "Make interpreter discovery select the matrix Python" step prints the matrix version; `transition` passes. This closes the CI items deferred in Tasks 3, 4, 7 and 8.
 - **(Closed 2026-12-03 by the user's decision) The Mac pinned latency runs.** The Linux comparison replaces them. The testing guide keeps the pin method, should anyone repeat them on the Mac.
+
+**Close-out (2026-12-03).** The user asked to close out the feature, push, wait for CI, update the PR description and post the follow-ups.
+- **Pushed:** `a7b9fda5` and `993aa49b` to `origin/python-311-floor`.
+- **CI on `993aa49b` (run 47177544835 and its siblings): all seven checks pass.** `test (3.11)`, Python 3.11.18: every step succeeded, including "Make interpreter discovery select the matrix Python" (`/usr/local/bin/python3.18` linked to 3.11.18) and the new "Guard wrapper" step; engine 122 tests OK, wrapper 385 passed, 0 failed, 2 skipped (the runner has `/usr/local/bin/python3.18` and `/usr/bin/python3.12` in standard locations, which the two `PATH` discovery cases need absent), Codex adapters 231 passed, kk 142 tests OK (7 skipped: no installed Codex CLI, no full retirement tag, and the transition tests, which the separate job runs). `test (3.x)`, Python 3.15.2: the same counts. `transition`, `typecheck`, `plugin-validate`, `build` and `freshness` pass. The timing tests (`test_literal_patterns_grow_linearly` and the two `check_inline_code` cases) pass on both legs. This closes the CI items deferred in Tasks 3, 4, 7 and 8, and the deferred item above.
+- **Follow-up issues (10.7), one per item as the user decided:** #222 Codex and a guard hook past its time limit; #223 Ubuntu 22.04's `python3.11` 3.11.0~rc1; #224 multi-line `kk codex` refusals in `kk status --live`; #225 the engine's `ln -f` operands; #226 regex memory on an unterminated string (its body was corrected after posting: Rule 2 rules out possessive quantifiers and atomic groups for now); #227 ADR index rows for 0008, 0009 and 0011; #228 interpreters in other `PATH` directories; #229 the remaining `PATH` lookups in the wrapper and the Codex adapters.
+- **Recorded here, without an issue (optional, author-sourced):** Task 3's redundant `KK_GUARD_INTERPRETERS` on the Codex-adapters CI step; Task 5's fake Claude running on the host `python3` in `test_codex_activation.py`; Task 7's missing end-to-end `kk status --live` test with a journal lacking `codex_snapshot`. ADR 0017 holds the retirement set for Rule 2.
+- **PR #220:** the description now carries the release text, verification and follow-up links, and the PR has the `💔 breaking` label. The body links this directory under `docs/feat/done/`.
+- **10.8:** this directory moved from `docs/feat/wip/` to `docs/feat/done/`.
 
 ## Dependency Graph
 
