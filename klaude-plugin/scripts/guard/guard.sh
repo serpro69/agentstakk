@@ -4,6 +4,7 @@
 # Python runs isolated from PYTHON*, site packages and startup customizations.
 # Versioned interpreters in standard locations come first, then versioned names
 # in PATH's absolute directories (pyenv, custom uv locations), then bare python3.
+# PATH directories inside the project supply none of them.
 set -Eeuo pipefail
 set -f
 
@@ -36,14 +37,41 @@ GUARD_PY="$GUARD_DIR/guard.py"
 GUARD_RUNNER="$GUARD_DIR/run-guard.py"
 [[ -f "$GUARD_RUNNER" ]] || fail_closed "run-guard.py is missing"
 
+# cat, mktemp and rm run by absolute path from the standard directories, which
+# are what command -p searches on Linux and macOS. A file of one of those names
+# in a PATH directory the agent can write would otherwise run here, and cat is
+# what hands the event to the engine. PATH's absolute directories serve only
+# where the standard ones lack the utility (NixOS). Each name is resolved once,
+# by file tests: Bash 3.2 answers command -pv from PATH, and the hash table can
+# hold a PATH answer that command -p then ignores.
+standard_dirs=(/usr/bin /bin)
+utility_resolve() {  # NAME; sets utility
+    local dir rest=${PATH:-}:
+    for dir in "${standard_dirs[@]}"; do
+        if [[ -f $dir/$1 && -x $dir/$1 ]]; then utility=$dir/$1; return 0; fi
+    done
+    while [[ $rest == *:* ]]; do
+        dir=${rest%%:*}
+        rest=${rest#*:}
+        case $dir in /*) if [[ -f $dir/$1 && -x $dir/$1 ]]; then utility=$dir/$1; return 0; fi ;; esac
+    done
+    return 1
+}
+utility_resolve cat || fail_closed "cat is missing"
+cat_bin=$utility
+utility_resolve mktemp || fail_closed "mktemp is missing"
+mktemp_bin=$utility
+utility_resolve rm || fail_closed "rm is missing"
+rm_bin=$utility
+
 # A private directory keeps stdout/stderr separate until the exit status and
 # output contract have been checked. Never forward a crashed engine's output.
-scratch=$(mktemp -d "${TMPDIR:-/tmp}/kk-guard.XXXXXXXX")
-trap 'rm -rf -- "$scratch"' EXIT
+scratch=$("$mktemp_bin" -d "${TMPDIR:-/tmp}/kk-guard.XXXXXXXX")
+trap '"$rm_bin" -rf -- "$scratch"' EXIT
 
 # Buffer once without interpreting bytes. Unlike a Bash variable, a private
 # file preserves NULs too, so malformed JSON stays malformed in the engine.
-cat <&3 >"$scratch/payload" || fail_closed "cannot read hook payload"
+"$cat_bin" <&3 >"$scratch/payload" || fail_closed "cannot read hook payload"
 exec 3<&-
 
 # BEGIN kk-python-candidates
@@ -89,6 +117,46 @@ kk_python_candidates_fill() {
 }
 # END kk-python-candidates
 
+# The project is the agent's to write, so passes 2 and 3 take no interpreter
+# from a PATH directory inside it: a virtual environment, node_modules/.bin.
+# The filter that skips relative PATH entries has the same reason. The roots
+# are the engine's project root (KK_GUARD_PROJECT_ROOT, else CLAUDE_PROJECT_DIR)
+# and the hook's own directory. With neither variable the engine takes the
+# event's cwd, which this wrapper does not parse, so PATH is not searched at
+# all. Claude Code and the Codex adapters always set one. A relative root is
+# not searched either: it names no directory here, and the engine refuses it.
+project_roots=()
+project_roots_fill() {  # fails when the project root is not known
+    local root=${KK_GUARD_PROJECT_ROOT:-${CLAUDE_PROJECT_DIR:-}}
+    [[ $root == /* ]] || return 1
+    for root in "$root" "$PWD"; do
+        case $root in
+            # The engine removes .. by name and the kernel follows links first, so
+            # such a root can name two directories. Count every candidate as inside.
+            */../*|*/..) project_roots+=(/) ;;
+            /*) project_roots+=("$root") ;;
+        esac
+    done
+}
+# A candidate is inside when its directory, or a parent of that directory, is
+# the same directory as a root. -ef compares device and inode, and /.. climbs
+# to the physical parent, so neither a symbolic link nor another spelling of
+# the name (letter case on macOS, a trailing slash, ..) hides a directory.
+# Builtins only. A link elsewhere on PATH whose target is an interpreter in
+# the project is not detected: the link's own directory is outside.
+in_project() {  # CANDIDATE, an existing absolute path
+    local probe=${1%/*} root depth
+    probe=${probe:-/}
+    for ((depth = 0; depth < 128; depth++)); do
+        for root in ${project_roots[@]+"${project_roots[@]}"}; do
+            if [[ $probe -ef $root ]]; then return 0; fi
+        done
+        if [[ $probe -ef / ]]; then return 1; fi
+        probe=$probe/..
+    done
+    return 0  # No way up to / was found, so nothing shows that it is outside.
+}
+
 # Override is a whitespace-separated list of executable names/paths, not shell
 # code. An explicitly empty list means no candidates (useful in failure tests).
 IFS=$' \t\n'
@@ -96,6 +164,7 @@ if [[ ${KK_GUARD_INTERPRETERS+set} ]]; then passes=(override); else passes=(1 2 
 python_flags=(-I -S)
 # The Codex plugin must leave its reviewed bundle byte-identical across calls.
 if [[ ${1:-} == --no-bytecode ]]; then python_flags+=(-B); fi
+skipped_in_project=
 for pass in "${passes[@]}"; do
     if [[ $pass == override ]]; then
         # Word splitting without globbing (set -f above).
@@ -103,10 +172,17 @@ for pass in "${passes[@]}"; do
         kk_python_candidates=($KK_GUARD_INTERPRETERS)
     else
         kk_python_candidates_fill "$pass"
+        if [[ $pass == 2 ]] && ! project_roots_fill; then
+            fail_closed "no working Python 3.11+ interpreter in a standard location, and PATH is not searched without an absolute KK_GUARD_PROJECT_ROOT or CLAUDE_PROJECT_DIR; install Python 3.11 or newer (uv, Homebrew, or your distribution's python3.11 package)"
+        fi
     fi
     # The guarded expansion keeps an empty list valid under set -u in Bash < 4.4.
     for candidate in ${kk_python_candidates[@]+"${kk_python_candidates[@]}"}; do
         command -v -- "$candidate" >/dev/null 2>&1 || continue
+        if [[ $pass == [23] ]] && in_project "$candidate"; then
+            skipped_in_project=1
+            continue
+        fi
         # The engine uses only the standard library; site initialization is unused.
         if { "$candidate" "${python_flags[@]}" "$GUARD_RUNNER" <"$scratch/payload"; } >"$scratch/out" 2>"$scratch/err"; then
             rc=0
@@ -124,12 +200,19 @@ for pass in "${passes[@]}"; do
                 fi
                 ;;
             2)
-                jq -e -s --rawfile diagnostics "$scratch/err" '
+                if ! jq -e -s --rawfile diagnostics "$scratch/err" '
                     length == 1 and (.[0].hookSpecificOutput |
                         .hookEventName == "PreToolUse" and .permissionDecision == "deny" and
                         (.permissionDecisionReason | type == "string" and test("\\S"))) and
-                    ($diagnostics | test("\\S"))' "$scratch/out" >/dev/null 2>&1 ||
-                    fail_closed "malformed engine denial or missing stderr reason"
+                    ($diagnostics | test("\\S"))' "$scratch/out" >/dev/null 2>&1; then
+                    # Status 2 without a denial did not come from the engine unless
+                    # the interpreter works. A shim that fails this way must not
+                    # block every call when a later interpreter works.
+                    if "$candidate" -I -S -c 'import sys' >/dev/null 2>&1; then
+                        fail_closed "malformed engine denial or missing stderr reason"
+                    fi
+                    continue
+                fi
                 ;;
             3)
                 # run-guard.py found this interpreter older than the engine's floor.
@@ -148,9 +231,12 @@ for pass in "${passes[@]}"; do
         # no subprocess, which is the ordinary allow path for both streams.
         [[ -f "$scratch/err" && -r "$scratch/err" && -f "$scratch/out" && -r "$scratch/out" ]] ||
             fail_closed "cannot read engine output"
-        if [[ -s "$scratch/err" ]]; then cat "$scratch/err" >&2; fi
-        if [[ -s "$scratch/out" ]]; then cat "$scratch/out"; fi
+        if [[ -s "$scratch/err" ]]; then "$cat_bin" "$scratch/err" >&2; fi
+        if [[ -s "$scratch/out" ]]; then "$cat_bin" "$scratch/out"; fi
         exit "$rc"
     done
 done
+if [[ -n $skipped_in_project ]]; then
+    fail_closed "no working Python 3.11+ interpreter outside the project directory; install Python 3.11 or newer (uv, Homebrew, or your distribution's python3.11 package)"
+fi
 fail_closed "no working Python 3.11+ interpreter; install Python 3.11 or newer (uv, Homebrew, or your distribution's python3.11 package)"

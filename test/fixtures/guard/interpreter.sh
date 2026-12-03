@@ -4,13 +4,15 @@
 [[ "$2" == -S ]] || exit 90
 shift 2
 if [[ "$1" == -c ]]; then
-    [[ "$GUARD_FIXTURE_MODE" != broken ]]
-    exit $?
+    # The wrapper's health probe: these two are not working interpreters.
+    case "$GUARD_FIXTURE_MODE" in broken|failing-shim) exit 1 ;; esac
+    exit 0
 fi
 case "$GUARD_FIXTURE_MODE" in
     payload) cmp -s - "$GUARD_EXPECTED_INPUT" ;;
     warning) printf '%s\n' '{"systemMessage":"invalid test config"}' ;;
     broken) exit 127 ;;
+    failing-shim) printf 'shim: no version is selected\n' >&2; exit 2 ;;
     too-old) printf 'kk guard needs Python 3.11 or newer\n' >&2; exit 3 ;;
     missing-capture) rm -f -- "$GUARD_CAPTURE_DIR"/kk-guard.*/"$GUARD_CAPTURE_STREAM" ;;
     crash) printf 'partial engine output\n'; exit 1 ;;

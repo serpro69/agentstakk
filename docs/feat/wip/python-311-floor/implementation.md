@@ -153,6 +153,8 @@ Steps:
 
 1. **Floor check at the top of `cli.py`.** Its first statements after the module docstring and `__future__` import compare `sys.version_info` with `(3, 11)`, importing only `sys` and `pathlib`. The check must come before `from . import …`. On failure it raises `ValueError` with one of two messages:
    - The module resolves to `<home>/staging/<version>/kk/lib/cli.py` and `<home>/state.json` is a file: *kk `<version>` needs Python 3.11 or newer, but this upgrade is running under `<x.y.z>`. The release is staged; finish with: `KK_HOME=<home> <home>/staging/<version>/kk/bin/kk upgrade`*. Quote the paths with `shlex.quote`.
+
+     As built (Task 4 review, 2026-11-30): the message reads *kk `<version>` needs Python 3.11 or newer, but this upgrade is running under `<x.y.z>`; finish it with: …*, and the same message with `releases/<version>` is raised when the module is loaded from `<home>/releases/<version>/kk/lib/` (design §3 Rule 1).
    - Otherwise: the plain floor message from `run.py`.
 
    Put the floor value in one place. A small constant in `cli.py` that a test compares with `run.FLOOR` is enough, because `run.py` cannot be imported before the check without defeating its purpose. A comment at the check explains why it exists: older releases import this module in their own process during `kk upgrade` (design §3).
@@ -169,11 +171,11 @@ Steps:
       - stderr contains the staged-dispatcher command;
       - `state.json` still has `active` = the v0.27.0 release, the candidate `phase` = `staged` and no `step`;
       - `$KK_HOME/staging/<v>` exists.
-   5. Run the printed command. Assert exit 0, and that `active` is the new release with no candidate.
+   5. Run the printed command. Assert exit 0, and that `active` is the new release with no candidate. As built: one test per tag does exactly this (added 2026-12-03, Task 10). A second interrupts the printed command after `place`, resumes through the released dispatcher with the `releases/` form, then covers steps 6 and 7 and rolling forward again.
    6. Run `kk status`. It reports ready.
    7. Run `kk rollback`. It restores v0.27.0, and the restored dispatcher still runs under `old`.
 
-   Skip with a clear reason when `KK_TEST_OLD_PYTHON` is unset or the tag is unavailable. In CI the variable is always set, so the skip never hides a CI result.
+   Skip with a clear reason when `KK_TEST_OLD_PYTHON` is unset or the tag is unavailable. In CI the variable is always set, so the skip never hides a CI result. As built: with the variable set, a missing tag fails the test instead of skipping it, so that CI cannot pass without the tags; without the variable the tests skip.
 3. **Older tags.** Check v0.26.x the same way by hand or in the same test, if the tag is reachable. Record the result in Task 4's execution context and update design.md Assumption 3.
 4. **CI.** Add a `transition` job to `machine-delivery.yml`:
    - set up Python 3.9 and 3.12 with `actions/setup-python` (multi-line `python-version`);
@@ -215,7 +217,7 @@ Steps:
 
 Files: every module under `kk/lib` except `run.py`, plus `test/kk/*.py`. This is a mechanical change.
 
-1. Run `pyupgrade --py311-plus` (or `ruff check --select UP --target-version py311 --fix`) over `kk/lib/*.py`, excluding `run.py`, and over `test/kk/*.py`. Run the tool from a scratch environment; do not add it as a project dependency.
+1. Run `pyupgrade --py311-plus` (or `ruff check --select UP --target-version py311 --fix`) over `kk/lib/*.py`, excluding `run.py`, and over `test/kk/*.py`. Run the tool from a scratch environment; do not add it as a project dependency. As run (Task 6, 2026-12-01; confirmed 2026-12-03): ruff with the typing rules only (`UP006`, `UP007`, `UP035`, `UP037`, `UP045`) and then `F401`. The other `UP` rules would have rewritten string formatting in nearly every module, which is outside a typing pass.
 2. Review the diff for anything that is not a pure rewrite. In particular, `typing` imports should become unused and be removed, never moved.
 3. Keep `from __future__ import annotations` in these modules. It is harmless, and removing it is churn.
 4. Do not touch `klaude-plugin/scripts/guard/` (Rule 2) or the entry points.
@@ -309,6 +311,7 @@ Steps:
 ## Task 10: Final verification
 
 - Run Task 1's latency probes again with the same pinned interpreter. Also run them with the default discovery, to show what the new list costs.
+  - As run (2026-12-03, accepted by the user): on a Linux host, against that host's own run of the baseline revision, because the Mac of Task 1 was not at hand. The pin is added on the two probe lines; Task 1's recipe also pins the discovery tests that Task 2 added, which then fail.
   - Compare with the baseline and record both runs.
   - A regression beyond normal noise blocks completion until it is explained. The likely cause is the candidate list, if absolute checks turn out slower than measured.
 - Run all `test/test-*.sh`, `make typecheck`, `make check-guard` and `make docs-build`.

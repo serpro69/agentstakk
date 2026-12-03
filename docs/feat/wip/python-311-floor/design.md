@@ -50,7 +50,7 @@ A second problem is upgrading from released code. `kk upgrade` on v0.27.x runs v
 4. **No regression.**
    - Guard, kk and Codex-hook suites pass on 3.11 and the newest release.
    - pyright strict is clean.
-   - Guard Read/Bash p95 on 3.11+ is measured before and after, recorded in `docs/contributing/testing.md`, and no worse. The 30 ms Read target stays a separate open item.
+   - Guard Read/Bash p95 on 3.11+ is measured before and after, recorded in `docs/contributing/testing.md`, and no worse. The 30 ms Read target stays a separate open item. Accepted as met on 2026-12-03 (Task 10): with the interpreter pinned the p95 moved by 0.3 ms or less, and the search costs about 0.35 ms when a standard location holds the interpreter. The `PATH` pass costs about 0.11 ms per directory; the user accepted that cost as explained.
 5. **One Codex review.** Every `kodex-guard` byte change ships in one release.
 
 ## Constraints and size
@@ -58,7 +58,7 @@ A second problem is upgrading from released code. `kk upgrade` on v0.27.x runs v
 - **Standard library only, no compiled artifacts** (ADR 0016). The guard keeps shipping from Git for plugin-only installs.
 - **Released code is fixed.** v0.27.0's dispatcher runs `python3`. Its `validation.validate` runs the candidate's `guard.py` under its own interpreter. Its `activate_staged` imports the candidate's `cli.py` in-process.
 - **Entry points parse on 3.6:** `run.py`, `run-guard.py` and the `install.sh` bootstrap.
-- **Fail closed, without a self-inflicted outage.** A too-old or broken interpreter must not block every call when a later candidate works. Selection adds no spawn on the normal path.
+- **Fail closed, without a self-inflicted outage.** A too-old or broken interpreter must not block every call when a later candidate works. Selection adds no spawn on the normal path. Since 2026-12-03 (Task 10) this also covers a candidate that exits with the engine's denial status without printing a denial: the guard passes over it unless it is a working interpreter.
 - **kk never writes adopter-owned configuration** (ADR 0014/0015). `config/read` stays the source of Codex origins.
 - **Generated copies are never edited.** Edit `klaude-plugin/scripts/guard/`, then run `make generate-guard`.
 
@@ -87,13 +87,14 @@ Empty or relative `PATH` entries, and a relative `$HOME`, are skipped: they reso
 - **A versioned name proves its own version.** Any `python3.N` with N ≥ 11 qualifies without spawning it. Only a bare `python3` needs the existing floor gate, and it comes last.
 - **The standard locations cover the defaults of the three install routes:** Homebrew on both architectures, distribution packages, and uv's default bin directory.
   - Agent hooks inherit the agent's environment, and a desktop-launched agent may lack `~/.local/bin` or Homebrew's `bin` on `PATH`.
-  - A custom uv bin directory or pyenv still works through the `PATH` pass.
+  - A custom uv bin directory or pyenv still works through the `PATH` pass. A pyenv version works only where it is selected: a version selected by one project's `.python-version` fails in the self-test's temporary directory, so installation and upgrade stop before staging (noted 2026-12-03, Task 10).
 - **Standard locations before `PATH`** (decided 2026-11-30 after the Task 2 review). Probing `PATH` names first would start version-manager shims (pyenv, asdf and mise create `python3.N` shims for unselected versions, which fail and trigger the broken-shim retry) and walk slow `PATH` entries such as WSL's `/mnt/c` on every guarded call. The cost: an interpreter selected only through `PATH` loses to a qualifying one in a standard location, for example pyenv 3.13 versus `/usr/bin/python3.12`. Either runs the guard.
 - **Only absolute `PATH` directories** (decided 2026-11-30). The guard probes names that exist on no host yet (`python3.19`), so with a lookup through `command -v`, an empty or `.` entry anywhere in `PATH` would run an executable of that name from the project directory on the first hook. `PATH` is split with parameter expansion, not a subshell.
 - **Each check is a builtin** (`[[ -x ]]`, `command -v` on an absolute path). A missing name costs about 20 µs (strace: no fork). The standard pass is 36 checks; the `PATH` pass adds nine per absolute `PATH` directory, the same stats a bare-name lookup would make. This is well under 1 ms on a typical `PATH`, against about 7 ms for one Python start. It must stay that way: no spawn, no directory listing. Measured 2026-12-03 (Task 10, Bash 5.1 on Linux): that holds for the standard pass, which costs about 0.35 ms. The `PATH` pass costs about 0.11 ms per directory, 3.2 ms on a 29-entry `PATH`; it runs only when no standard location has a working interpreter.
 - **Newest first within each pass.** On macOS the Command Line Tools Python is 3.9 and never qualifies, so "Homebrew first" holds without a special case.
-- **The upper bound `3.19`** keeps unreleased names cheap. A newer default `python3` is still found by the bare fallback. Extending the list later is a one-line edit, kept identical in all three scripts by a test.
-- **Writable candidate locations are self-modification targets** (decided 2026-11-30). The guard trusts whatever interpreter it runs: a silent exit 0 is an allow. The exact paths `python3` and `python3.11`…`python3.19` under `~/.local/bin`, `/opt/homebrew/bin` and `/usr/local/bin` are in the guard's `selfmod` baseline, so an agent cannot replace them with file tools or shell writes. `/usr/bin` is root-owned. Arbitrary `PATH` directories cannot be enumerated in a static baseline; that residual trust in `PATH` predates this design (the old `python3` fallback) and is recorded in ADR 0017.
+- **The upper bound `3.19`** keeps unreleased names cheap. A newer default `python3` is still found by the bare fallback. Extending the list later is a one-line edit, kept identical in all three scripts by a test. The edit also moves the protected paths in `guard-rules.json` and the range in `kk/lib/validation.py`, which the same test ties to the block (noted 2026-12-03; ADR 0017 has the steps).
+- **Writable candidate locations are self-modification targets** (decided 2026-11-30). The guard trusts whatever interpreter it runs: a silent exit 0 is an allow. The exact paths `python3` and `python3.11`…`python3.19` under `~/.local/bin`, `/opt/homebrew/bin` and `/usr/local/bin` are in the guard's `selfmod` baseline, so an agent cannot replace them with file tools or with the shell writes the guard recognizes (ADR 0017 lists writers it does not parse). `/usr/bin` is root-owned. Arbitrary `PATH` directories cannot be enumerated in a static baseline; that residual trust in `PATH` predates this design (the old `python3` fallback) and is recorded in ADR 0017.
+- **The guard's `PATH` passes take no interpreter from inside the project** (decided 2026-12-03, Task 10). The final review showed that the residual above had grown: a host whose 3.9 or 3.10 `/usr/bin/python3` used to end the search now reaches `PATH`, and a project's own directory can be on `PATH` under its absolute spelling, as an activated virtual environment is. One file written there decided every call. In passes 2 and 3 `guard.sh` skips a candidate whose directory is, or lies under, the engine's project root or the hook's directory. Directories are compared by identity while climbing through each physical parent, with builtins only. With no root variable (`KK_GUARD_PROJECT_ROOT`, `CLAUDE_PROJECT_DIR`), or a relative one, the wrapper does not search `PATH` and stops after pass 1; a root with `..` in its name makes every `PATH` candidate count as inside. A host whose only Python 3.11+ is in a project gets the denial with the install routes. `kk/bin/kk` and `install.sh` do not filter: the user runs them. Protecting the names in every `PATH` directory in the engine was considered and declined for its cost on every call.
 
 How each consumer uses the list:
 
@@ -193,6 +194,7 @@ The rework stays in proportion and touches only code we run:
     - it was identical across a 36,000-case differential fuzz on 3.9 and 3.12,
     - it adds a named group, so each use needs a unique name, and code must not rely on numbered groups or `findall` over that pattern,
     - it costs about twice the matching time for that group.
+  - Outcome (2026-12-01, Tasks 8 and 9; 2026-12-03, Task 10): no pattern was rewritten. The one superlinear input was `finditer` restarting inside an unterminated string, which an atomic group cannot fix, so the engine's three scans call the unchanged patterns through `literal_matches`. Two more quadratic steps were found outside the patterns and fixed: the reading of write calls that never close, which now has a limit that refuses (a fixed allowance per command plus sixteen passes over each piece of inline code), and one copy of the text per numeric escape. ADR 0017 has the details.
   - The guard corpus must stay green.
 - **Latency.** Guard Read/Bash p95 is measured on 3.11+ before any change and again at the end, and both numbers are recorded in `docs/contributing/testing.md`.
 
@@ -237,7 +239,7 @@ The rework stays in proportion and touches only code we run:
 - **A `KK_PYTHON` override for kk:** the guard keeps `KK_GUARD_INTERPRETERS`. `PATH` does not steer kk once a standard location holds a qualifying interpreter, because pass 1 comes first (§1 accepts this cost). Steer it by adding or removing a versioned name in a standard location, as CI does with `/usr/local/bin/python3.18` (corrected 2026-11-30, Task 3 review).
 - **Possessive quantifiers or `(?>…)` in `guard.py`:** they would break Rule 2.
 - **Hand-written modernization sweeps** (`match`, `zip(strict=)`, `contextlib.chdir`): use them only where touched code is simpler for it. `str.removeprefix` is already available on 3.9.
-- **A floor for `cpr.py` and `prepare_instructions.py`:** they run on any `python3`, and nothing needs 3.11 there.
+- **A floor for `cpr.py` and `prepare_instructions.py`:** they run on any `python3`, and nothing needs 3.11 there. More exactly, `prepare_instructions.py` needs 3.9 for `Path.is_relative_to` (noted 2026-12-03); it stays outside the 3.11 floor.
 - **Changing v0.27.x, or making `install.sh` upgrade an existing installation:** released code is fixed, and Rule 1's command covers the gap.
 - **Recording the selected interpreter in `state.json`:** see Rejected Alternatives.
 

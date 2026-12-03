@@ -1,7 +1,7 @@
 # Release notes draft: Python 3.11 floor
 
 > For the release that ships [ADR 0017](../../../adr/0017-python-311-floor.md). Its Consequences section is the source for every statement below.
-> Drafted 2026-12-03 (Task 10.6). Not published anywhere yet: the version, the date and the place (`docs/about/changelog.md`, the GitHub release, PR #220) are the maintainer's to fill in.
+> Drafted 2026-12-03 (Task 10.6). A condensed form is the "Unreleased" entry at the top of `docs/about/changelog.md`; rename that entry with the version and date when releasing. This file is the longer text for the GitHub release body.
 > GitHub generates the release body from PR titles, and `.github/release.yml` sorts a PR under "Breaking Change" only when it carries the `💔 breaking` label.
 
 ## vX.Y.Z · Python 3.11
@@ -30,9 +30,10 @@ Run it. It finishes the upgrade under your Python 3.11+ without another download
 
 ### Guard behavior changes
 
-- **The interpreter names in three standard directories are protected.** The guard denies writes to `python3` and `python3.11` to `python3.19` in `~/.local/bin`, `/opt/homebrew/bin` and `/usr/local/bin`. Interpreters found only through `PATH` are not protected this way. Two ordinary commands are denied as a side effect, on plugin-only installations too:
+- **The guard's `PATH` search skips directories in the project.** A `PATH` directory in the project, such as an activated virtual environment, supplies no interpreter, because the agent can write there. The check is on the directory where the search finds the candidate. If your only Python 3.11+ is in a project environment, the guard's automatic search skips it and denies every call it checks with "no working Python 3.11+ interpreter outside the project directory". Install one in a standard location with one of the routes above.
+- **The interpreter names in three standard directories are protected.** The guard denies writes to `python3` and `python3.11` to `python3.19` in `~/.local/bin`, `/opt/homebrew/bin` and `/usr/local/bin`. Interpreters found through other `PATH` directories are not protected this way, so prefer a standard location. Two ordinary commands are denied as a side effect, on plugin-only installations too:
   - a copy or install whose destination is one of those directories, such as `cp tool /usr/local/bin/`. Name the destination file: `cp tool /usr/local/bin/tool`.
   - `ln -f` with a protected interpreter as any operand. Create the link without `-f`.
-- **Inline code has a reading limit.** The guard refuses inline code whose write calls (`open(`, `copy(`, `rm(` and the like) take more reading than 262,144 characters plus sixteen times the code's length. It used to read on, which could take the hook past its time limit. Every textual match of such a call counts, including one in a comment or a string. Code whose calls close and do not contain one another is never refused. Nested calls are refused only when more than sixteen of them enclose a large amount of text, about 25 around 32 KiB.
+- **Inline code has a reading limit.** The guard refuses a command whose inline code spends too much reading on write calls (`open(`, `copy(`, `rm(` and the like): more than 262,144 characters, plus sixteen times the length of each piece of inline code. It used to read on, which could take the hook past its time limit. Every textual match of such a call counts, including one in a comment or a string. Code whose calls close and do not contain one another is never refused. Nested calls are refused only when more than sixteen of them enclose a large amount of text, about 25 around 32 KiB.
 
 [ADR 0017](../../../adr/0017-python-311-floor.md) has the reasons and the remaining limits.

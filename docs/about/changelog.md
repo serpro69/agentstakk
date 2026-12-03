@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased · Python 3.11
+
+Not released yet. `kk`, its installer and the permission guard need Python 3.11 or newer. This is the first release that enforces a Python version, and it is a breaking change. The interpreter can sit beside an older `python3`: kk and the guard look for `python3.19` down to `python3.11` in the standard Homebrew, system and uv locations, then on `PATH`, and try `python3` last. [ADR 0017](../adr/0017-python-311-floor.md)
+
+- **Everyone whose system Python is older** installs a Python 3.11+ first: uv on any OS (`uv python install 3.12`), Homebrew on macOS, or the distribution's `python3.11` package. That covers a Mac with only the Command Line Tools Python, RHEL 9 and its rebuilds, Amazon Linux 2023, Ubuntu 22.04 and older hosts. `python3` itself can stay as it is. The guard's search skips interpreters whose directory is in the project, such as a project's virtual environment. [Install](../getting-started/install.md#install)
+- **Plugin-only users** get no installer check first. Once the plugin updates on a host without Python 3.11+, the guard denies every call it checks and names the install routes. [Plugin-only setup](../getting-started/plugin-only.md)
+- **Codex users** review the guard once, because its bundle changed. Close open Codex sessions before upgrading, review the three handlers in `/hooks` in plain `codex`, then start a fresh session. [Codex guard](../providers/codex.md#permission-guard)
+- **Upgrading from v0.27.x or v0.26.x under an older `python3`:** `kk upgrade` stops after staging and prints a command of the form `KK_HOME=<home> <home>/staging/<version>/kk/bin/kk upgrade`. Run it; it finishes the upgrade under your Python 3.11+. Two setups stop before staging instead, with no such command: if your only Python 3.11+ is uv's in `~/.local/bin`, put that directory on `PATH` for the upgrade; if it is a pyenv version selected only by one project's `.python-version`, select it globally. Rolling back to v0.27.x needs Python 3.11+ too, or the retained release's own dispatcher: `<home>/releases/<version>/kk/bin/kk rollback`.
+- **Guard behavior:** the interpreter names in `~/.local/bin`, `/opt/homebrew/bin` and `/usr/local/bin` are protected paths, so a copy into one of those directories must name its destination file, and `ln -f` with a protected interpreter is refused. Inline code whose write calls take too much reading is refused instead of being read up to the hook's time limit. [Guard configuration](../user-guide/configuration.md#guard-configuration)
+
 ## v0.26.0 · Agentstakk
 
 Released November 23, 2026. The project moved from `serpro69/claude-toolbox` to `serpro69/agentstakk`. The workflow plugin and skill prefix keep the name `kk`. This release adds the `kk` command for installation-wide upgrades, provider launchers and offline rollback. [Release notes](https://github.com/serpro69/agentstakk/releases/tag/v0.26.0)
