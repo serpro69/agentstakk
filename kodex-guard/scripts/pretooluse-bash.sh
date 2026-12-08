@@ -17,38 +17,58 @@ trap fail_closed ERR HUP INT TERM
 # Save stdin before command substitution can reuse a closed fd 0.
 exec 3<&0 || fail_closed
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# Builtins only up to workspace.sh, which says where the utilities come from.
+case ${BASH_SOURCE[0]} in
+  */*) SCRIPT_DIR=$(cd -- "${BASH_SOURCE[0]%/*}/" && pwd) ;;
+  *) SCRIPT_DIR=$(pwd) ;;
+esac
 # shellcheck source=kodex-guard/scripts/workspace.sh
 source "$SCRIPT_DIR/workspace.sh"
 REPO_ROOT=$(guard_workspace) || fail_closed
 
-scratch=$(mktemp -d "${TMPDIR:-/tmp}/kk-codex-bash.XXXXXXXX")
-trap 'rm -rf -- "$scratch"' EXIT
-cat <&3 >"$scratch/payload" || fail_closed
+# cat buffers the event the guard reads, so it is not taken from PATH while a
+# standard directory has it. Nor are jq and grep, which decide the legacy
+# routing. Each is resolved where that routing first needs it: a guard denial
+# needs neither here, and a call that capy routes needs no grep.
+utility_resolve mktemp || fail_closed
+mktemp_bin=$utility
+utility_resolve rm || fail_closed
+rm_bin=$utility
+utility_resolve cat || fail_closed
+cat_bin=$utility
+
+scratch=$("$mktemp_bin" -d "${TMPDIR:-/tmp}/kk-codex-bash.XXXXXXXX")
+trap '"$rm_bin" -rf -- "$scratch"' EXIT
+"$cat_bin" <&3 >"$scratch/payload" || fail_closed
 exec 3<&-
 
 export KK_GUARD_PROJECT_ROOT="$REPO_ROOT"
-if bash "$SCRIPT_DIR/guard/guard.sh" --no-bytecode <"$scratch/payload" >"$scratch/decision"; then
+# $BASH is the path this shell was started by, /bin/bash in hooks.json; a bare
+# bash would be looked up on PATH.
+if "$BASH" "$SCRIPT_DIR/guard/guard.sh" --no-bytecode <"$scratch/payload" >"$scratch/decision"; then
   :
 else
   status=$?
   if [[ "$status" == 2 ]]; then
-    cat "$scratch/decision"
+    "$cat_bin" "$scratch/decision"
     exit 2
   fi
   fail_closed
 fi
 
-COMMAND=$(jq -r '.tool_input.command // empty' "$scratch/payload")
+utility_resolve jq "${package_dirs[@]}" || fail_closed
+jq_bin=$utility
+COMMAND=$("$jq_bin" -r '.tool_input.command // empty' "$scratch/payload")
 
 if [ -z "$COMMAND" ]; then
-  cat "$scratch/decision"
+  "$cat_bin" "$scratch/decision"
   exit 0
 fi
 
 deny() {
   printf '%s\n' "$1" >&2
-  jq -n --arg reason "$1" --slurpfile warning "$scratch/decision" \
+  # shellcheck disable=SC2016  # a jq program, with jq's variables
+  "$jq_bin" -n --arg reason "$1" --slurpfile warning "$scratch/decision" \
     '($warning[0] // {}) + {hookSpecificOutput: {hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: $reason}}'
   exit 2
 }
@@ -59,7 +79,8 @@ deny() {
 # remove capy's entries from hooks.json and the legacy routing returns.
 capy_hook_registered() {
   local hooks_json="${REPO_ROOT}/.codex/hooks.json"
-  [[ -f "$hooks_json" ]] && jq -e --arg event "$1" \
+  # shellcheck disable=SC2016  # a jq program, with jq's variable
+  [[ -f "$hooks_json" ]] && "$jq_bin" -e --arg event "$1" \
     '[.hooks[$event][]?.hooks[]?.command // empty] | any(contains("capy codex-launch"))' \
     "$hooks_json" >/dev/null 2>&1
 }
@@ -72,15 +93,17 @@ capy_hook_registered() {
 # the shared guard above has already run and always applies.
 
 if capy_hook_registered PreToolUse; then
-  cat "$scratch/decision"
+  "$cat_bin" "$scratch/decision"
   exit 0
 fi
 
-if grep -qE '\bcurl\b' <<<"$COMMAND"; then
+utility_resolve grep || fail_closed
+grep_bin=$utility
+if "$grep_bin" -qE '\bcurl\b' <<<"$COMMAND"; then
   deny "curl is blocked. Use capy_fetch_and_index(url, source) or capy_execute() instead"
 fi
 
-if grep -qE '\bwget\b' <<<"$COMMAND"; then
+if "$grep_bin" -qE '\bwget\b' <<<"$COMMAND"; then
   deny "wget is blocked. Use capy_fetch_and_index(url, source) or capy_execute() instead"
 fi
 
@@ -93,10 +116,10 @@ INLINE_HTTP_PATTERNS=(
 )
 
 for pattern in "${INLINE_HTTP_PATTERNS[@]}"; do
-  if grep -qF "$pattern" <<<"$COMMAND"; then
+  if "$grep_bin" -qF "$pattern" <<<"$COMMAND"; then
     deny "Inline HTTP ('$pattern') is blocked. Use capy_execute(language, code) instead"
   fi
 done
 
-cat "$scratch/decision"
+"$cat_bin" "$scratch/decision"
 exit 0

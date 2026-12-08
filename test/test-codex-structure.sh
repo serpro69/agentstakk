@@ -45,14 +45,16 @@ jq -e '.name == "kk-guard" and (.version | type == "string")' \
 # The handlers set no timeout. Codex before 0.173.0 ignores onFailure, so there a
 # limit shorter than Codex's 600 seconds would only run a slow call sooner. Add
 # one, as Claude's registration has, once kk requires Codex 0.173.0 or later.
+# The interpreter is named by path: a bare bash would be whatever PATH finds first.
 jq -e '
   (.hooks | keys) == ["PreToolUse"] and
   all(.hooks.PreToolUse[]; (.hooks | length) == 1 and .hooks[0].type == "command" and
-    .hooks[0].onFailure == "block" and (.hooks[0] | has("timeout") | not)) and
+    .hooks[0].onFailure == "block" and (.hooks[0] | has("timeout") | not) and
+    (.hooks[0].command | startswith("/bin/bash \"$PLUGIN_ROOT/scripts/pretooluse-"))) and
   ([.hooks.PreToolUse[].matcher] | sort) ==
     (["Bash", "Edit|Write", "^mcp__[^[:space:]]+__capy_(execute|execute_file|batch_execute)$"] | sort)
 ' "$REPO_ROOT/kodex-guard/hooks/hooks.json" >/dev/null
-log_pass "Guard ships only the three toolbox PreToolUse matchers, each blocking on failure"
+log_pass "Guard ships only the three toolbox PreToolUse matchers, each run by /bin/bash and blocking on failure"
 
 # =============================================================================
 # Section 2: Codex config

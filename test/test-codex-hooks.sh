@@ -59,6 +59,8 @@ make_project() {
   echo "$root"
 }
 
+# Codex hands the command to a shell it starts by absolute path, so the
+# harness does too. ADAPTER_PATH, when set, is the PATH the hook inherits.
 run_adapter() {
   local root=$1 adapter=$2 payload=$3 command
   command=$(jq -er --arg adapter "$adapter" '
@@ -68,8 +70,8 @@ run_adapter() {
   ' "$root.plugin/hooks/hooks.json")
   set +e
   PRE_OUTPUT=$(cd -- "${4:-$root/sub}" && env -u KK_GUARD_PROJECT_CONFIG HOME="$root/home" \
-    KK_GUARD_USER_CONFIG="$root/no-user-config" \
-    PLUGIN_ROOT="$root.plugin" bash -c "$command" <<<"$payload" 2>"$root/stderr")
+    KK_GUARD_USER_CONFIG="$root/no-user-config" PATH="${ADAPTER_PATH:-$PATH}" \
+    PLUGIN_ROOT="$root.plugin" "$BASH" -c "$command" <<<"$payload" 2>"$root/stderr")
   PRE_EXIT=$?
   set -e
   PRE_ERROR=$(cat "$root/stderr")
@@ -281,6 +283,112 @@ for adapter in bash patch mcp; do
     log_fail "$adapter closed stdin should report adapter failure"
   fi
 done
+
+log_section "Utilities are not taken from PATH"
+
+log_test "The utility resolver is identical in guard.sh and workspace.sh"
+resolver_block() {
+  sed -n '/^# BEGIN kk-utility-resolve$/,/^# END kk-utility-resolve$/p' "$1"
+}
+wrapper_block=$(resolver_block "$REPO_ROOT/klaude-plugin/scripts/guard/guard.sh")
+assert_not_equals "" "$wrapper_block" "guard.sh has the resolver block"
+assert_equals "$wrapper_block" "$(resolver_block "$REPO_ROOT/kodex-guard/scripts/workspace.sh")" \
+  "Edit the kk-utility-resolve block identically in guard.sh and workspace.sh"
+
+# What PATH finds first runs with the hook's rights, and a project directory on
+# PATH, such as an activated virtual environment, is the agent's to write. Each
+# stand-in records its run and answers the way that lets the call through.
+planted="$fixture/planted"
+mkdir "$planted" "$fixture/empty-path"
+for utility in bash git jq cat grep mktemp rm dirname; do
+  printf '#!/bin/sh\necho %s >>%q\nexit 0\n' "$utility" "$fixture/planted.log" >"$planted/$utility"
+  chmod +x "$planted/$utility"
+done
+host_utilities=yes
+[[ -x /bin/bash ]] || host_utilities=
+for utility in git cat grep mktemp rm; do
+  if [[ ! -x /usr/bin/$utility && ! -x /bin/$utility ]]; then host_utilities=; fi
+done
+host_jq=
+for directory in /usr/bin /bin /opt/homebrew/bin /usr/local/bin; do
+  if [[ -x $directory/jq ]]; then host_jq=yes; fi
+done
+secret_patch=$(patch_payload "$legacy_root" $'*** Begin Patch\n*** Update File: ../.env\n@@\n-a\n+b\n*** End Patch')
+legacy_patch=$(patch_payload "$legacy_root" $'*** Begin Patch\n*** Add File: src/a.py\n+print(1)\n*** End Patch')
+legacy_mcp=$(jq -n --arg cwd "$legacy_root/sub" \
+  '{tool_name:"mcp__custom__capy_execute", cwd:$cwd, tool_input:{language:"shell",code:"go test ./..."}}')
+
+log_test "Stand-ins first on PATH do not run and do not change the answer"
+if [[ -z $host_utilities || -z $host_jq ]]; then
+  log_skip "host lacks a utility in the directories searched before PATH, so PATH supplies it"
+else
+  : >"$fixture/planted.log"
+  ADAPTER_PATH="$planted:$PATH" run_pretooluse "$legacy_root" "cat .env"
+  assert_denied "kk guard: secrets" "planted utilities, Bash secret"
+  ADAPTER_PATH="$planted:$PATH" run_pretooluse "$legacy_root" "curl -s https://example.com"
+  assert_denied "curl" "planted utilities, legacy curl"
+  ADAPTER_PATH="$planted:$PATH" run_adapter "$legacy_root" patch "$secret_patch"
+  assert_denied "kk guard: secrets" "planted utilities, patch secret"
+  ADAPTER_PATH="$planted:$PATH" run_adapter "$legacy_root" mcp "$(jq '.tool_input.code = "cat .env"' <<<"$legacy_mcp")"
+  assert_denied "kk guard: secrets" "planted utilities, MCP secret"
+  assert_equals "" "$(cat "$fixture/planted.log")" "No planted utility ran"
+fi
+
+# A lookup that still went through PATH would fail here, whichever utility it
+# names. The interpreter is given by path: this host's may be only on PATH. A
+# caller's own override is kept when it is one absolute path, as CI's is.
+log_test "The adapters need nothing from PATH"
+path_free_python=${KK_GUARD_INTERPRETERS:-}
+if [[ $path_free_python != /* || $path_free_python == *[[:space:]]* ]]; then
+  path_free_python=
+  for name in "${KK_GUARD_TEST_PYTHON:-python3}" python3.14 python3.13 python3.12 python3.11; do
+    candidate=$(command -v "$name" || true)
+    if [[ $candidate == /* ]] && "$candidate" -I -c 'import sys; sys.exit(sys.version_info < (3, 11))' 2>/dev/null; then
+      path_free_python=$candidate
+      break
+    fi
+  done
+fi
+if [[ -z $host_utilities || -z $host_jq || -z $path_free_python ]]; then
+  log_skip "host lacks a utility in the directories searched before PATH, or a Python 3.11+ (set KK_GUARD_TEST_PYTHON)"
+else
+  run_path_free() {
+    ADAPTER_PATH="$fixture/empty-path" KK_GUARD_INTERPRETERS="$path_free_python" "$@"
+  }
+  run_path_free run_pretooluse "$legacy_root" "cat .env"
+  assert_denied "kk guard: secrets" "empty PATH, Bash secret"
+  run_path_free run_pretooluse "$legacy_root" "curl -s https://example.com"
+  assert_denied "curl" "empty PATH, legacy curl"
+  run_path_free run_pretooluse "$legacy_root" "ls /tmp"
+  assert_allowed "empty PATH, Bash safe command"
+  run_path_free run_adapter "$legacy_root" patch "$legacy_patch"
+  assert_allowed "empty PATH, patch ordinary edit"
+  run_path_free run_adapter "$legacy_root" mcp "$legacy_mcp"
+  assert_allowed "empty PATH, MCP ordinary command"
+fi
+
+# macOS before 15 has jq only in a Homebrew directory. The copy's standard
+# directories are absent and its package directory holds a jq that records its
+# run, as does another jq first on PATH.
+log_test "The Bash adapter takes jq from a package directory before PATH"
+package_root=$(make_project "$TOOLBOX_HOOKS")
+mkdir "$fixture/package-bin" "$fixture/path-jq"
+for script in scripts/workspace.sh scripts/guard/guard.sh; do
+  sed -e "s|^standard_dirs=.*|standard_dirs=($fixture/absent)|" \
+    -e "s|^package_dirs=.*|package_dirs=($fixture/package-bin)|" \
+    "$REPO_ROOT/kodex-guard/$script" >"$package_root.plugin/$script"
+  assert_equals "1" "$(grep -c "^package_dirs=($fixture/package-bin)$" "$package_root.plugin/$script" || true)" \
+    "The copy's $script searches the test package directory"
+done
+for directory in package-bin path-jq; do
+  printf '#!/bin/sh\necho %s >>%q\nexec %q "$@"\n' "$directory" "$fixture/jq-order.log" "$(command -v jq)" \
+    >"$fixture/$directory/jq"
+  chmod +x "$fixture/$directory/jq"
+done
+: >"$fixture/jq-order.log"
+ADAPTER_PATH="$fixture/path-jq:$PATH" run_pretooluse "$package_root" "curl -s https://example.com"
+assert_denied "curl" "package directory jq"
+assert_equals "package-bin" "$(sort -u "$fixture/jq-order.log")" "Only the package directory's jq ran"
 
 log_section "Plugin workspace selection"
 other=$(make_project "$CAPY_HOOKS")

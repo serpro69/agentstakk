@@ -37,32 +37,51 @@ GUARD_PY="$GUARD_DIR/guard.py"
 GUARD_RUNNER="$GUARD_DIR/run-guard.py"
 [[ -f "$GUARD_RUNNER" ]] || fail_closed "run-guard.py is missing"
 
-# cat, mktemp and rm run by absolute path from the standard directories, which
-# are what command -p searches on Linux and macOS. A file of one of those names
-# in a PATH directory the agent can write would otherwise run here, and cat is
-# what hands the event to the engine. PATH's absolute directories serve only
-# where the standard ones lack the utility (NixOS). Each name is resolved once,
-# by file tests: Bash 3.2 answers command -pv from PATH, and the hash table can
-# hold a PATH answer that command -p then ignores.
+# BEGIN kk-utility-resolve
+# Kept byte-identical in guard.sh and the Codex adapters' workspace.sh by a test.
+# The guard's utilities run by absolute path from the standard directories,
+# which are what command -p searches on Linux and macOS. A file of one of those
+# names in a PATH directory the agent can write would otherwise run here, and
+# cat is what hands the event to the engine. A caller may name further
+# directories to search next: jq has no standard location before macOS 15, and
+# its name in package_dirs is a protected path. PATH's absolute directories
+# serve only where all of those lack the utility, as for a jq installed
+# elsewhere. Each name is resolved by file tests: Bash 3.2 answers command -pv
+# from PATH, and the hash table can hold a PATH answer that command -p then
+# ignores.
 standard_dirs=(/usr/bin /bin)
-utility_resolve() {  # NAME; sets utility
-    local dir rest=${PATH:-}:
-    for dir in "${standard_dirs[@]}"; do
-        if [[ -f $dir/$1 && -x $dir/$1 ]]; then utility=$dir/$1; return 0; fi
+# shellcheck disable=SC2034  # read by the callers, which may be another file
+package_dirs=(/opt/homebrew/bin /usr/local/bin)
+utility_resolve() {  # NAME [DIRECTORY...]; sets utility
+    local name=$1 dir rest=${PATH:-}:
+    shift
+    for dir in "${standard_dirs[@]}" ${@+"$@"}; do
+        if [[ -f $dir/$name && -x $dir/$name ]]; then utility=$dir/$name; return 0; fi
     done
     while [[ $rest == *:* ]]; do
         dir=${rest%%:*}
         rest=${rest#*:}
-        case $dir in /*) if [[ -f $dir/$1 && -x $dir/$1 ]]; then utility=$dir/$1; return 0; fi ;; esac
+        case $dir in /*) if [[ -f $dir/$name && -x $dir/$name ]]; then utility=$dir/$name; return 0; fi ;; esac
     done
     return 1
 }
+# END kk-utility-resolve
 utility_resolve cat || fail_closed "cat is missing"
 cat_bin=$utility
 utility_resolve mktemp || fail_closed "mktemp is missing"
 mktemp_bin=$utility
 utility_resolve rm || fail_closed "rm is missing"
 rm_bin=$utility
+# jq checks the engine's output, so a silent allow never needs it: it is
+# resolved at the first warning or denial. Without jq the check fails.
+jq_bin=
+engine_output_is() {  # jq arguments
+    if [[ -z $jq_bin ]]; then
+        utility_resolve jq "${package_dirs[@]}" || return 1
+        jq_bin=$utility
+    fi
+    "$jq_bin" "$@" >/dev/null 2>&1
+}
 
 # A private directory keeps stdout/stderr separate until the exit status and
 # output contract have been checked. Never forward a crashed engine's output.
@@ -194,17 +213,18 @@ for pass in "${passes[@]}"; do
                 # Silence is the normal allow. A config warning may contain only
                 # systemMessage; an allow decision is never part of the contract.
                 if [[ -s "$scratch/out" ]]; then
-                    jq -e -s 'length == 1 and (.[0] | type == "object" and
+                    engine_output_is -e -s 'length == 1 and (.[0] | type == "object" and
                         keys == ["systemMessage"] and (.systemMessage | type == "string"))' \
-                        "$scratch/out" >/dev/null 2>&1 || fail_closed "malformed engine output"
+                        "$scratch/out" || fail_closed "malformed engine output"
                 fi
                 ;;
             2)
-                if ! jq -e -s --rawfile diagnostics "$scratch/err" '
+                # shellcheck disable=SC2016  # a jq program, with jq's variable
+                if ! engine_output_is -e -s --rawfile diagnostics "$scratch/err" '
                     length == 1 and (.[0].hookSpecificOutput |
                         .hookEventName == "PreToolUse" and .permissionDecision == "deny" and
                         (.permissionDecisionReason | type == "string" and test("\\S"))) and
-                    ($diagnostics | test("\\S"))' "$scratch/out" >/dev/null 2>&1; then
+                    ($diagnostics | test("\\S"))' "$scratch/out"; then
                     # Status 2 without a denial did not come from the engine unless
                     # the interpreter works. A shim that fails this way must not
                     # block every call when a later interpreter works.
