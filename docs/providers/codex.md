@@ -4,7 +4,7 @@
 
 ## Permission guard
 
-The guard needs Bash, `jq` and Python 3.11+, which may be installed beside an older `python3` ([interpreter search](../user-guide/configuration.md#hooks)). Start plain `codex`, open `/hooks`, and review the three managed PreToolUse handlers (Bash, Edit/Write and capy execution). Exit and start a fresh `kk codex` session. Run `kk status --live` for a scratch-session check. A skills-only upgrade reuses the installed guard when its content is unchanged.
+The guard needs Bash, `jq` and Python 3.11+, which may be installed beside an older `python3` ([interpreter search](../user-guide/configuration.md#hooks)). Start plain `codex`, open `/hooks`, and review the three managed PreToolUse handlers (Bash, Edit/Write and capy execution). Exit and start a fresh `kk codex` session. Run `kk status --live` for a scratch-session check. A skills-only upgrade reuses the installed guard when its content is unchanged. Use Codex 0.173.0 or later: earlier versions run a call whose guard handler fails or times out ([hook failures](../user-guide/configuration.md#hooks)).
 
 For example, the stable v0.26.0 release shipped skills version `0.26.0` and guard version `0.26.0-rc.4`. The guard bundle had the same contents as the previously reviewed version, so it kept its version and could reuse that trust.
 

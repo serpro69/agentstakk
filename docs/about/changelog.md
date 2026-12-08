@@ -1,8 +1,15 @@
 # Changelog
 
-## Unreleased · Python 3.11
+## Unreleased · Codex guard failures block
 
-Not released yet. `kk`, its installer and the permission guard need Python 3.11 or newer. This is the first release that enforces a Python version, and it is a breaking change. The interpreter can sit beside an older `python3`: kk and the guard look for `python3.19` down to `python3.11` in the standard Homebrew, system and uv locations, then on `PATH`, and try `python3` last. [ADR 0017](../adr/0017-python-311-floor.md)
+Not released yet. On Codex 0.173.0 and later, a call is refused when its guard handler fails or times out. Until now Codex ran such a call. [Hook failures](../user-guide/configuration.md#hooks)
+
+- **Codex users** review the guard once, because its handlers changed. Close open Codex sessions before upgrading, review the three handlers in `/hooks` in plain `codex`, then start a fresh session. On Codex 0.173.0 and later, every call the guard checks is refused until that review. [Codex guard](../providers/codex.md#permission-guard)
+- **Codex before 0.173.0** still runs a call whose guard handler fails or times out. Update Codex.
+
+## v0.28.0 · Python 3.11
+
+Released December 3, 2026. `kk`, its installer and the permission guard need Python 3.11 or newer. This is the first release that enforces a Python version, and it is a breaking change. The interpreter can sit beside an older `python3`: kk and the guard look for `python3.19` down to `python3.11` in the standard Homebrew, system and uv locations, then on `PATH`, and try `python3` last. [ADR 0017](../adr/0017-python-311-floor.md) · [Release notes](https://github.com/serpro69/agentstakk/releases/tag/v0.28.0)
 
 - **Everyone whose system Python is older** installs a Python 3.11+ first: uv on any OS (`uv python install 3.12`), Homebrew on macOS, or the distribution's `python3.11` package. That covers a Mac with only the Command Line Tools Python, RHEL 9 and its rebuilds, Amazon Linux 2023, Ubuntu 22.04 and older hosts. `python3` itself can stay as it is. The guard's search skips interpreters whose directory is in the project, such as a project's virtual environment. [Install](../getting-started/install.md#install)
 - **Plugin-only users** get no installer check first. Once the plugin updates on a host without Python 3.11+, the guard denies every call it checks and names the install routes. [Plugin-only setup](../getting-started/plugin-only.md)
