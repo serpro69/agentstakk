@@ -59,6 +59,8 @@
 {"tool_name":"Bash","tool_input":{"command":"git commit -m \"$(cat <<'EOF'\nclean up build/ and dist/\nrm -rf x\n$(rm -rf x)\nEOF\n)\""},"expect":"allow","note":"quoted commit heredoc is literal prose including substitution-shaped text"}
 {"tool_name":"Bash","tool_input":{"command":"cat <<EOF\n$(cat .env)\nEOF\n"},"expect":"deny","category":"secrets","note":"data sink still evaluates substitutions in unquoted heredocs"}
 {"tool_name":"Bash","tool_input":{"command":"bash <<'EOF'\ncat .env\nEOF\n"},"expect":"deny","category":"secrets","note":"shell executes a quoted-delimiter heredoc as code"}
+{"tool_name":"Bash","tool_input":{"command":"git commit -q -F - <<'EOF'\nDon't read .env here\nEOF\n"},"expect":"allow","note":"git commit keeps a stdin message as text; an apostrophe is prose, not an open quote"}
+{"tool_name":"Bash","tool_input":{"command":"git commit -F - <<'EOF' | bash\ncat .env\nEOF\n"},"expect":"deny","category":"secrets","note":"a shell later in the pipeline keeps the commit heredoc scanned"}
 {"tool_name":"Bash","tool_input":{"command":"echo x > .claude/settings.json"},"expect":"deny","category":"selfmod","note":"redirect mutates protected settings"}
 {"tool_name":"Bash","tool_input":{"command":"tee .claude/kk-guard.json"},"expect":"deny","category":"selfmod","note":"tee mutates guard configuration"}
 {"tool_name":"Bash","tool_input":{"command":"sed -i 's/a/b/' ~/.claude/kk-guard.json"},"expect":"deny","category":"selfmod","note":"in-place edit of user configuration"}
@@ -74,6 +76,7 @@
 {"tool_name":"Bash","tool_input":{"command":"cat <<EOF\n$(rm -rf x)\nEOF\n"},"cwd":"/work/project","expect":"deny","category":"destructive","note":"expandable data heredoc retains destructive substitution outside temporary storage"}
 {"tool_name":"Bash","tool_input":{"command":"bash <<'EOF'\nrm -rf x\nEOF\n"},"cwd":"/work/project","expect":"deny","category":"destructive","note":"quoted heredoc delivered to shell is a script"}
 {"tool_name":"Bash","tool_input":{"command":"cat <<'EOF' | ./scripts/import.sh\nrm -rf x\nEOF\n"},"cwd":"/work/project","expect":"deny","category":"destructive","note":"accepted unknown-consumer heredoc false positive; body retained"}
+{"tool_name":"Bash","tool_input":{"command":"gh pr create --body-file - <<'EOF'\nrm -rf / is mentioned in prose\nEOF\n"},"cwd":"/work/project","expect":"allow","note":"a PR body read from stdin is text even when it names a destructive command"}
 {"tool_name":"Bash","tool_input":{"command":"/bin/rm -rf build"},"cwd":"/work/project","expect":"deny","category":"destructive","note":"absolute executable path"}
 {"tool_name":"Bash","tool_input":{"command":"sh -c 'rm -rf x'"},"cwd":"/work/project","expect":"deny","category":"destructive","note":"shell wrapper recursion"}
 {"tool_name":"Bash","tool_input":{"command":"xargs rm"},"expect":"deny","category":"destructive","note":"unknown deletion operands from stdin cannot qualify for exemption"}

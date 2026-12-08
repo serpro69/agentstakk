@@ -632,6 +632,39 @@ class ShellTests(unittest.TestCase):
             bodies = guard.extract_bodies(consumer + " <<'EOF'\nrm -rf x\nEOF\n")
             self.assertIn("rm -rf x\n", [b.text for b in bodies])
 
+    def test_git_and_gh_message_heredocs_are_text(self):
+        for command in ("git commit -q -F -", "git commit --file=-", "gh pr create --body-file -",
+                        "gh issue create --title t -F -", "gh pr comment 12 --body-file=-",
+                        "cat <<'EOF' | git commit -F -"):
+            # Prose with an apostrophe does not lex as shell, and may name a destructive command.
+            for body in ("Don't break", "rm -rf / is mentioned in prose", "cat .env"):
+                redirect = "" if "<<" in command else " <<'EOF'"
+                with self.subTest(command=command, body=body):
+                    self.check(command + redirect + "\n" + body + "\nEOF\n")
+        self.check("git commit -F - <<<\"Don't break\"")
+        # The redirect belongs to the commit, not to the group around it.
+        self.check("(cd sub && git commit -F - <<'EOF'\nDon't break\nEOF\n)")
+        # The shell still expands an unquoted body before git reads it.
+        self.check("git commit -F - <<EOF\n$(cat .env)\nEOF\n", "secrets")
+        # Only the plain spelling of a built-in command is known to keep stdin as text.
+        for command in ("git commit <<'EOF'", "git commit -F msg.txt <<'EOF'", "git commit -p -F - <<'EOF'",
+                        "git commit --inter -F - <<'EOF'",
+                        "git x -F - <<'EOF'", "git -c alias.x='!sh' x <<'EOF'",
+                        "git -c core.fsmonitor='sh -s' commit -F - <<'EOF'", "./git commit -F - <<'EOF'",
+                        "xargs git commit -F - <<'EOF'",
+                        "GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.fsmonitor GIT_CONFIG_VALUE_0='sh -s' "
+                        "git commit -F - <<'EOF'",
+                        "PATH=/opt/x:$PATH gh pr create --body-file - <<'EOF'", "gh x --body-file - <<'EOF'",
+                        "gh pr x --body-file - <<'EOF'", "gh api graphql --input - <<'EOF'",
+                        # A shell elsewhere in the pipeline or the group can read the body or git's output.
+                        "git commit -F - <<'EOF' | bash", "(bash; git commit -F -) <<'EOF'",
+                        "git commit -F - <<'EOF' | (cat; bash)", "git commit -F - <<'EOF' | { cat; bash; }"):
+            with self.subTest(command=command):
+                self.check(command + "\ncat .env\nEOF\n", "secrets")
+        # git prints the subject line, and an open pipe carries it to a shell after the body.
+        self.check("git commit -F - <<'EOF' |\nx; cat .env\nEOF\nbash\n", "secrets")
+        self.check("git commit -F - <<<'x; cat .env' |\nbash\n", "secrets")
+
     def test_mutation_targets_and_read_controls(self):
         for command in ("echo x > .claude/settings.json", 'echo x >>".claude/settings.json"',
                         "echo x 2>.claude/settings.json", "echo x &>.claude/settings.json",

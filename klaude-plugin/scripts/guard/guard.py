@@ -813,6 +813,16 @@ SHELLS = {"sh", "bash", "zsh", "ksh", "dash", "ash", "fish", "csh", "tcsh"}
 INTERPRETERS = {"python", "python2", "python3", "pythonw", "perl", "ruby", "node",
                 "deno", "bun", "osascript", "rscript", "r", "php", "lua", "julia"}
 DATA_SINKS = {"cat", "tee", "printf"}
+# Built-in commands that keep a `-F -` file as message text and never run it,
+# with the long spelling of -F. Any other subcommand may be an alias or an
+# extension that starts a shell; gh accepts aliases under `pr` and `issue` too.
+STDIN_TEXT = {
+    ("git", "commit"): "--file",
+    ("gh", "pr", "create"): "--body-file", ("gh", "pr", "edit"): "--body-file",
+    ("gh", "pr", "comment"): "--body-file", ("gh", "pr", "review"): "--body-file",
+    ("gh", "pr", "merge"): "--body-file", ("gh", "issue", "create"): "--body-file",
+    ("gh", "issue", "edit"): "--body-file", ("gh", "issue", "comment"): "--body-file",
+}
 MAX_SHELL_DEPTH = 32
 
 
@@ -941,6 +951,32 @@ def command_position_tokens(text: str) -> Iterator[str]:
             yield basename(words[index])
 
 
+def reads_stdin_as_text(words: Sequence[str]) -> bool:
+    """A STDIN_TEXT command given `-F -`, spelled plainly.
+
+    Anything before the program, a path to it or an option before the
+    subcommand keeps the body scanned: xargs turns stdin into arguments, `./git`
+    is some other program, and `git -c` can name one that reads stdin. Git and
+    gh configuration already in place is not read, so a program it names that
+    reads stdin goes unseen.
+    """
+    if list(program_indices(words)) != [0]:
+        return False
+    command = next((key for key in STDIN_TEXT if tuple(words[:len(key)]) == key), None)
+    if command is None:
+        return False
+    args = list(words[len(command):])
+    # `git commit -p` answers its prompts from stdin before it reads the message.
+    # Git accepts a long option cut short, such as `--inter`.
+    if command[0] == "git" and any(
+            re.fullmatch(r"-[A-Za-z]*p[A-Za-z]*", arg)
+            or (len(arg) > 2 and ("--patch".startswith(arg) or "--interactive".startswith(arg))) for arg in args):
+        return False
+    option = STDIN_TEXT[command]
+    return any(arg in ("-F-", option + "=-") or (arg in ("-F", option) and value == "-")
+               for arg, value in zip(args, args[1:] + [""]))
+
+
 def _heredoc_consumer(tokens: Sequence[ShellToken], position: int) -> str:
     # Inspect the whole pipeline: `cat <<EOF | ./import.sh` feeds executable
     # or unknown input even though the first process is a known data sink.
@@ -950,15 +986,17 @@ def _heredoc_consumer(tokens: Sequence[ShellToken], position: int) -> str:
     end = position
     while end < len(tokens) and not (tokens[end].operator and tokens[end].value in CHAIN_SEPARATORS):
         end += 1
-    programs: List[str] = []
+    # A redirect on a group feeds all of its commands. A group after a pipe can
+    # hold a shell past the separator this scan stops at, and so can the line
+    # after a pipe that ends this one: `git commit` prints its subject line.
+    unseen = (any(token.raw in ("(", ")", "{", "}") for token in tokens[start:end])
+              or (tokens[end - 1].operator and tokens[end - 1].value in {"|", "|&"}))
     for segment in split_segments(tokens[start:end]):
         words = command_words(segment)
         index = program_index(words)
-        if index is not None:
-            programs.append(basename(words[index]))
-    for program in programs:
-        if program not in DATA_SINKS:
-            return program
+        if index is not None and basename(words[index]) not in DATA_SINKS and (
+                unseen or not reads_stdin_as_text(words)):
+            return basename(words[index])
     return "cat"  # all data sinks, or a redirection without a command
 
 
