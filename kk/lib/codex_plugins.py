@@ -20,8 +20,6 @@ from .guard_identity import MANIFEST, guard_identity, with_version
 
 PLUGINS = {"kk": "kodex-plugin", "kk-guard": "kodex-guard"}
 GUARD_ID = "kk-guard@" + MARKETPLACE
-# The full inventory may wait for the remote catalog before listing local plugins.
-INVENTORY_TIMEOUT = 120
 
 
 def saved_receipt(record: StateRecord, directory: str | Path, name: str) -> JSONObject:
@@ -95,9 +93,9 @@ def executable() -> str:
     return os.path.abspath(found)
 
 
-def vendor(home: Path, directory: str | Path, *args: str, timeout: float = 30) -> Any:
+def vendor(home: Path, directory: str | Path, *args: str) -> Any:
     result = subprocess.run([executable(), "plugin", *args, "--json"], cwd=home,
-                            env=dict(os.environ, CODEX_HOME=str(directory)), timeout=timeout,
+                            env=dict(os.environ, CODEX_HOME=str(directory)), timeout=30,
                             stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, check=True, text=True)
     return json.loads(result.stdout)
 

@@ -166,17 +166,21 @@ class LaunchNotice(InstallFixture):
 
 
 class InstallationStatus(InstallFixture):
-    def test_slow_codex_inventory_still_checks_all_marketplaces(self):
-        installed = [{"pluginId": "kk-guard@claude-toolbox", "enabled": True}]
+    def test_codex_inventory_names_every_marketplace_it_checks(self):
+        managed = {"pluginId": "kk-guard@agentstakk-local", "enabled": True}
+        former = {"pluginId": "kk-guard@claude-toolbox", "enabled": True}
+        asked = []
 
-        def slow_list(args, **kwargs):
-            self.assertEqual(args[1:], ["plugin", "list", "--json"])
-            if kwargs["timeout"] < 69:
-                raise subprocess.TimeoutExpired(args, kwargs["timeout"])
-            return subprocess.CompletedProcess(args, 0, json.dumps({"installed": installed}))
+        def named_list(args, **kwargs):
+            # An unfiltered list waits for Codex's remote catalog, which took over two minutes.
+            self.assertEqual([*args[1:4], *args[5:]], ["plugin", "list", "--marketplace", "--json"])
+            asked.append(args[4])
+            rows = [row for row in (managed, former) if row["pluginId"].endswith("@" + args[4])]
+            return subprocess.CompletedProcess(args, 0, json.dumps({"installed": rows}))
 
-        with patch.dict(os.environ, self.env), patch.object(cli.codex_plugins.subprocess, "run", side_effect=slow_list):
-            self.assertEqual(cli.mixed.inventory("codex", self.root, self.env["CODEX_HOME"]), installed)
+        with patch.dict(os.environ, self.env), patch.object(cli.codex_plugins.subprocess, "run", side_effect=named_list):
+            self.assertEqual(cli.mixed.inventory("codex", self.root, self.env["CODEX_HOME"]), [managed, former])
+        self.assertEqual(sorted(asked), ["agentstakk", "agentstakk-local", "claude-toolbox", "toolbox"])
 
     def test_claude_readiness_requires_source_and_effective_settings(self):
         self.install()

@@ -16,6 +16,10 @@ from .state import StateRecord
 GIT_GUARD = "kk-guard@" + claude.PUBLIC_MARKETPLACE
 PUBLIC_GUARDS = (GIT_GUARD, "kk-guard@" + claude.FORMER_PUBLIC_MARKETPLACE)
 OTHER_GUARDS = (*PUBLIC_GUARDS, "kk-guard@" + claude.PILOT_MARKETPLACE)
+# Every Codex plugin kk looks for comes from one of these. An unfiltered list also
+# waits for the remote catalog, which holds none of them and can take minutes.
+CODEX_MARKETPLACES = tuple(dict.fromkeys(
+    plugin.split("@")[1] for plugin in (codex_plugins.GUARD_ID, *claude.OTHER_PLUGINS, *OTHER_GUARDS)))
 
 
 def is_pilot_catalog(path: Path) -> bool:
@@ -59,7 +63,8 @@ def inventory(tool: str, workspace: Path, directory: Path | None) -> list[JSONOb
         return claude.vendor(workspace, "list")
     if directory is None:
         raise ValueError("the Codex inventory needs a CODEX_HOME")
-    return codex_plugins.vendor(workspace, directory, "list", timeout=codex_plugins.INVENTORY_TIMEOUT)["installed"]
+    return [row for marketplace in CODEX_MARKETPLACES
+            for row in codex_plugins.vendor(workspace, directory, "list", "--marketplace", marketplace)["installed"]]
 
 
 def other_copies(tool: str, rows: list[JSONObject]) -> list[Install]:
