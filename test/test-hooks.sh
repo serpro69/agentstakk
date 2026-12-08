@@ -304,14 +304,15 @@ log_test "Only a shim that exits 2 denies with the install hint"
 run_guard "$read_payload" KK_GUARD_INTERPRETERS="$INTERPRETER_FIXTURE" GUARD_FIXTURE_MODE=failing-shim
 assert_deny "no working Python 3.11+ interpreter; install Python 3.11 or newer"
 # The wrapper buffers the event with cat. A cat that PATH finds first, in a
-# directory the agent can write, would choose what the engine reads.
-log_test "cat, mktemp and rm are not taken from PATH"
+# directory the agent can write, would choose what the engine reads. jq checks
+# the denial, and whatever runs in its place runs with the hook's rights.
+log_test "cat, mktemp, rm and jq are not taken from PATH"
 mkdir "$guard_test_dir/planted" "$guard_test_dir/planted-scratch"
-for utility in cat mktemp rm; do
+for utility in cat mktemp rm jq; do
   case $utility in
     cat) body="printf '%s' '$read_payload'" ;;
     mktemp) body="printf '%s\\n' '$guard_test_dir/planted-scratch'" ;;
-    rm) body=":" ;;
+    rm | jq) body=":" ;;
   esac
   printf '#!/bin/sh\necho %s >>%q\n%s\n' "$utility" "$guard_test_dir/planted.log" "$body" >"$guard_test_dir/planted/$utility"
   chmod +x "$guard_test_dir/planted/$utility"
@@ -321,24 +322,30 @@ host_utilities=yes
 for utility in cat mktemp rm; do
   if [[ ! -x /usr/bin/$utility && ! -x /bin/$utility ]]; then host_utilities=; fi
 done
-if [[ -z $host_utilities ]]; then
-  log_skip "host lacks cat, mktemp or rm in /usr/bin and /bin, so PATH supplies them"
+# jq is also taken from the Homebrew directories, where macOS before 15 has it.
+host_jq=
+for directory in /usr/bin /bin /opt/homebrew/bin /usr/local/bin; do
+  if [[ -x $directory/jq ]]; then host_jq=yes; fi
+done
+if [[ -z $host_utilities || -z $host_jq ]]; then
+  log_skip "host lacks cat, mktemp, rm or jq in the directories searched before PATH, so PATH supplies them"
 else
   run_guard "$secret_payload" PATH="$guard_test_dir/planted:$PATH"
   assert_deny "secrets"
   assert_equals "" "$(cat "$guard_test_dir/planted.log")" "No planted utility ran"
 fi
-# A host whose standard directories lack them (NixOS) takes them from PATH.
-# The copy's standard directories are absent, and stand-ins on PATH record
-# their own runs before handing over to the real utility.
-log_test "Where the standard directories lack cat, mktemp and rm, PATH supplies them"
+# A host whose searched directories lack them takes them from PATH.
+# The copy's standard and package directories are absent, and stand-ins on
+# PATH record their own runs before handing over to the real utility.
+log_test "Where the searched directories lack cat, mktemp, rm and jq, PATH supplies them"
 utility_guard="$guard_test_dir/utility-guard"
 cp -R "$(dirname "$GUARD")" "$utility_guard"
-sed "s|^standard_dirs=.*|standard_dirs=($guard_test_dir/absent)|" "$GUARD" >"$utility_guard/guard.sh"
-assert_equals "1" "$(grep -c "^standard_dirs=($guard_test_dir/absent)$" "$utility_guard/guard.sh" || true)" \
-  "The copy's standard directories are rewritten"
+sed -e "s|^standard_dirs=.*|standard_dirs=($guard_test_dir/absent)|" \
+  -e "s|^package_dirs=.*|package_dirs=($guard_test_dir/absent)|" "$GUARD" >"$utility_guard/guard.sh"
+assert_equals "2" "$(grep -cE "^(standard|package)_dirs=\($guard_test_dir/absent\)$" "$utility_guard/guard.sh" || true)" \
+  "The copy's standard and package directories are rewritten"
 mkdir "$guard_test_dir/path-utilities"
-for utility in cat mktemp rm; do
+for utility in cat mktemp rm jq; do
   printf '#!/bin/sh\necho %s >>%q\nexec %q "$@"\n' "$utility" "$guard_test_dir/path-utilities.log" \
     "$(command -v "$utility")" >"$guard_test_dir/path-utilities/$utility"
   chmod +x "$guard_test_dir/path-utilities/$utility"
@@ -348,8 +355,27 @@ GUARD="$utility_guard/guard.sh" run_guard "$secret_payload" PATH="$guard_test_di
 assert_deny "secrets"
 GUARD="$utility_guard/guard.sh" run_guard "$read_payload" PATH="$guard_test_dir/path-utilities:$PATH"
 assert_allow
-assert_equals "cat mktemp rm" "$(sort -u "$guard_test_dir/path-utilities.log" | paste -sd ' ' -)" \
+assert_equals "cat jq mktemp rm" "$(sort -u "$guard_test_dir/path-utilities.log" | paste -sd ' ' -)" \
   "The PATH utilities ran"
+# macOS before 15 has jq only in a Homebrew directory, which is searched
+# before PATH. Both stand-ins record their run and hand over to the real jq.
+log_test "jq in a package directory is used before one on PATH"
+package_guard="$guard_test_dir/package-guard"
+cp -R "$(dirname "$GUARD")" "$package_guard"
+mkdir "$guard_test_dir/package-bin" "$guard_test_dir/path-jq"
+sed -e "s|^standard_dirs=.*|standard_dirs=($guard_test_dir/absent)|" \
+  -e "s|^package_dirs=.*|package_dirs=($guard_test_dir/package-bin)|" "$GUARD" >"$package_guard/guard.sh"
+assert_equals "1" "$(grep -c "^package_dirs=($guard_test_dir/package-bin)$" "$package_guard/guard.sh" || true)" \
+  "The copy searches the test package directory"
+for directory in package-bin path-jq; do
+  printf '#!/bin/sh\necho %s >>%q\nexec %q "$@"\n' "$directory" "$guard_test_dir/jq-order.log" \
+    "$(command -v jq)" >"$guard_test_dir/$directory/jq"
+  chmod +x "$guard_test_dir/$directory/jq"
+done
+: >"$guard_test_dir/jq-order.log"
+GUARD="$package_guard/guard.sh" run_guard "$secret_payload" PATH="$guard_test_dir/path-jq:$PATH"
+assert_deny "secrets"
+assert_equals "package-bin" "$(sort -u "$guard_test_dir/jq-order.log")" "Only the package directory's jq ran"
 log_test "Without cat in the standard directories or on PATH, the guard denies"
 mkdir "$guard_test_dir/bash-only"
 ln -s "$(command -v bash)" "$guard_test_dir/bash-only/bash"
@@ -588,9 +614,18 @@ mkdir "$guard_test_dir/path"
 for utility in bash dirname mktemp cat rm; do
   ln -s "$(command -v "$utility")" "$guard_test_dir/path/$utility"
 done
-run_guard "$read_payload" PATH="$guard_test_dir/path" \
+# The copy searches no directory before PATH, and this PATH has no jq.
+GUARD="$utility_guard/guard.sh" run_guard "$read_payload" PATH="$guard_test_dir/path" \
   KK_GUARD_INTERPRETERS="$INTERPRETER_FIXTURE" GUARD_FIXTURE_MODE=malformed
 assert_deny "malformed engine output"
+log_test "Missing jq denies a call the engine denied"
+GUARD="$utility_guard/guard.sh" run_guard "$secret_payload" PATH="$guard_test_dir/path" \
+  KK_GUARD_INTERPRETERS="$TEST_PYTHON"
+assert_deny "malformed engine denial or missing stderr reason"
+log_test "Missing jq leaves a silent allow alone"
+GUARD="$utility_guard/guard.sh" run_guard "$read_payload" PATH="$guard_test_dir/path" \
+  KK_GUARD_INTERPRETERS="$TEST_PYTHON"
+assert_allow
 
 # =============================================================================
 # Section 4: capy.sh — Graceful degradation

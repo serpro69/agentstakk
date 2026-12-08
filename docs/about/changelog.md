@@ -6,6 +6,10 @@ Not released yet. On Codex 0.173.0 and later, a call is refused when its guard h
 
 - **Codex users** review the guard once, because its handlers changed. Close open Codex sessions before upgrading, review the three handlers in `/hooks` in plain `codex`, then start a fresh session. On Codex 0.173.0 and later, every call the guard checks is refused until that review. [Codex guard](../providers/codex.md#permission-guard)
 - **Codex before 0.173.0** still runs a call whose guard handler fails or times out. Update Codex.
+- **The guard no longer runs `bash`, `git`, `jq`, `cat`, `grep`, `mktemp` or `rm` from `PATH`** while a standard directory has them. Until now the Codex adapters took all of them from `PATH`, and the wrapper took `jq`. A file of one of those names in a `PATH` directory the agent can write, such as an activated virtual environment in the project, ran in the hook: a `bash` there replaced the Codex guard, and a `cat` there chose what it read. [Hooks](../user-guide/configuration.md#hooks) · [ADR 0017](../adr/0017-python-311-floor.md)
+- **NixOS** loses the Codex guard, which Codex now starts with `/bin/bash`. The Claude hook already needed `/bin/bash`.
+- **macOS needs a working `/usr/bin/git`** for the Codex guard, which now runs it before any `git` on `PATH`. Without the Command Line Tools or Xcode, or after a macOS upgrade has invalidated them, the guard refuses every call it checks; `xcode-select --install` is one remedy. On any host, the same holds for a repository in a format the standard `git` is too old to read.
+- **Guard behavior:** the name `jq` in `/opt/homebrew/bin` and `/usr/local/bin` is a protected path, as the interpreter names there are. [Protected configuration](../user-guide/configuration.md#protected-configuration)
 
 ## v0.28.0 · Python 3.11
 

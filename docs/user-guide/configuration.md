@@ -149,13 +149,15 @@ The guard blocks mutations of these paths, including moving their parent directo
 - `$XDG_CONFIG_HOME/kk/config.json`
 - Each path recorded in `$KK_HOME/state.json` under `installed_paths`, including the `~/.local/bin/kk` launcher, the opt-in Codex rules file and toolbox sub-agents.
 - `$CODEX_HOME/plugins/cache/**`
+- `/opt/homebrew/bin/jq`
+- `/usr/local/bin/jq`
 - In `/opt/homebrew/bin`, the interpreter names the guard may run: `python3`, `python3.11`, `python3.12`, `python3.13`, `python3.14`, `python3.15`, `python3.16`, `python3.17`, `python3.18`, `python3.19`
 - In `/usr/local/bin`, the interpreter names the guard may run: `python3`, `python3.11`, `python3.12`, `python3.13`, `python3.14`, `python3.15`, `python3.16`, `python3.17`, `python3.18`, `python3.19`
 - In `~/.local/bin`, the interpreter names the guard may run: `python3`, `python3.11`, `python3.12`, `python3.13`, `python3.14`, `python3.15`, `python3.16`, `python3.17`, `python3.18`, `python3.19`
 
 The toolbox home defaults to `${XDG_DATA_HOME:-~/.local/share}/kk`. The configuration and Codex homes default to `~/.config` and `~/.codex`. A file in a shared directory becomes protected when the installer records its exact path. Reads still follow the secrets policy.
 
-When copying or installing an unrelated executable into a directory that holds a protected name, such as `~/.local/bin/` or `/usr/local/bin/`, name its destination file explicitly. A directory-only destination is checked as a parent of every protected path inside it: the interpreter names above and, on a machine installation, the `kk` launcher. `ln -f` checks each of its operands as a target, so a forced link that points to a protected interpreter is refused; create the link without `-f`. Both rules apply to plugin-only installations too.
+When copying or installing an unrelated executable into a directory that holds a protected name, such as `~/.local/bin/` or `/usr/local/bin/`, name its destination file explicitly. A directory-only destination is checked as a parent of every protected path inside it: the interpreter names and `jq` above and, on a machine installation, the `kk` launcher. `ln -f` checks each of its operands as a target, so a forced link that points to a protected interpreter or `jq` is refused; create the link without `-f`. Both rules apply to plugin-only installations too.
 
 Project config may add paths under `selfmod`. To let an agent edit settings or guard files for one checkout, the user can add this entry to `~/.claude/kk-guard.json` (substitute the absolute project path):
 
@@ -233,7 +235,17 @@ The Codex guard plugin registers its three handlers with `onFailure: "block"` to
 
 Checked with Codex 0.174.0 on 2026-12-08: a `PreToolUse` handler that slept past its limit let the command run without `onFailure: "block"`, and stopped it with the setting. That handler was set on the command line; for a plugin's handlers the setting, and the refusal after a guard change, were traced in Codex's source, not run. Codex 0.172.0 loads the three handlers with the setting present; its handling of a failed handler was also read from source.
 
-The wrapper runs the standard-library-only engine with `-I -S`, isolating Python environment/user-site settings and skipping unused site startup. It runs `cat`, `mktemp` and `rm` from `/usr/bin` or `/bin`, and from `PATH` only where neither has them, as on NixOS; it finds `jq` through `PATH`. It looks for an interpreter in three passes and runs the first one that works:
+The wrapper runs the standard-library-only engine with `-I -S`, isolating Python environment/user-site settings and skipping unused site startup. It runs `cat`, `mktemp`, `rm` and `jq` from `/usr/bin` or `/bin`, and from `PATH` only where neither has them. For `jq`, which macOS before 15 does not ship, it also tries `/opt/homebrew/bin` and `/usr/local/bin` before `PATH`, and the name `jq` in those two directories is a [protected path](#protected-configuration). A file of one of these names in a `PATH` directory the agent can write, such as an activated virtual environment in the project, therefore does not run in the hook. `jq` is needed only for a warning or a denial; without it those calls are denied.
+
+The Codex adapters find `git`, `cat`, `mktemp`, `rm`, `jq` and `grep` the same way, and Codex starts them with `/bin/bash`. Two hosts are affected:
+
+- **NixOS** has no `/bin/bash`, so the Codex guard cannot start there. On Codex 0.173.0 and later every call it checks is refused; earlier versions run the call unguarded. The Claude hook has the same requirement.
+- **macOS needs a working `/usr/bin/git`**, which the Command Line Tools or Xcode supply. The adapters run it before any `git` on `PATH`. Without the tools it is a stub that fails, and after a macOS upgrade it can fail with `xcrun: error: invalid active developer path` until they are reinstalled. The adapters then refuse every call with "unable to determine workspace" and Git's message. `xcode-select --install` is one remedy.
+- **A repository the standard `git` cannot read** is refused the same way on any host: for example one created by a newer `git` with the reftable or SHA-256 format. A newer `git` on `PATH` no longer serves it.
+
+The `PATH` fallback is not filtered: on a host that lacks one of these utilities in every directory searched first, a file of that name in any absolute `PATH` directory serves, including one inside the project.
+
+The wrapper looks for an interpreter in three passes and runs the first one that works:
 
 1. `python3.19` down to `python3.11` in `/opt/homebrew/bin`, `/usr/local/bin`, `/usr/bin` and `~/.local/bin`, the default locations of Homebrew, distribution packages and uv.
 2. The same names in each directory on `PATH`. Passes 1 and 2 go by version first: every directory is tried for `python3.19` before any is tried for `python3.18`.
