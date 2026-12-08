@@ -3,15 +3,15 @@
     "PreToolUse": [
       {
         "matcher": "Bash",
-        "hooks": [{"type": "command", "command": "bash \"$PLUGIN_ROOT/scripts/pretooluse-bash.sh\""}]
+        "hooks": [{"type": "command", "command": "bash \"$PLUGIN_ROOT/scripts/pretooluse-bash.sh\"", "onFailure": "block"}]
       },
       {
         "matcher": "Edit|Write",
-        "hooks": [{"type": "command", "command": "bash \"$PLUGIN_ROOT/scripts/pretooluse-patch.sh\""}]
+        "hooks": [{"type": "command", "command": "bash \"$PLUGIN_ROOT/scripts/pretooluse-patch.sh\"", "onFailure": "block"}]
       },
       {
         "matcher": "^mcp__[^[:space:]]+__capy_(execute|execute_file|batch_execute)$",
-        "hooks": [{"type": "command", "command": "bash \"$PLUGIN_ROOT/scripts/pretooluse-mcp.sh\""}]
+        "hooks": [{"type": "command", "command": "bash \"$PLUGIN_ROOT/scripts/pretooluse-mcp.sh\"", "onFailure": "block"}]
       }
     ]
   }

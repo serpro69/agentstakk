@@ -42,13 +42,17 @@ jq -e '[.plugins[] | select(.name == "kk-guard")] | length == 1 and
   "$REPO_ROOT/.agents/plugins/marketplace.json" >/dev/null
 jq -e '.name == "kk-guard" and (.version | type == "string")' \
   "$REPO_ROOT/kodex-guard/.codex-plugin/plugin.json" >/dev/null
+# The handlers set no timeout. Codex before 0.173.0 ignores onFailure, so there a
+# limit shorter than Codex's 600 seconds would only run a slow call sooner. Add
+# one, as Claude's registration has, once kk requires Codex 0.173.0 or later.
 jq -e '
   (.hooks | keys) == ["PreToolUse"] and
-  all(.hooks.PreToolUse[]; (.hooks | length) == 1 and .hooks[0].type == "command") and
+  all(.hooks.PreToolUse[]; (.hooks | length) == 1 and .hooks[0].type == "command" and
+    .hooks[0].onFailure == "block" and (.hooks[0] | has("timeout") | not)) and
   ([.hooks.PreToolUse[].matcher] | sort) ==
     (["Bash", "Edit|Write", "^mcp__[^[:space:]]+__capy_(execute|execute_file|batch_execute)$"] | sort)
 ' "$REPO_ROOT/kodex-guard/hooks/hooks.json" >/dev/null
-log_pass "Guard ships only the three toolbox PreToolUse matchers"
+log_pass "Guard ships only the three toolbox PreToolUse matchers, each blocking on failure"
 
 # =============================================================================
 # Section 2: Codex config
