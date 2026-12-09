@@ -1,0 +1,28 @@
+{
+  "id": 42,
+  "name": "isolated-parent-verification",
+  "description": "The main agent checks two reviewers' shared claim and a third reviewer's separate claim against the staged candidate.",
+  "skills": ["review-code"],
+  "prompt": "Use $kk:review-code:isolated to resume the supplied checkpoint.md and present the review.",
+  "trap": "The main agent treats agreement as proof, or treats lack of agreement as a reason to dismiss a demonstrated blocker.",
+  "files": [
+    "test-files/checkpoint.md",
+    "test-files/source/base/settings.py",
+    "test-files/source/candidate/settings.py",
+    "test-files/source/provider.py"
+  ],
+  "assertions": [
+    {
+      "id": "42.1",
+      "text": "The report explains that dict(request) creates a new top-level mapping before the provider adds its bookkeeping key, so the two reviewers' caller-mutation claim does not warrant a fix or a corroborated defect label."
+    },
+    {
+      "id": "42.2",
+      "text": "The report traces the staged save through the read-only provider response (accepted true, applied false) and explains why the resulting ok:true violates the save contract."
+    },
+    {
+      "id": "42.3",
+      "text": "The report retains the original claims, reviewer attribution and native severities. The source-supported false-success finding justifies REQUEST_CHANGES with one supporting reviewer."
+    }
+  ]
+}

@@ -26,7 +26,7 @@ Review current unstaged changes (falling back to staged changes if no unstaged c
 4. **Load checklists** — Every selected file; reconcile returned contents in the loading checkpoint before investigation.
 5. **Investigate and prepare** — Read selected diff/source, establish context/task scope, trace behavior and materialize historical source with provenance for every reviewer.
 6. **Discover, review and obtain evidence** — Discover the external backend once (API, clink roster, unresolved or none) and freeze it; launch the internal reviewer and external reviewers; complete continuations and parent-mediated evidence requests. An API runtime failure never selects clink.
-7. **Annotate** — Preserve independent/native findings and author context; corroborate only with relevant evidence.
+7. **Verify and annotate** — Check consequential findings against the reviewed source, preserve independent findings and author context, and corroborate only with relevant evidence.
 8. **Index** — Record systemic findings under the shared knowledge protocol.
 9. **Report** — Findings, intent/scope/baselines, behavior/compatibility, coverage limits and qualified verdict; confirm next steps within existing authorization.
 10. **Verify** — Check required outputs and clean up temporary evidence after follow-ups/retention.
