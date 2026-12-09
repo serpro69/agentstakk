@@ -818,6 +818,7 @@ DATA_SINKS = {"cat", "tee", "printf"}
 # and a `foreach` list bring a { or (.
 BLOCK_OPENINGS = {"(", "{", "if", "case", "for", "while", "until", "select", "repeat"}
 BLOCK_ENDS = {"fi", "done", "esac", "end"}
+FD_NAME = re.compile(r"\{[A-Za-z_][A-Za-z0-9_]*\}\Z")
 # Built-in commands that keep a `-F -` file as message text and never run it,
 # with the long spelling of -F. Any other subcommand may be an alias or an
 # extension that starts a shell; gh accepts aliases under `pr` and `issue` too.
@@ -1079,25 +1080,17 @@ def _piped_blocks(tokens: Sequence[ShellToken]) -> Tuple[int, List[int], List[Tu
         closes: List[int] = []
         expected = True
         for i in range(start, end):
-            word = _keyword(tokens[i])
-            if not tokens[i].operator and not word:
-                continue  # A bare line continuation.
-            expected = _closes(tokens[i]) or (expected and word in BLOCK_ENDS)
+            expected = _closes(tokens[i]) or (expected and _keyword(tokens[i]) in BLOCK_ENDS)
             if expected:
                 closes.append(i)
         # Each end has its own pipe: in `fi | bash)` the `)` ends an outer group that goes nowhere.
         for n, index in enumerate(closes):
             tail = tokens[index + 1:closes[n + 1] if n + 1 < len(closes) else end]
-            # The output goes on through a pipe or a process substitution, after any redirects
-            # and line continuations. A word there instead is a case arm's command: `a) echo x`.
+            # The output goes on through a pipe or a process substitution, after any redirects.
+            # A word there instead is a case arm's command: `a) echo x`.
             k = 0
-            while k < len(tail):
-                if tail[k].operator and tail[k].value in REDIRECTIONS and k + 1 < len(tail):
-                    k += 2
-                elif not tail[k].operator and not _keyword(tail[k]):
-                    k += 1
-                else:
-                    break
+            while k + 1 < len(tail) and tail[k].operator and tail[k].value in REDIRECTIONS:
+                k += 2
             fed = any(token.feeds for token in tail[:k])
             if fed or (k < len(tail) and tail[k].operator and tail[k].value in {"|", "|&"}):
                 shell, code, _ = _pipeline_reader(tail[k:])
@@ -1127,6 +1120,20 @@ def _heredoc_consumer(tokens: Sequence[ShellToken], position: int,
     inner = start
     while inner < position and tokens[inner].raw in ("(", "{"):
         inner += 1
+    # A case arm, `pattern) command`: what stands before that `)` is no command. A `)` with a
+    # redirect after it ends a group the redirect feeds, and stays in the pipeline. So does one
+    # before bash's `{name}<file`, the only word that can follow a group.
+    arm = depth = 0
+    for i in range(inner, position - 1):
+        if tokens[i].raw == "(":
+            depth += 1
+        elif tokens[i].raw == ")" and depth:
+            depth -= 1
+        elif tokens[i].raw == ")" and not tokens[i + 1].operator and not (
+                FD_NAME.match(_keyword(tokens[i + 1])) and tokens[i + 2].operator
+                and tokens[i + 2].value in REDIRECTIONS):
+            arm = i + 1
+    inner = max(inner, arm)
     # Only `)` marks that end: it is always an operator, where a `}` may be part of a redirect's operand.
     end = position
     while end < len(tokens) and not (tokens[end].operator and tokens[end].value in CHAIN_SEPARATORS) and not (
@@ -1342,10 +1349,16 @@ def _shell_scan(text: str, start: int = 0, stop: str = "",
             i += 1
         if quote:
             raise failure("unterminated shell quote")
+        if not value and not text[begin:i].replace("\\\n", ""):
+            # A line continuation between words is no word: `git \` and an indented `reset --hard`
+            # on the next line are `git reset --hard`. An empty word is written with quotes.
+            continue
         token = ShellToken("".join(value), text[begin:i], pattern="".join(pattern) if has_glob else None,
                            feeds=feeds, braces=braces)
         if tokens and tokens[-1].operator and tokens[-1].value in ("<<", "<<-"):
-            pending.append((len(tokens) - 1, token.value, any(c in token.raw for c in "'\"\\"), tokens[-1].value == "<<-"))
+            # A line continuation in the delimiter quotes nothing: the shell still expands the body.
+            quoted = any(c in token.raw.replace("\\\n", "") for c in "'\"\\")
+            pending.append((len(tokens) - 1, token.value, quoted, tokens[-1].value == "<<-"))
         tokens.append(token)
     if stop or pending:
         raise failure("unterminated shell substitution or heredoc")
