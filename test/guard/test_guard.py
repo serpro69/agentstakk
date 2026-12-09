@@ -632,6 +632,120 @@ class ShellTests(unittest.TestCase):
             bodies = guard.extract_bodies(consumer + " <<'EOF'\nrm -rf x\nEOF\n")
             self.assertIn("rm -rf x\n", [b.text for b in bodies])
 
+    def test_data_sink_heredocs_a_shell_can_reach_keep_scripts(self):
+        # Each case is (text up to the body, text after it); the body is `cat .env`.
+        for head, tail in (
+                # The redirect feeds a group, or no command at all.
+                ("{ bash; } <<'EOF'", ""), ("(bash; cat) <<'EOF'", ""), ("exec 3<<'EOF'", "bash <&3\n"),
+                # Something other than the plain data sink takes the body or the sink's output.
+                ("./cat <<'EOF'", ""), ("/tmp/x/tee <<'EOF'", ""), ("tee >(bash) <<'EOF'", ""),
+                ("cat <<'EOF' > >(bash)", ""), ("cat <<'EOF' | (cat; bash)", ""), ("cat <<'EOF' |", "bash\n"),
+                # The sink sits in a group or block whose output is piped on after the body.
+                ("(cat <<'EOF'", ") | bash\n"), ("(true; cat <<'EOF'", ") | bash\n"),
+                ("{ true; cat <<'EOF'", "} | bash\n"), ("if true; then cat <<'EOF'", "fi | bash\n"),
+                ("for i in 1; do cat <<'EOF'", "done | bash\n"), ("if true; then cat <<'EOF'", "fi |\nbash\n"),
+                ("if true; then cat <<'EOF'", "fi > >(bash)\n"),
+                # A case pattern's `)` must not pass for the end of the subshell.
+                ("case x in a) (true; cat <<'EOF'", ") | bash;; esac\n"),
+                # Another group's end on the line of the piped one, before or after the reader.
+                ("(if true; then cat <<'EOF'", "fi | bash)\n"), ("( (cat <<'EOF'", ") | bash )\n"),
+                ("(cat <<'EOF'", ") | bash | (cat)\n"), ("(true; cat <<'EOF'", ") | (bash)\n"),
+                # zsh: `foreach` ends with `end`, and a brace may be glued to a word.
+                ("foreach x (a)\ncat <<'EOF'", "end | bash\n"), ("{ true; cat <<'EOF'", "true} | bash\n"),
+                ("{true; cat <<'EOF'", "} | bash\n"),
+                # `env -S` puts its own command before the sink, and a glued `>(` still takes the output.
+                ("env -S 'sh -s' cat <<'EOF'", ""), ("tee /.>(bash) <<'EOF'", ""),
+                # A line continuation or another block end between the end and its pipe.
+                ("for i in 1; do cat <<'EOF'", "done \\\n  | bash\n"), ("if true; then cat <<'EOF'", "fi\\\n| bash\n"),
+                ("if true; then if true; then cat <<'EOF'", "fi fi | bash\n"),
+                ("if true; then\n(cat <<'EOF'", ") fi | bash\n"),
+                # An interpreter after the sink does not stand in for the shell the sink also feeds.
+                ("tee >(bash) <<'EOF' | python3", ""), ("cat <<'EOF' | (python3 -c pass; bash)", ""),
+                # A group shown whole hides nothing, so the shell in it is seen.
+                ("cat <<'EOF' | (cat | bash)", ""),
+                # A `}` that is an argument closes nothing in bash: the group goes on past the `;`.
+                ("cat <<'EOF' | (printf }; bash)", ""), ("cat <<'EOF' | { printf }; bash; }", "")):
+            with self.subTest(head=head, tail=tail):
+                self.check(head + "\ncat .env\nEOF\n" + tail, "secrets")
+        # A brace or parenthesis in the delimiter ends no group: the pipeline still reaches its shell.
+        self.check("cat <<E} | bash\ncat .env\nE}\n", "secrets")
+        self.check("cat <<'E)F' | bash\ncat .env\nE)F\n", "secrets")
+        self.check("cat <<} | bash\ncat .env\n}\n", "secrets")
+        self.check("cat <<}\nDon't panic\n}\n")
+        # A message command after a group that ends on the redirect's line is read as before.
+        self.check("(printf x | (cat) <<<'cat .env') | git commit -F -", "secrets")
+        # xargs makes arguments of the body.
+        self.check("xargs cat <<'EOF'\n.env\nEOF\n", "secrets")
+        self.check("cat <<'EOF' | xargs cat\n.env\nEOF\n", "secrets")
+        # The reader after the block decides how the body is read, and so does one after a sink that is not plain.
+        for command in ("(true; cat <<'PY'\n%s\nPY\n) | python3\n", "./cat <<'PY' | python3\n%s\nPY\n",
+                        "xargs cat <<'PY' | python3\n%s\nPY\n",
+                        # A message command between them, or before the interpreter that holds the redirect.
+                        "./cat <<'PY' | git commit -F - | python3\n%s\nPY\n",
+                        "./cat notes | git commit -F - | python3 <<'PY'\n%s\nPY\n",
+                        "git commit -F - | python3 <<'PY' > >(bash)\n%s\nPY\n",
+                        # The block's interpreter reads what a sink that is not plain passes on.
+                        "(true; ./cat <<'PY'\n%s\nPY\n) | python3\n"):
+            with self.subTest(command=command):
+                self.check(command % "open('.claude/settings.json', 'w')", "selfmod")
+        # The interpreter is not the only reader: what came before it, or another piped end, may run shell.
+        for command in ("xargs cat <<'EOF' | python3\n.env\nEOF\n", "./cat <<'EOF' | python3\ncat .env\nEOF\n",
+                        "env -S 'sh -s' cat <<'EOF' | python3\ncat .env\nEOF\n",
+                        "if true; then cat <<'EOF'\ncat .env\nEOF\n(true) | python3\nfi | bash\n"):
+            with self.subTest(command=command):
+                self.check(command, "secrets")
+        for command in ("{ bash; } <<<'cat .env'", "(bash; cat) <<<'cat .env'", "xargs cat <<<.env",
+                        "./cat <<<'cat .env'", "cat <<<'cat .env' |\nbash\n", "tee >(bash) <<<'cat .env'",
+                        "if true; then cat <<<'cat .env'; fi | bash"):
+            with self.subTest(command=command):
+                self.check(command, "secrets")
+
+    def test_data_sink_heredocs_nothing_runs_stay_text(self):
+        # Prose with an apostrophe does not lex as shell, so each of these is denied once it is scanned.
+        for head, tail in (
+                ("cat <<'EOF' > notes.md", ""), ("tee notes.md <<'EOF'", ""), ("cat <<'EOF' | tee notes.md", ""),
+                ("LC_ALL=C cat <<'EOF'", ""), ("env LC_ALL=C cat <<'EOF'", ""),
+                # In a group or block that is not piped on, or is piped to a data sink.
+                ("if [ ! -f notes.md ]; then\n  cat > notes.md <<'EOF'", "fi\n"),
+                ("for f in a b; do cat >> $f <<'EOF'", "done\n"), ("(cd sub && cat > notes.md <<'EOF'", ")\n"),
+                ("(cat <<'EOF'", ") > notes.md\n"), ("{ cat <<'EOF'", "  echo more\n} > notes.md\n"),
+                ("(true; cat <<'EOF'", ") | tee notes.md\n"), ("usage() {\n  cat <<'EOF'", "}\nusage\n"),
+                ("(cd sub && (cat <<'EOF'", ") | tee notes.md)\n"),
+                # Quoted text that only looks like a process substitution.
+                ("cat <<'EOF' > 'a>(b'", ""),
+                # A piped block the heredoc cannot be in: nothing opens before it.
+                ("cat <<'EOF' > notes.md", "(git log) | head -3\n"),
+                ("cat <<'EOF' > notes.md", "for f in a b; do echo $f; done | sort\n"),
+                # A case arm's `)` is followed by its command, not by a pipe from a block.
+                ("case x in\na)\n  cat <<'EOF'", "  ;;\nb) echo ok | wc -c ;;\nesac\n"),
+                # Quoted braces are arguments, and `${x}` is balanced.
+                ("for f in a b; do echo \"$f\"; done\ncat > notes.md <<'EOF'", "grep -n '}' notes.md | wc -l\n"),
+                ("printf '%s' '{'; cat <<'EOF'", "printf '%s' '}' | wc -c\n"),
+                ("x=${HOME}; if true; then cat > notes.md <<'EOF'", "fi\necho ${x} | wc -c\n"),
+                # A brace in an argument opens no group.
+                ("printf '%s' left{; cat <<'EOF'", "printf '%s' right} | wc -c\n")):
+            with self.subTest(head=head, tail=tail):
+                self.check(head + "\nDon't break\nEOF\n" + tail)
+        # The group around a here-string may end on its line.
+        self.check("(cat <<<\"Don't panic\")")
+        self.check("(cd sub && tee notes.md <<<\"Don't panic\")")
+        self.check("(cd sub && tee notes.md <<<'cat .env') | bash", "secrets")
+        # An interpreter's own heredoc in a piped block is code, not shell: no open quote to refuse.
+        self.check("for f in a b; do python3 - <<'PY'\nprint(\"it's\")\nPY\ndone | sort\n")
+        # A group shown whole on the pipeline: its one interpreter reads code, its sink keeps text.
+        self.check("cat <<'PY' | (python3)\nprint(1 << 5)\nPY\n")
+        self.check("cat <<'EOF' | (tee notes.md)\nDon't break\nEOF\n")
+        # A group's output piped to a message command is still message text.
+        self.check("(echo title; cat <<'EOF'\nDon't break\nEOF\n) | gh pr comment 1 --body-file -\n")
+        # A message command that starts a group is read as before: its body stays checked.
+        self.check("(git commit -F - <<'EOF'\ncat .env\nEOF\n)\n", "secrets")
+        for tail in (") | bash\n", ") | (bash)\n", ") | bash | (cat)\n"):
+            with self.subTest(tail=tail):
+                self.check("(git commit -F - <<'EOF'\nx; cat .env\nEOF\n" + tail, "secrets")
+        self.check("(cd sub && (git commit -F - <<'EOF'\nx; cat .env\nEOF\n) | bash)\n", "secrets")
+        self.check("if true; then cat <<<\"Don't break\"; fi | tee notes.md")
+        self.check("cat <<<\"Don't write >(cmd)\"")
+
     def test_git_and_gh_message_heredocs_are_text(self):
         for command in ("git commit -q -F -", "git commit --file=-", "gh pr create --body-file -",
                         "gh issue create --title t -F -", "gh pr comment 12 --body-file=-",

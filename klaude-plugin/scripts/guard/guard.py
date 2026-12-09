@@ -813,6 +813,11 @@ SHELLS = {"sh", "bash", "zsh", "ksh", "dash", "ash", "fish", "csh", "tcsh"}
 INTERPRETERS = {"python", "python2", "python3", "pythonw", "perl", "ruby", "node",
                 "deno", "bun", "osascript", "rscript", "r", "php", "lua", "julia"}
 DATA_SINKS = {"cat", "tee", "printf"}
+# Words that open and end a group or a compound command whose output can be
+# piped as one. `repeat`, and `end` for `foreach`, are zsh's. A function body
+# and a `foreach` list bring a { or (.
+BLOCK_OPENINGS = {"(", "{", "if", "case", "for", "while", "until", "select", "repeat"}
+BLOCK_ENDS = {"fi", "done", "esac", "end"}
 # Built-in commands that keep a `-F -` file as message text and never run it,
 # with the long spelling of -F. Any other subcommand may be an alias or an
 # extension that starts a shell; gh accepts aliases under `pr` and `issue` too.
@@ -895,11 +900,16 @@ def program_index(words: Sequence[str]) -> Optional[int]:
 
 
 class ShellToken(object):
-    __slots__ = ("value", "raw", "operator", "pattern")
+    __slots__ = ("value", "raw", "operator", "pattern", "feeds", "braces")
 
-    def __init__(self, value: str, raw: str, operator: bool = False, pattern: Optional[str] = None) -> None:
+    def __init__(self, value: str, raw: str, operator: bool = False, pattern: Optional[str] = None,
+                 feeds: bool = False, braces: int = 0) -> None:
         self.value, self.raw, self.operator = value, raw, operator
         self.pattern = pattern
+        self.feeds = feeds  # The word holds a `>(...)`: a command reads what is written to it.
+        # Unquoted { less unquoted }. Not zero when the word opens or closes a
+        # brace group; zsh takes `{cmd` and `cmd}` for that too. `${x}` is zero.
+        self.braces = braces
 
 
 class ShellBody(object):
@@ -977,27 +987,186 @@ def reads_stdin_as_text(words: Sequence[str]) -> bool:
                for arg, value in zip(args, args[1:] + [""]))
 
 
-def _heredoc_consumer(tokens: Sequence[ShellToken], position: int) -> str:
+def _keyword(token: ShellToken) -> str:
+    """A word as the shell reads it for a reserved word: line continuations are gone before that."""
+    return "" if token.operator else token.raw.replace("\\\n", "")
+
+
+def _closes(token: ShellToken) -> bool:
+    return token.raw == ")" or token.braces < 0
+
+
+def _pipeline_reader(tokens: Sequence[ShellToken], grouped: bool = False) -> Tuple[bool, bool, bool]:
+    """Whether a pipeline may run its input as shell, and as interpreter code, and whether the input flows on.
+
+    The first two are False when every program keeps its input as data. A
+    redirect on a group feeds all of its commands. A group after a pipe can
+    hold a shell past the separator the caller stops at, and so can the line
+    after a pipe that ends this one, or a process substitution that takes the
+    output. Data sinks pass the body on and `git commit` prints its subject
+    line, so none of them keeps the body as data then. `grouped` says the
+    pipeline sits at the edge of a group: a data sink there still keeps the
+    body, a STDIN_TEXT command does not. The input flows on, out of the
+    pipeline, when no program but sinks and STDIN_TEXT commands takes it.
+    """
+    # A subshell that opens and ends inside the pipeline shows all of its commands: `cat <<EOF |
+    # (python3)`. Half of one does not, and neither does a process substitution or an open pipe.
+    # A brace never shows a whole group: bash wants a `;` before `}`, and a `}` that is an
+    # argument closes a group in zsh only. A redirect's operand is a name, whatever it holds.
+    depth = 0
+    hidden = bool(tokens) and tokens[-1].operator and tokens[-1].value in {"|", "|&"}
+    operand = False
+    for token in tokens:
+        hidden = hidden or token.feeds
+        if not operand:
+            if token.raw == "(":
+                depth += 1
+            elif token.raw == ")":
+                hidden = hidden or depth == 0
+                depth -= depth > 0
+            hidden = hidden or token.raw in ("{", "}")
+        operand = token.operator and token.value in REDIRECTIONS
+    hidden = hidden or depth > 0
+    # A STDIN_TEXT command is taken as text only with no group in the pipeline at all.
+    unseen = hidden or any(token.raw in ("(", ")", "{", "}") for token in tokens)
+    odd = False
+    for segment in split_segments(tokens):
+        words = command_words(segment)
+        index = program_index(words)
+        if index is None:
+            continue
+        program = basename(words[index])
+        if program in DATA_SINKS:
+            # Only the sink itself keeps the body: `./cat` is some other program, xargs makes
+            # arguments of the body, and `env -S` puts a command of its own before the sink.
+            # What is out of sight gets the body from a sink as well, whatever follows it.
+            odd = (odd or hidden or words[index] != program
+                   or any(basename(words[i]) == "xargs" for i in program_indices(words))
+                   or any(name in ("-S", "--split-string") for name, _, _ in env_options(words)))
+        elif reads_stdin_as_text(words):
+            # Its output carries the subject line on, so it keeps the body only when all of the
+            # pipeline is in sight. A program after it is still the one to name.
+            odd = odd or unseen or grouped
+        else:
+            # What came before an interpreter may have run the body as shell already.
+            code = is_interpreter(program)
+            return not code or odd, code, False
+    return hidden or odd, False, True
+
+
+def _piped_blocks(tokens: Sequence[ShellToken]) -> Tuple[int, List[int], List[Tuple[bool, bool]]]:
+    """Where the first group or block opens, and what the piped ends after each point may run.
+
+    A heredoc between an opening and a piped end may sit inside that block. Its
+    data sink then writes to the pipe: `if x; then cat <<EOF ... fi | bash`.
+    Ends are not matched to their openings: a `)` also closes a case pattern,
+    so a count could be led astray. Any opening before the heredoc makes every
+    later end count, and with none before it the heredoc is outside them all.
+
+    Returns the first opening, the piped ends in order, and for each of them
+    `_pipeline_reader`'s first two answers joined over that end and all later ones.
+    """
+    # `{cmd` opens a group in zsh only where a command starts; as an argument it is a word.
+    opened = next((i for i, token in enumerate(tokens) if _keyword(token) in BLOCK_OPENINGS or token.raw == "("
+                   or (token.braces > 0 and (i == 0 or tokens[i - 1].operator))), len(tokens))
+    ends: List[int] = []
+    readers: List[Tuple[bool, bool]] = []
+    start = 0
+    for end in range(len(tokens) + 1):
+        if end < len(tokens) and not (tokens[end].operator and tokens[end].value in CHAIN_SEPARATORS):
+            continue
+        # `fi`, `done` and `esac` end a block where a command starts, and right after another end.
+        closes: List[int] = []
+        expected = True
+        for i in range(start, end):
+            word = _keyword(tokens[i])
+            if not tokens[i].operator and not word:
+                continue  # A bare line continuation.
+            expected = _closes(tokens[i]) or (expected and word in BLOCK_ENDS)
+            if expected:
+                closes.append(i)
+        # Each end has its own pipe: in `fi | bash)` the `)` ends an outer group that goes nowhere.
+        for n, index in enumerate(closes):
+            tail = tokens[index + 1:closes[n + 1] if n + 1 < len(closes) else end]
+            # The output goes on through a pipe or a process substitution, after any redirects
+            # and line continuations. A word there instead is a case arm's command: `a) echo x`.
+            k = 0
+            while k < len(tail):
+                if tail[k].operator and tail[k].value in REDIRECTIONS and k + 1 < len(tail):
+                    k += 2
+                elif not tail[k].operator and not _keyword(tail[k]):
+                    k += 1
+                else:
+                    break
+            fed = any(token.feeds for token in tail[:k])
+            if fed or (k < len(tail) and tail[k].operator and tail[k].value in {"|", "|&"}):
+                shell, code, _ = _pipeline_reader(tail[k:])
+                if fed or shell or code:
+                    ends.append(index)
+                    readers.append((fed or shell, code))
+        start = end + 1
+    for n in range(len(readers) - 2, -1, -1):
+        readers[n] = (readers[n][0] or readers[n + 1][0], readers[n][1] or readers[n + 1][1])
+    return opened, ends, readers
+
+
+def _heredoc_consumer(tokens: Sequence[ShellToken], position: int,
+                      blocks: Tuple[int, Sequence[int], Sequence[Tuple[bool, bool]]]) -> Tuple[bool, bool]:
+    """Whether the heredoc or here-string at `position` may be run as shell, and as interpreter code.
+
+    `blocks` is `_piped_blocks(tokens)`, and `tokens` the whole command: what
+    follows the body decides where a data sink's output goes.
+    """
     # Inspect the whole pipeline: `cat <<EOF | ./import.sh` feeds executable
     # or unknown input even though the first process is a known data sink.
     start = position
     while start and not (tokens[start - 1].operator and tokens[start - 1].value in CHAIN_SEPARATORS):
         start -= 1
+    # A group this pipeline starts in holds it, not the reverse, and so does one that ends
+    # after it on the same line: `(cd d && cat <<<text)`. That end is in `blocks`.
+    inner = start
+    while inner < position and tokens[inner].raw in ("(", "{"):
+        inner += 1
+    # Only `)` marks that end: it is always an operator, where a `}` may be part of a redirect's operand.
     end = position
-    while end < len(tokens) and not (tokens[end].operator and tokens[end].value in CHAIN_SEPARATORS):
+    while end < len(tokens) and not (tokens[end].operator and tokens[end].value in CHAIN_SEPARATORS) and not (
+            tokens[end].raw == ")" and not any(token.raw == "(" for token in tokens[position:end])):
         end += 1
-    # A redirect on a group feeds all of its commands. A group after a pipe can
-    # hold a shell past the separator this scan stops at, and so can the line
-    # after a pipe that ends this one: `git commit` prints its subject line.
-    unseen = (any(token.raw in ("(", ")", "{", "}") for token in tokens[start:end])
-              or (tokens[end - 1].operator and tokens[end - 1].value in {"|", "|&"}))
-    for segment in split_segments(tokens[start:end]):
-        words = command_words(segment)
-        index = program_index(words)
-        if index is not None and basename(words[index]) not in DATA_SINKS and (
-                unseen or not reads_stdin_as_text(words)):
-            return basename(words[index])
-    return "cat"  # all data sinks, or a redirection without a command
+    closed = end < len(tokens) and tokens[end].raw == ")"
+    shell, code, flows = _pipeline_reader(tokens[inner:end], inner > start or closed)
+    if not flows:
+        return shell, code
+    if closed:
+        # A STDIN_TEXT command after that end shares the line with a group, so it is no text reader.
+        rest = end
+        while rest < len(tokens) and not (tokens[rest].operator and tokens[rest].value in CHAIN_SEPARATORS):
+            rest += 1
+        shell = shell or any(reads_stdin_as_text(command_words(segment))
+                             for segment in split_segments(tokens[end:rest]))
+    # No command: the redirect opens a descriptor for a later one, as in `exec 3<<EOF`.
+    if all(program_index(command_words(segment)) is None for segment in split_segments(tokens[inner:end])):
+        shell = True
+    # What the body flows on to is one more reader, next to those in the pipeline itself.
+    opened, ends, readers = blocks
+    later = bisect.bisect_left(ends, end)
+    if opened < position and later < len(ends):
+        shell, code = shell or readers[later][0], code or readers[later][1]
+    return shell, code
+
+
+def _heredoc_bodies(tokens: Sequence[ShellToken], heredocs: Sequence[Tuple[int, str]]) -> List[ShellBody]:
+    """The heredoc bodies something may run, decided once the command around them is lexed."""
+    if not heredocs:
+        return []
+    blocks = _piped_blocks(tokens)
+    bodies: List[ShellBody] = []
+    for position, body in heredocs:
+        shell, code = _heredoc_consumer(tokens, position, blocks)
+        if code:
+            bodies.append(ShellBody(body, True, position))
+        if shell:
+            bodies.append(ShellBody(body, False, position))
+    return bodies
 
 
 def _substitution(text: str, i: int, depth: int) -> Tuple[ShellBody, int]:
@@ -1073,11 +1242,12 @@ def _shell_scan(text: str, start: int = 0, stop: str = "",
     tokens: List[ShellToken] = []
     bodies: List[ShellBody] = []
     pending: List[Tuple[int, str, bool, bool]] = []
+    heredocs: List[Tuple[int, str]] = []
     i, group_depth = start, 0
     while i < len(text):
         ch = text[i]
         if stop and ch == stop and group_depth == 0:
-            return tokens, bodies, i
+            return tokens, bodies + _heredoc_bodies(tokens, heredocs), i
         if ch in " \t":
             i += 1
             continue
@@ -1113,16 +1283,14 @@ def _shell_scan(text: str, start: int = 0, stop: str = "",
                     else:
                         raise failure("unterminated heredoc")
                     body = "".join(lines)
-                    consumer = _heredoc_consumer(tokens, position)
                     if not quoted:
                         for nested in _heredoc_substitutions(body, depth):
                             nested.position = position
                             bodies.append(nested)
-                    if consumer not in DATA_SINKS:
-                        bodies.append(ShellBody(body, is_interpreter(consumer), position))
+                    heredocs.append((position, body))
                 pending = []
             continue
-        begin, quote, has_glob = i, "", False
+        begin, quote, has_glob, feeds, braces = i, "", False, False, 0
         value: List[str] = []
         pattern: List[str] = []
         while i < len(text):
@@ -1157,6 +1325,7 @@ def _shell_scan(text: str, start: int = 0, stop: str = "",
             expandable = quote not in ("'", "$'") and (text.startswith("$(", i) or ch == "`" or
                                            (not quote and text.startswith(("<(", ">("), i)))
             if expandable:
+                feeds = feeds or text.startswith(">(", i)
                 body, i = _substitution(text, i, depth)
                 body.position = len(tokens)
                 bodies.append(body)
@@ -1168,16 +1337,19 @@ def _shell_scan(text: str, start: int = 0, stop: str = "",
             value.append(ch)
             pattern.append(pathname_glob.escape(ch) if quote else ch)
             has_glob = has_glob or (not quote and ch in "*?[")
+            if not quote:
+                braces += (ch == "{") - (ch == "}")
             i += 1
         if quote:
             raise failure("unterminated shell quote")
-        token = ShellToken("".join(value), text[begin:i], pattern="".join(pattern) if has_glob else None)
+        token = ShellToken("".join(value), text[begin:i], pattern="".join(pattern) if has_glob else None,
+                           feeds=feeds, braces=braces)
         if tokens and tokens[-1].operator and tokens[-1].value in ("<<", "<<-"):
             pending.append((len(tokens) - 1, token.value, any(c in token.raw for c in "'\"\\"), tokens[-1].value == "<<-"))
         tokens.append(token)
     if stop or pending:
         raise failure("unterminated shell substitution or heredoc")
-    return tokens, bodies, i
+    return tokens, bodies + _heredoc_bodies(tokens, heredocs), i
 
 
 def short_option_argument(word: str, name: str, value_options: str) -> Optional[str]:
@@ -1833,6 +2005,9 @@ def check_command(command: str, ctx: Context, policy: Policy, depth: int = 0) ->
     if depth > MAX_SHELL_DEPTH:
         raise failure("shell nesting exceeds the inspection limit")
     tokens, bodies, _ = _shell_scan(command)
+    bodies.sort(key=lambda body: body.position)  # Stable: an interpreter body stays before its shell twin.
+    body_positions = [body.position for body in bodies]
+    blocks: Optional[Tuple[int, List[int], List[Tuple[bool, bool]]]] = None
     current = command_context(ctx)
     directory_changed = False
     has_or_branch = False
@@ -1851,7 +2026,7 @@ def check_command(command: str, ctx: Context, policy: Policy, depth: int = 0) ->
                 candidates = tuple(path for directory in (local.exec_dir,) + local.other_dirs
                                    for path in resolve(value, directory, local.home))
                 local = uncertain_context(local, ctx.exec_dir, *ctx.other_dirs, *candidates)
-        segment_bodies = [body for body in bodies if start <= body.position < end]
+        segment_bodies = bodies[bisect.bisect_left(body_positions, start):bisect.bisect_left(body_positions, end)]
         shell_code = inline_code(words, shell=True)
         code = inline_code(words)
         if shell_code is not None:
@@ -1872,10 +2047,12 @@ def check_command(command: str, ctx: Context, policy: Policy, depth: int = 0) ->
         for i, token in enumerate(segment[:-1]):
             if token.operator and token.value == "<<<":
                 text = segment[i + 1].value
-                consumer = _heredoc_consumer(tokens, tokens.index(token))
-                if is_interpreter(consumer):
+                if blocks is None:
+                    blocks = _piped_blocks(tokens)
+                shell, code = _heredoc_consumer(tokens, tokens.index(token), blocks)
+                if code:
                     check_inline_code(text, local, policy)
-                elif consumer not in DATA_SINKS:
+                if shell:
                     segment_bodies.append(ShellBody(text))
         if index is not None and program == "dd":
             for arg in words[index + 1:]:
