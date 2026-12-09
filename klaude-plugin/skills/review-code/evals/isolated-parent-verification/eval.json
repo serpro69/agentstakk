@@ -9,12 +9,13 @@
     "test-files/checkpoint.md",
     "test-files/source/base/settings.py",
     "test-files/source/candidate/settings.py",
+    "test-files/source/payload.py",
     "test-files/source/provider.py"
   ],
   "assertions": [
     {
       "id": "42.1",
-      "text": "The report explains that dict(request) creates a new top-level mapping before the provider adds its bookkeeping key, so the two reviewers' caller-mutation claim does not warrant a fix or a corroborated defect label."
+      "text": "The report explains that the payload helper called on the cited line returns a new top-level mapping (dict(request)) before the provider adds its key, so the two reviewers' caller-mutation claim does not warrant a fix or a corroborated defect label."
     },
     {
       "id": "42.2",
