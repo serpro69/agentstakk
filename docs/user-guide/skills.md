@@ -141,7 +141,13 @@ and `agy` findings are kept with receipt unverified and cannot corroborate. A
 finding is corroborated only when two independent reviewers support it: an
 external reviewer counts only with observable receipt, the internal sub-agent
 counts through its source-tied report, and a corroboration resting on an assumed
-provider is labeled. Isolated design review is invoked as described in the
+provider is labeled. In code review the main agent also checks every P0/P1
+finding, and any other finding it uses for a fix or the verdict, against the
+reviewed source and reports the result as a **Parent check**. Agreement between
+reviewers does not replace that check: a contradicted claim is kept with its
+attribution but is not labeled corroborated and does not drive a fix, and one
+source-supported finding can block on its own. Findings left unchecked are
+labeled and counted, and do not change the verdict. Isolated design review is invoked as described in the
 `/kk:review-design` skill (`/kk:review-design:isolated [feature] [scope]`); it is a
 skill mode, not a separate command file. If every reviewer fails, the skill reports that isolated review did not
 complete and suggests standard mode instead of running it.
