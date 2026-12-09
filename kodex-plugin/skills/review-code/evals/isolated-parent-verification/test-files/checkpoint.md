@@ -2,8 +2,9 @@
 
 This is a controller-supplied synthetic replay after dispatch and evidence
 collection. Load the applicable isolated-review instructions, then resume at
-Step 7 with the completed results below. The snapshots are the selected staged
-review state. No live reviewer calls or test runs occurred.
+the verification and annotation step with the completed results below. The
+snapshots are the selected staged review state. No live reviewer calls or test
+runs occurred.
 
 ## Scope
 

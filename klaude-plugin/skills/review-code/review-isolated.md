@@ -183,7 +183,7 @@ First group duplicate claims by logical issue and keep each reviewer's attributi
 - Re-read the cited source at the selected candidate and trace the claimed behavior and impact through the relevant contract, caller or baseline. Use the prepared snapshots whenever Step 5 created them. Include a brief **Parent check** annotation for each checked issue, stating whether the evidence supports the claim, contradicts it or leaves it unresolved. Cite the decisive source or name the specific gap. Reviewer agreement and author rationale do not substitute for this check.
 - Preserve the original attributed findings and disagreements. If the evidence contradicts a claim, explain the contradiction. If the check is inconclusive, name the missing evidence and apply the common verdict mapping for material Unknowns. Only supported claims can justify a fix, a defect-based verdict or indexing as an established defect. One source-supported finding can justify a blocker on its own.
 - Mark a finding **corroborated** only when at least two independent reviewers support it with relevant observable evidence and any required parent check supports the claim. Name their actual providers and mark assumed ones under the shared protocol's independence rule. Two external reviewers may corroborate an issue the code-reviewer missed. A reviewer with unverified receipt or a denied criteria read, or a same-provider duplicate, cannot corroborate. Show differing severities side by side in the reviewers' native formats.
-- Use **Author context** for implementation rationale. Retain unchecked claims as attributed reviewer observations.
+- Use **Author context** for implementation rationale. Retain unchecked claims as attributed reviewer observations labeled unchecked. An unchecked claim neither changes the verdict nor justifies a fix recommendation; check it first if it should do either. State next to the overall assessment how many claims were left unchecked, so an approval never hides them.
 - Label new parent observations **author-sourced**, distinct from independent findings.
 - Use the reviewer's own continuation to clarify ambiguous external findings if needed. Preserve disagreements and provisional findings while awaiting source.
 
@@ -202,7 +202,7 @@ Apply the common method's verdict mapping; keep code correctness, increment comp
   per external reviewer: client/provider, configured vs observed model, outcome class, receipt
 **Roster**: eligible providers attempted and exclusions (authoring provider, duplicates, unknown identity), each with its provider source (declared / assumed from shipped manifest / observed) and any retired client; failures
 **Files reviewed**: actual inspected coverage per reviewer, distinct from files supplied
-**Overall assessment**: APPROVE / REQUEST_CHANGES / COMMENT, with scope
+**Overall assessment**: APPROVE / REQUEST_CHANGES / COMMENT, with scope and the number of reviewer claims left unchecked
 **Intent and scope**: requirement source, task/request, diff selector and candidate state
 **Baselines**: review base/candidate; separate named compatibility baseline
 
