@@ -35,6 +35,10 @@ utility_resolve() {  # NAME [DIRECTORY...]; sets utility
 # The tool's requested directory can belong to a different repository. Only
 # the hook's own working directory selects a workspace policy.
 guard_workspace() (
+    # Each failure here is handled where it happens. Bash 3.2, macOS's /bin/bash,
+    # runs a caller's ERR trap inside the command substitution of the `if` below,
+    # so outside a repository the adapter said it could not run and then ran.
+    trap - ERR
     unset GIT_DIR GIT_COMMON_DIR GIT_WORK_TREE GIT_CEILING_DIRECTORIES
     local launch diagnostic
     launch=$(pwd -P) || return 1

@@ -541,6 +541,9 @@ class ShellTests(unittest.TestCase):
         self.assertEqual(guard.command_words(tokens), ["cat", "/repo with spaces/.env"])
         self.assertEqual(guard.defang('git commit -m "clean up"'), "git commit -m Q")
         self.assertEqual(guard.defang("r'm' -rf x"), "rm -rf x")
+        # A line continuation leaves no word behind; an empty word is one that is quoted.
+        tokens, _, _ = guard._shell_scan("git \\\n  reset \\\n--hard '' \\\n")
+        self.assertEqual(guard.command_words(tokens), ["git", "reset", "--hard", ""])
 
     def test_separators_and_wrapper_option_values(self):
         for separator in ("&&", "||", ";", "|", "|&", "&", "\n"):
@@ -737,6 +740,34 @@ class ShellTests(unittest.TestCase):
         self.check("cat <<'EOF' | (tee notes.md)\nDon't break\nEOF\n")
         # A group's output piped to a message command is still message text.
         self.check("(echo title; cat <<'EOF'\nDon't break\nEOF\n) | gh pr comment 1 --body-file -\n")
+
+    def test_heredoc_command_after_a_continuation_or_a_case_pattern(self):
+        # Neither the continuation nor the pattern is the program that reads the body.
+        for head, tail in (("mkdir -p d && \\\n  cat > d/notes.md <<'EOF'", ""),
+                           ("case x in\nhelp) cat <<'EOF'", "  ;;\nesac\n"),
+                           ("case x in\n-h|--help) cat <<'EOF'", "  ;;\nesac\n"),
+                           ("case x in\n(help) cat <<'EOF'", "  ;;\nesac\n")):
+            with self.subTest(head=head, tail=tail):
+                self.check(head + "\nDon't break\nEOF\n" + tail)
+        self.check("case x in\nhelp) cat <<<\"Don't panic\" ;;\nesac\n")
+        # The command after them is read as it is anywhere else.
+        for head, tail in (("mkdir -p d && \\\n  bash <<'EOF'", ""), ("mkdir -p d && \\\n  cat <<'EOF' | bash", ""),
+                           ("case x in\nhelp) bash <<'EOF'", "  ;;\nesac\n"),
+                           ("case x in\nhelp) cat <<'EOF' | bash", "  ;;\nesac\n"),
+                           ("case x in\nhelp) cat <<'EOF'", "  ;;\nesac | bash\n"),
+                           # A message command on a case pattern's line is read as before.
+                           ("case x in\nhelp) git commit -F - <<'EOF'", "  ;;\nesac\n"),
+                           # bash's `{name}<file` after a group is a redirect, not an arm's command.
+                           ("(bash; cat) {fd}</dev/null <<'EOF'", "")):
+            with self.subTest(head=head, tail=tail):
+                self.check(head + "\ncat .env\nEOF\n" + tail, "secrets")
+        self.check("(python3) {fd}</dev/null <<'PY'\nopen('.claude/settings.json', 'w')\nPY\n", "selfmod")
+        self.check("(python3) {fd}</dev/null <<'PY'\nprint(1 << 5)\nPY\n")
+        self.check("(python3) {f\\\nd}</dev/null <<'PY'\nopen('.claude/settings.json', 'w')\nPY\n", "selfmod")
+        # A continuation in the delimiter quotes nothing: the shell expands the body.
+        self.check("cat <<E\\\nOF\n$(cat .env)\nEOF\n", "secrets")
+        self.check("case x in\nhelp) cat <<E\\\nOF\n$(cat .env)\nEOF\n;;\nesac\n", "secrets")
+        self.check("cat <<\\EOF\n$(cat .env)\nEOF\n")
         # A message command that starts a group is read as before: its body stays checked.
         self.check("(git commit -F - <<'EOF'\ncat .env\nEOF\n)\n", "secrets")
         for tail in (") | bash\n", ") | (bash)\n", ") | bash | (cat)\n"):
@@ -896,7 +927,9 @@ class DestructiveTests(unittest.TestCase):
                   "git -C /work/other -c advice.statusHints=false --git-dir=/work/git clean -fd",
                   "git -C/work/other -cfoo=bar reset --hard", "docker --context remote volume rm v",
                   "kubectl --context dev -n testing delete pod x", "helm --kube-context dev uninstall x",
-                  "terraform -chdir=/work/infra destroy", 'git "clean" -fd', "g'it' cl'ean' -fd")
+                  "terraform -chdir=/work/infra destroy", 'git "clean" -fd', "g'it' cl'ean' -fd",
+                  # A line continuation between words, with the next line indented, is no word.
+                  "git \\\n  reset --hard", "git \\\n\treset \\\n\t--hard", "kubectl \\\n  delete pod x")
         allowed = ("git restore --staged f", "git restore -S f", "git branch --delete x",
                    "git branch -d x", "git stash list", "docker volume ls", "git -C /work/other status",
                    "git -c alias.clean=status status", "docker --context remote ps",
