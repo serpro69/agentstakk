@@ -10,7 +10,7 @@ Isolated Code Review Progress:
 - [ ] Step 4: Read every checklist and confirm the loading gate
 - [ ] Step 5: Investigate and prepare equivalent evidence for every reviewer
 - [ ] Step 6: Discover the external backend once, spawn reviewers and resolve evidence requests
-- [ ] Step 7: Annotate findings without overriding reviewers
+- [ ] Step 7: Verify consequential findings and annotate reviewer results
 - [ ] Step 8: Index systemic findings
 - [ ] Step 9: Present findings, coverage and qualified verdict; confirm next steps
 - [ ] Step 10: Verify outputs and clean up temporary evidence
@@ -176,18 +176,20 @@ Do not pass one reviewer's findings to another as evidence. Track what was suppl
 - Attempt best-effort parsing of malformed output; wholly unusable output is a failure.
 - A successful response with zero or unverified source coverage cannot establish corroboration or broad approval. An adequately sourced clean result is not a failure merely because it found no defect.
 
-## Step 7: Annotate Findings
+## Step 7: Verify Consequential Findings and Annotate Reviewer Results
 
-The parent supplies context, not replacement reviewer judgments. Do not assign dispositions such as Confirmed/Disputed or silently discard findings based on author preference.
+First group duplicate claims by logical issue and keep each reviewer's attribution and native severity. Before indexing, recommending fixes or deciding the verdict, the parent must verify each issue reported as P0/P1 or equivalent, plus any other issue it would use to recommend a fix or affect the verdict.
 
-- Merge the same logical issue across lenses/reviewers once and list every supporting reviewer. Mark it **corroborated** only when at least two independent reviewers support it with relevant observable evidence; name their actual providers and mark assumed ones, under the shared protocol's independence rule. Two external reviewers may corroborate an issue the code-reviewer missed; a reviewer that is not adequately evidenced (unverified receipt, or a denied criteria read) or a same-provider duplicate cannot corroborate. Otherwise preserve separate attribution and the coverage gap. Show differing severities side by side; external reviewers keep their native format and severity, and a majority is not a verdict.
-- Add clearly labeled **Author context** where the implementation rationale helps: “I chose X because Y,” not “This finding is invalid.”
+- Re-read the cited source at the selected candidate and trace the claimed behavior and impact through the relevant contract, caller or baseline. Use the prepared snapshots whenever Step 5 created them. Include a brief **Parent check** annotation for each checked issue, stating whether the evidence supports the claim, contradicts it or leaves it unresolved. Cite the decisive source or name the specific gap. Reviewer agreement and author rationale do not substitute for this check.
+- Preserve the original attributed findings and disagreements. If the evidence contradicts a claim, explain the contradiction. If the check is inconclusive, name the missing evidence and apply the common verdict mapping for material Unknowns. Only supported claims can justify a fix, a defect-based verdict or indexing as an established defect. One source-supported finding can justify a blocker on its own.
+- Mark a finding **corroborated** only when at least two independent reviewers support it with relevant observable evidence and any required parent check supports the claim. Name their actual providers and mark assumed ones under the shared protocol's independence rule. Two external reviewers may corroborate an issue the code-reviewer missed. A reviewer with unverified receipt or a denied criteria read, or a same-provider duplicate, cannot corroborate. Show differing severities side by side in the reviewers' native formats.
+- Use **Author context** for implementation rationale. Retain unchecked claims as attributed reviewer observations.
 - Label new parent observations **author-sourced**, distinct from independent findings.
 - Use the reviewer's own continuation to clarify ambiguous external findings if needed. Preserve disagreements and provisional findings while awaiting source.
 
 ## Step 8: Index Findings
 
-Index systemic P0/P1 patterns as `kk:review-findings` on first encounter, from any attributed source, under the shared knowledge protocol. Do not index one-off mistakes. When none qualify, explicitly state “No findings to index.”
+Index source-supported systemic P0/P1 patterns as `kk:review-findings` on first encounter, from any attributed source, under the shared knowledge protocol. Do not index one-off mistakes. When none qualify, explicitly state “No findings to index.”
 
 ## Step 9: Present Report and Confirm Next Steps
 
@@ -213,14 +215,15 @@ source references and limits. Attribute author results and inherited issues.
   - Profile: {profile} · Checklist: {checklist} · Triggered by: {signal}
   - code-reviewer: [P0–P3, confidence/reasoning, trigger/path, expected/actual, consequence, correction]
   - {external reviewer, client/provider}: [native finding]
+  - Parent check: [decisive evidence or gap, when checked]
   - Author context: [optional]
 
 ### Code Reviewer Findings
-{same evidence fields, code-reviewer attribution}
+{same evidence fields, code-reviewer attribution and Parent check when checked}
 
 ### External Review Findings
-{one subsection per external reviewer: native output with attribution, receipt/coverage limits
-and optional author context}
+{one subsection per external reviewer: native output with attribution, receipt/coverage limits,
+Parent check when checked and optional author context}
 
 ### Author-Sourced Findings
 {explicit author-sourced label; generic profile labels when appropriate}
@@ -245,7 +248,7 @@ the common method's conditional verdict rules.
 
 ## Step 10: Verify Outputs
 
-- [ ] Findings, actual scope/baselines, behavior/compatibility and evidence limits presented
+- [ ] Findings, required parent-check evidence or gaps, actual scope/baselines, behavior/compatibility and evidence limits presented
 - [ ] Backend decision, roster and every reviewer's outcome and coverage disclosed; additional evidence supplied or gaps named
 - [ ] Systemic findings indexed, or “No findings to index” noted
 - [ ] Required next steps agreed/authorized, or clean review closed without new work
