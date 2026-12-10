@@ -176,7 +176,7 @@ class Context(object):
     distinct on purpose; see the module docstring."""
 
     __slots__ = ("tool_name", "tool_input", "project_root", "exec_dir", "home", "permission_mode", "cwd_certain",
-                 "other_dirs", "reading")
+                 "other_dirs", "cdpath", "cd_shadowed", "reading")
 
     def __init__(self, tool_name: str, tool_input: JSONObject, project_root: str, exec_dir: str, home: str,
                  permission_mode: str = "") -> None:
@@ -188,6 +188,10 @@ class Context(object):
         self.permission_mode = permission_mode
         self.cwd_certain = True
         self.other_dirs: Tuple[str, ...] = ()
+        # CDPATH may send `cd name` elsewhere: set in the environment, or named by the command.
+        self.cdpath = False
+        # The command defines a cd function or alias, so cd may not be the builtin.
+        self.cd_shadowed = False
         # Argument reading left to this invocation (see ARGUMENT_SCAN_ALLOWANCE).
         # One cell, shared by every context derived from this one.
         self.reading = [ARGUMENT_SCAN_ALLOWANCE]
@@ -199,6 +203,8 @@ def command_context(ctx: Context, exec_dir: Optional[str] = None, certain: Optio
                      exec_dir if exec_dir is not None else ctx.exec_dir, ctx.home, ctx.permission_mode)
     result.cwd_certain = ctx.cwd_certain if certain is None else certain
     result.other_dirs = ctx.other_dirs if exec_dir is None else ()
+    result.cdpath = ctx.cdpath
+    result.cd_shadowed = ctx.cd_shadowed
     result.reading = ctx.reading
     return result
 
@@ -279,7 +285,9 @@ def context_from_payload(payload: object, env: Env, fallback_cwd: Optional[str] 
     mode = payload.get("permission_mode")
     if not isinstance(mode, str):
         mode = ""
-    return Context(tool_name, tool_input, project_root, exec_dir, home_dir(env), mode)
+    ctx = Context(tool_name, tool_input, project_root, exec_dir, home_dir(env), mode)
+    ctx.cdpath = bool(env.get("CDPATH"))
+    return ctx
 
 
 # ---------------------------------------------------------------------------
@@ -2014,6 +2022,27 @@ def check_destructive(segment: Sequence[ShellToken], ctx: Context, policy: Polic
                 raise Denied("destructive", "%s: %s" % (category, rule["reason"]), category)
 
 
+# Settings that let cd search beyond the named directory: bash's CDPATH and
+# cdable_vars, zsh's cdpath and cdablevars, whose option names ignore
+# underscores. Matched in the command with underscores removed, anywhere.
+CD_SEARCH = re.compile(r"cdpath|cdablevars", re.IGNORECASE)
+# The command may replace the builtin cd: a function (also inside quotes, as
+# for eval), zsh's functions array, or an alias, bash's enable or zsh's disable
+# naming cd in the same simple command. Other spellings are not recognised.
+# Every scan is linear in the command's length.
+CD_FUNCTION = re.compile(r"""(?:^|[^\w./-])['"\\]{0,4}cd['"]{0,2}\s*\(\s*\)|\bfunction\s+['"\\]{0,4}cd\b"""
+                         r"""|\bfunctions\s*\[\s*['"]?cd\b""")
+CD_BUILTIN_CHANGE = re.compile(r"\b(?:alias|enable|disable|unalias)\b")
+CD_WORD = re.compile(r"\bcd\b")
+SIMPLE_COMMAND_END = re.compile(r"[;&|\n]")
+
+
+def cd_redefined(command: str) -> bool:
+    if CD_FUNCTION.search(command):
+        return True
+    return any(CD_BUILTIN_CHANGE.search(part) and CD_WORD.search(part) for part in SIMPLE_COMMAND_END.split(command))
+
+
 def check_command(command: str, ctx: Context, policy: Policy, depth: int = 0) -> None:
     if depth > MAX_SHELL_DEPTH:
         raise failure("shell nesting exceeds the inspection limit")
@@ -2022,6 +2051,14 @@ def check_command(command: str, ctx: Context, policy: Policy, depth: int = 0) ->
     body_positions = [body.position for body in bodies]
     blocks: Optional[Tuple[int, List[int], List[Tuple[bool, bool]]]] = None
     current = command_context(ctx)
+    current.cdpath = current.cdpath or CD_SEARCH.search(command.replace("_", "")) is not None
+    current.cd_shadowed = current.cd_shadowed or cd_redefined(command)
+    # The possible directories are exactly exec_dir and other_dirs; no cd that
+    # may have failed has left an earlier one among them.
+    known = current.cwd_certain
+    # Every directory possible before a cd. A failed cd, or the end of a
+    # subshell, can return the shell to any of them.
+    left: Tuple[str, ...] = ()
     directory_changed = False
     has_or_branch = False
     previous_separator = ""
@@ -2075,9 +2112,20 @@ def check_command(command: str, ctx: Context, policy: Policy, depth: int = 0) ->
         for word in words:
             if (policy.secrets or policy.selfmod) and word != code and word != shell_code and path_like(word, local):
                 check_path(word, local, policy, "Bash")
-        for i, token in enumerate(segment[:-1]):
-            if token.operator and token.value in REDIRECTIONS - {"<<", "<<-", "<<<", ">&", "<&"}:
-                check_path(segment[i + 1].value, local, policy, "Bash redirection")
+        # A redirection after `)` or a closing `}` belongs to the group, and the
+        # shell opens it where the group started (zsh ends a `{ … }` group without
+        # a separator before `}`). That directory is among those possible here or
+        # left by a cd since, so check them all.
+        group: Optional[Context] = None
+        for i, token in enumerate(segment):
+            if (token.operator and token.value == ")") or (not token.operator and token.braces < 0):
+                group = uncertain_context(local, *left)
+            elif i + 1 < len(segment) and token.operator and token.value in REDIRECTIONS - {"<<", "<<-", "<<<", "<&"}:
+                target = segment[i + 1].value
+                if token.value != ">&":
+                    check_path(target, local, policy, "Bash redirection")
+                if group is not None and not (token.value == ">&" and (target.isdigit() or target == "-")):
+                    check_path(target, group, policy, "Bash redirection", mutation=token.value != "<")
         mutations = mutation_operands(segment, words)
         for path in mutations:
             check_path(path, local, policy, "Bash write", mutation=True)
@@ -2093,25 +2141,40 @@ def check_command(command: str, ctx: Context, policy: Policy, depth: int = 0) ->
                 check_inline_code(body.text, local, policy)
             else:
                 check_command(body.text, local, policy, depth + 1)
-        if index is not None and program in {"cd", "pushd", "popd"}:
+        # A name with a slash runs as a program, never as the builtin or a function,
+        # and a child process cannot move the shell.
+        if index is not None and program in {"cd", "pushd", "popd"} and "/" not in words[index]:
             args = words[index + 1:]
             raw_args = command_tokens(segment)[index + 1:]
             directory_changed = True
             literal_target = (program in {"cd", "pushd"} and len(args) == 1
                               and args[0] != "-" and not args[0].startswith("-")
                               and not any(c in args[0] or c in raw_args[0].raw for c in "$*?[`{}"))
-            literal_cd = literal_target and program == "cd" and os.path.isabs(args[0])
-            if (literal_cd and index == 0 and separator == "&&" and not has_or_branch
-                    and previous_separator not in {"|", "|&"}):
+            # A cd function or alias the command defines may go anywhere.
+            literal_cd = literal_target and program == "cd" and not current.cd_shadowed
+            chained = (index == 0 and separator == "&&" and not has_or_branch
+                       and previous_separator not in {"|", "|&"})
+            left = tuple(dict.fromkeys(left + (current.exec_dir,) + current.other_dirs))
+            if literal_cd and chained and os.path.isabs(args[0]):
                 current = command_context(current, os.path.normpath(args[0]), True)
+                known = True
+            elif literal_cd and chained and known and not args[0].startswith("~") and not current.cdpath:
+                # A failed cd ends the && chain, so only its targets can follow. They
+                # stay uncertain: a CDPATH the command builds would move a bare name.
+                targets = tuple(dict.fromkeys(path for directory in (current.exec_dir,) + current.other_dirs
+                                              for path in resolve(args[0], directory, current.home)))
+                current = uncertain_context(command_context(current, targets[0], False), *targets[1:])
             else:
                 candidates = tuple(path for directory in (current.exec_dir,) + current.other_dirs
                                    for path in resolve(args[0], directory, current.home)) if literal_target else ()
                 current = uncertain_context(current, ctx.exec_dir, *ctx.other_dirs, *candidates)
+                known = False
         # A failed cd can reach an OR/sequence branch in the old directory;
         # subshell changes do not propagate back to their parent either.
         if directory_changed and (separator not in {"", "&&"} or any(t.operator and t.value == ")" for t in segment)):
-            current = uncertain_context(current, ctx.exec_dir, *ctx.other_dirs)
+            current = uncertain_context(current, ctx.exec_dir, *ctx.other_dirs, *left)
+            known = False
+            left = ()  # current holds them now; a later cd adds them again
         has_or_branch = has_or_branch or separator == "||"
         if separator in {";", "\n", "&"}:
             has_or_branch = False

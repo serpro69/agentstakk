@@ -162,6 +162,10 @@ def growth_cases():
         ("LINE_END", after(guard.LINE_END), "brackets, then no plus", lambda n: ")" + " ]" * n + " x"),
         ("LINE_END", after(guard.LINE_END), "blank lines", lambda n: "\n" * n + "x"),
         ("LINE_END", after(guard.LINE_END), "spaces around a line break", lambda n: " " * n + "\n" + " " * n + "+"),
+        ("CD_FUNCTION", guard.CD_FUNCTION.search, "quotes", lambda n: '"' * n),
+        ("CD_FUNCTION", guard.CD_FUNCTION.search, "names before spaces", lambda n: ("cd" + " " * 8) * n),
+        ("cd_redefined", guard.cd_redefined, "builtin words on one line", lambda n: "enable " * n),
+        ("cd_redefined", guard.cd_redefined, "JSON keys", lambda n: '{"enable": 1, ' * n),
     )
 
 
@@ -423,6 +427,12 @@ class PayloadTests(unittest.TestCase):
         ctx = guard.parse_payload(payload, {}, fallback_cwd="/fallback")
         self.assertEqual(ctx.exec_dir, "/fallback")
 
+    def test_cdpath_in_the_environment_is_carried(self):
+        payload = json.dumps({"tool_name": "Bash", "tool_input": {}, "cwd": "/c"})
+        self.assertFalse(guard.parse_payload(payload, {}).cdpath)
+        self.assertFalse(guard.parse_payload(payload, {"CDPATH": ""}).cdpath)
+        self.assertTrue(guard.parse_payload(payload, {"CDPATH": "/x"}).cdpath)
+
     def test_permission_mode_is_carried(self):
         payload = json.dumps({"tool_name": "Bash", "tool_input": {}, "cwd": "/c", "permission_mode": "bypassPermissions"})
         self.assertEqual(guard.parse_payload(payload, {}).permission_mode, "bypassPermissions")
@@ -593,6 +603,90 @@ class ShellTests(unittest.TestCase):
                 self.check(command, "secrets")
         self.check("cd sub && echo x > ../.claude/settings.json", "selfmod")
         self.check("cd sub && cat ../README.md")
+
+    def test_relative_cd_chained_with_and_leaves_only_its_target(self):
+        # A failed cd ends the && chain, so the session directory cannot follow (#218).
+        for command in ("cd {tmp} && cd demo && cp {tmp}/a.txt .", "cd sub && cp {tmp}/a.txt .",
+                        "cd {tmp} && cd ./demo && cd .. && cp {tmp}/a.txt .",
+                        "sh -c 'cd {tmp} && cd demo && cp {tmp}/a.txt .'"):
+            with self.subTest(command=command):
+                self.check(command)
+        # The target's resolved form still counts, and its own protected paths too.
+        os.symlink(self.sandbox.root, os.path.join(self.sandbox.tmp, "kk-root-link"))
+        for command in ("cd {tmp} && cd kk-root-link && cp {tmp}/a.txt .",
+                        "cd {tmp} && cd kk-root-link && cat .env", "cd .. && cd project && cp {tmp}/a.txt ."):
+            with self.subTest(command=command):
+                self.check(command, "secrets" if command.endswith(".env") else "selfmod")
+        # The old directory stays possible after ;, ||, an earlier || or a pipe, a non-literal
+        # or home target, a context already uncertain, and wherever CDPATH may apply.
+        for command in ("cd {tmp} && cd demo; cp {tmp}/a.txt .", "cd {tmp} && cd demo || cp {tmp}/a.txt .",
+                        "true || cd {tmp} && cd demo && cp {tmp}/a.txt .", "cd {tmp}; cd demo && cp {tmp}/a.txt .",
+                        "printf x | cd demo && cp {tmp}/a.txt .", 'cd {tmp} && cd "$D" && cp {tmp}/a.txt .',
+                        "cd {tmp} && cd ~ && cp {tmp}/a.txt .",
+                        "export CDPATH={tmp} && cd {tmp} && cd demo && cp {tmp}/a.txt .",
+                        "export CDPATH={tmp} && sh -c 'cd {tmp} && cd demo && cp {tmp}/a.txt .'",
+                        "cdpath=({tmp}) && cd {tmp} && cd demo && cp {tmp}/a.txt .",
+                        "shopt -s cdable_vars && cd {tmp} && cd demo && cp {tmp}/a.txt ."):
+            with self.subTest(command=command):
+                self.check(command, "selfmod")
+        self.ctx.cdpath = True
+        self.check("cd {tmp} && cd demo && cp {tmp}/a.txt .", "selfmod")
+
+    def test_failed_cd_or_subshell_end_returns_to_an_earlier_directory(self):
+        # After `)`, `;`, `||` or a newline, the shell may be in any directory it was
+        # in before a cd, not only in the one the command started in.
+        for command in ("cd sub && (cd .. && true) && echo x > ../.claude/settings.json",
+                        "cd sub && cd missing && true; echo x > ../.claude/settings.json",
+                        "cd sub && cd missing && true || echo x > ../.claude/settings.json",
+                        "cd sub && cd missing && true\necho x > ../.claude/settings.json",
+                        "cd {root}/sub && (cd {tmp} && true) && echo x > ../.claude/settings.json",
+                        "cd {root}/sub && cd /missing && true; echo x > ../.claude/settings.json"):
+            with self.subTest(command=command):
+                self.check(command, "selfmod")
+        self.check("cd sub && cd missing && true; cat ../.env", "secrets")
+        self.check("cd sub && cd .. && cd sub && (cd {tmp} && true) && cat ../README.md")
+
+    def test_subshell_redirections_open_where_the_subshell_started(self):
+        for command in ("(cd sub && true) > .claude/settings.json", "(cd {tmp} && true) > .claude/settings.json",
+                        "(cd sub && true) >> .claude/settings.json", "cd sub && (cd {tmp} && true) > ../.claude/settings.json",
+                        # zsh closes a brace group without a separator before `}`.
+                        "{ true && cd sub && true } > .claude/settings.json",
+                        "{ true && cd {tmp} && true } > .claude/settings.json",
+                        # A group after a reserved word, inside a subshell started elsewhere.
+                        "cd sub && (cd {root} && if true; then { true && cd {tmp} && true } > .claude/settings.json; fi)"):
+            with self.subTest(command=command):
+                self.check(command, "selfmod")
+        # Inside the group this reads {tmp}/.env; the group's redirect reads the project's.
+        self.check("(cd {tmp} && true) < .env", "secrets")
+        self.check("{ cd {tmp} && true; } > {tmp}/log")
+        # Inside the subshell the cd still counts; output to a descriptor is no path.
+        for command in ("(cd {tmp}/build && rm -rf out)", "(cd sub && true) > {tmp}/log 2>&1",
+                        "(cd sub && true) 2>&1 | cat"):
+            with self.subTest(command=command):
+                self.check(command)
+
+    def test_only_the_shell_cd_moves_the_directory(self):
+        # A program named cd runs as a child, and a cd function or alias may do anything.
+        for command in ("./cd {tmp} && cat .env", "/usr/bin/cd {tmp} && cat .env", "./cd demo && cat .env",
+                        "cd() { :; }; cd {tmp} && cat .env", "function cd { :; }; cd {tmp} && cat .env",
+                        "alias cd=true\ncd {tmp} && cat .env", "cd() { :; }; sh -c 'cd {tmp} && cat .env'",
+                        'eval "cd() { :; }"; cd sub && cat ../.env', "alias 'cd=:'\ncd sub && cat ../.env",
+                        "alias x=y cd=:\ncd sub && cat ../.env", '"cd"() { :; }; cd sub && cat ../.env',
+                        "enable -n cd; cd sub && cat ../.env", "disable cd; cd sub && cat ../.env",
+                        "functions[cd]=:; cd sub && cat ../.env"):
+            with self.subTest(command=command):
+                self.check(command, "secrets")
+        self.check("setopt cd_able_vars && cd {tmp} && cd demo && cp {tmp}/a.txt .", "selfmod")
+        self.check("systemctl enable foo && cd {tmp} && cd demo && cp {tmp}/a.txt .")
+        self.check("\\cd {tmp} && cat .env")
+        self.check("'cd' {tmp} && cat .env")
+
+    def test_relative_cd_grants_no_temporary_cleanup(self):
+        # A CDPATH the command assembles could move a bare name out of the temporary root.
+        for command in ("cd {tmp} && cd build && rm -rf out", "cd {tmp}/kk && cd .. && rm -rf out"):
+            with self.subTest(command=command):
+                self.check(command, "destructive")
+        self.check("cd {tmp}/build && rm -rf out")
 
     def test_shell_globs_check_matched_paths_and_preserve_quoting(self):
         # Synthetic names only: policy evaluation never reads their contents.
