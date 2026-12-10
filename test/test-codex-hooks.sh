@@ -317,6 +317,55 @@ printf 'gitdir: ./missing-metadata\n' >"$invalid/.git"
 run_adapter "$project_root" bash "$safe_bash" "$invalid"
 assert_equals "2" "$PRE_EXIT" "Indeterminate Git workspace fails closed"
 assert_output_contains "could not run" "cat '$project_root/stderr'" "Indeterminate workspace is reported as an adapter failure"
+
+# The repository's own configuration is the agent's to write, and Git reports
+# the directory a core.worktree there names as the top level (#240).
+log_test "A core.worktree setting cannot move the workspace"
+moved=$(make_project)
+touch "$moved/moved-marker.txt"
+printf '%s\n' '{"version":1,"secrets":["./**/moved-marker.txt"]}' >"$moved/.claude/kk-guard.json"
+moved_read=$(jq -nc --arg cwd "$moved" '{tool_name:"Bash",cwd:$cwd,tool_input:{command:"cat moved-marker.txt"}}')
+run_adapter "$project_root" bash "$moved_read" "$moved"
+assert_denied "moved-marker.txt" "Without the setting the project's policy applies"
+for target in "$other" "$fixture"; do
+  git -C "$moved" config core.worktree "$target"
+  run_adapter "$project_root" bash "$moved_read" "$moved"
+  assert_equals "2" "$PRE_EXIT" "core.worktree naming $target fails closed"
+  assert_output_contains "a core.worktree setting" "cat '$project_root/stderr'" "core.worktree naming $target is named as the cause"
+done
+git -C "$moved" config --unset core.worktree
+
+log_test "A .git directory that is not a repository leaves the enclosing one in charge"
+mkdir -p "$moved/vendor/.git"
+run_adapter "$project_root" bash "$(jq -nc --arg cwd "$moved/vendor" \
+  '{tool_name:"Bash",cwd:$cwd,tool_input:{command:"cat ../moved-marker.txt"}}')" "$moved/vendor"
+assert_denied "moved-marker.txt" "Git and the adapters pass over an empty .git"
+
+log_test "core.worktree cannot name a directory whose .git Git passes over"
+mkdir -p "$moved/decoy/.git"
+printf 'ref: refs/heads/main\n' >"$moved/decoy/.git/HEAD"
+git -C "$moved" config core.worktree "$moved/decoy"
+run_adapter "$project_root" bash "$(jq -nc --arg cwd "$moved/decoy" \
+  '{tool_name:"Bash",cwd:$cwd,tool_input:{command:"cat ../moved-marker.txt"}}')" "$moved/decoy"
+assert_equals "2" "$PRE_EXIT" "A decoy .git with only a HEAD fails closed"
+assert_output_contains "a core.worktree setting" "cat '$project_root/stderr'" "The decoy is reported as a core.worktree move"
+git -C "$moved" config --unset core.worktree
+
+log_test "A submodule's own core.worktree still names its checkout"
+mkdir "$moved/.git/modules"
+git init -q --separate-git-dir "$moved/.git/modules/nested" "$moved/nested"
+git -C "$moved/nested" config core.worktree ../../../nested
+mkdir "$moved/nested/.claude"
+touch "$moved/nested/nested-marker.txt"
+printf '%s\n' '{"version":1,"secrets":["./**/nested-marker.txt"]}' >"$moved/nested/.claude/kk-guard.json"
+run_adapter "$project_root" bash "$(jq -nc --arg cwd "$moved/nested" \
+  '{tool_name:"Bash",cwd:$cwd,tool_input:{command:"cat nested-marker.txt"}}')" "$moved/nested"
+assert_denied "nested-marker.txt" "The submodule's policy applies"
+# Git drops a CR at the end of a .git file's line, as a Windows checkout writes it.
+printf 'gitdir: ../.git/modules/nested\r\n' >"$moved/nested/.git"
+run_adapter "$project_root" bash "$(jq -nc --arg cwd "$moved/nested" \
+  '{tool_name:"Bash",cwd:$cwd,tool_input:{command:"cat nested-marker.txt"}}')" "$moved/nested"
+assert_denied "nested-marker.txt" "A .git file ending in CRLF still names the submodule"
 if [[ -e "$project_root.plugin/scripts/guard/__pycache__" ]]; then
   log_fail "Running the plugin modified its guard bundle"
 else
