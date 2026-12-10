@@ -874,6 +874,37 @@ class ShellTests(unittest.TestCase):
             with self.subTest(command=command):
                 self.check(command)
 
+    def test_xargs_operands_spelled_out_in_the_call_are_checked(self):
+        settings = ".claude/settings.json"
+        for command in (
+                # The report: a heredoc, and echo piped to xargs.
+                "xargs tee <<'EOF'\n%s\nEOF\n", "echo %s | xargs tee",
+                # Other literal input: a here-string, printf, or a sink given a heredoc.
+                "xargs tee <<<%s", "printf '%%s\\n' %s | xargs tee", "cat <<'EOF' | xargs tee\n%s\nEOF\n",
+                "echo \"'%s'\" | xargs tee", "echo %s | env xargs -r tee -a", "/bin/echo %s | xargs tee",
+                # Where the words land: in place of -I's string, in -n and -L groups, at a delimiter.
+                "echo %s | xargs -I{} cp /tmp/x {}", "echo %s | xargs -i cp /tmp/x {}",
+                "echo /tmp/x %s | xargs -n2 cp", "printf 'a\\n%s\\n' | xargs -L1 cp /tmp/x",
+                "printf '%s\\0' | xargs -0 tee", "printf 'x,%s' | xargs -d, tee",
+                "printf '%s\\n' | xargs --delimiter='\\n' tee"):
+            with self.subTest(command=command):
+                self.check(command % settings, "selfmod")
+        self.check("echo .env | xargs cat", "secrets")
+        self.check("xargs cat <<<.env", "secrets")
+
+    def test_xargs_operands_that_write_nothing_protected_stay_allowed(self):
+        for command in ("echo a b | xargs -n1 echo", "echo .claude/settings.json | xargs cat",
+                        "echo .claude/settings.json | xargs -I{} cp {} /tmp/backup",
+                        "echo .claude/settings.json | xargs -n1 cp -t /tmp/dest",
+                        "printf '%s\\n' src/a.go src/b.go | xargs gofmt -l", "git ls-files | xargs grep -l foo",
+                        # -a, or a redirect, gives xargs a file instead of the literal words.
+                        "xargs -a list.txt tee <<<.claude/settings.json",
+                        "echo .claude/settings.json | xargs tee < list.txt",
+                        # With -0 the newline a here-string ends in is part of the name tee writes.
+                        "xargs -0 tee <<<.claude/settings.json"):
+            with self.subTest(command=command):
+                self.check(command)
+
     def test_heredoc_command_after_a_continuation_or_a_case_pattern(self):
         # Neither the continuation nor the pattern is the program that reads the body.
         for head, tail in (("mkdir -p d && \\\n  cat > d/notes.md <<'EOF'", ""),

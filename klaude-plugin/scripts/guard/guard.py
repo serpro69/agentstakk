@@ -911,7 +911,7 @@ def program_index(words: Sequence[str]) -> Optional[int]:
 
 
 class ShellToken(object):
-    __slots__ = ("value", "raw", "operator", "pattern", "feeds", "braces")
+    __slots__ = ("value", "raw", "operator", "pattern", "feeds", "braces", "heredoc")
 
     def __init__(self, value: str, raw: str, operator: bool = False, pattern: Optional[str] = None,
                  feeds: bool = False, braces: int = 0) -> None:
@@ -921,6 +921,8 @@ class ShellToken(object):
         # Unquoted { less unquoted }. Not zero when the word opens or closes a
         # brace group; zsh takes `{cmd` and `cmd}` for that too. `${x}` is zero.
         self.braces = braces
+        # A heredoc's delimiter word carries the body the heredoc gives.
+        self.heredoc: Optional[str] = None
 
 
 class ShellBody(object):
@@ -1309,6 +1311,7 @@ def _shell_scan(text: str, start: int = 0, stop: str = "",
                     else:
                         raise failure("unterminated heredoc")
                     body = "".join(lines)
+                    tokens[position + 1].heredoc = body
                     if not quoted:
                         for nested in _heredoc_substitutions(body, depth):
                             nested.position = position
@@ -2061,6 +2064,219 @@ def cd_redefined(command: str) -> bool:
     return any(CD_BUILTIN_CHANGE.search(part) and CD_WORD.search(part) for part in SIMPLE_COMMAND_END.split(command))
 
 
+def _redirected_input(segment: Sequence[ShellToken]) -> Tuple[bool, Optional[str]]:
+    """Whether the command's standard input is redirected, and the text a here-string or heredoc gives it."""
+    redirected = False
+    text: Optional[str] = None
+    for i, token in enumerate(segment[:-1]):
+        if not token.operator:
+            continue
+        # The last redirect of standard input is the one the command reads.
+        if token.value == "<<<":
+            redirected, text = True, segment[i + 1].value + "\n"
+        elif token.value in ("<<", "<<-"):
+            redirected, text = True, segment[i + 1].heredoc
+        elif token.value in ("<", "<&", "<>"):
+            redirected, text = True, None
+    return redirected, text
+
+
+def _literal_input(tokens: Sequence[ShellToken], start: int, segment: Sequence[ShellToken]) -> Optional[str]:
+    """What the command at `tokens[start]` reads on standard input, where the call spells it out.
+
+    That is a here-string or heredoc on the command, or the output of `echo` or
+    `printf`, or of `cat` or `tee` given one, piped straight into it. Anything
+    else, a file or another program's output, is None.
+    """
+    redirected, text = _redirected_input(segment)
+    if redirected or not (start and tokens[start - 1].operator and tokens[start - 1].value in {"|", "|&"}):
+        return text
+    begin = start - 1
+    while begin and not (tokens[begin - 1].operator and tokens[begin - 1].value in SEPARATORS):
+        begin -= 1
+    previous = tokens[begin:start - 1]
+    words = command_words(previous)
+    if list(program_indices(words)) != [0]:
+        return None
+    # A program given by path counts too: taking it for a printer only checks more.
+    program, args = basename(words[0]), words[1:]
+    if program == "echo":
+        escapes = False
+        while args and re.fullmatch(r"-[neE]+", args[0]):
+            escapes = escapes or "e" in args[0]
+            args = args[1:]
+        text = " ".join(args) + "\n"
+        return _printed_escapes(text) if escapes else text
+    if program == "printf" and args:
+        return _printf_output(args[0], args[1:])
+    if (program == "cat" and not args) or program == "tee":
+        return _redirected_input(previous)[1]
+    return None
+
+
+PRINTF_DIRECTIVE = re.compile(r"%[-+ #0-9.*]*([a-zA-Z%])")
+
+
+def _printf_output(layout: str, args: Sequence[str]) -> str:
+    """What printf prints: the format again for each set of arguments, each directive taking one."""
+    values = list(args)
+    out: List[str] = []
+    while True:
+        last = taken = 0
+        for match in PRINTF_DIRECTIVE.finditer(layout):
+            out.append(_printed_escapes(layout[last:match.start()]))
+            last = match.end()
+            if match.group(1) == "%":
+                out.append("%")
+            elif values:
+                taken += 1
+                value = values.pop(0)
+                out.append(_printed_escapes(value) if match.group(1) == "b" else value)
+        out.append(_printed_escapes(layout[last:]))
+        if not values or not taken:
+            return "".join(out)
+
+
+def _printed_escapes(text: str) -> str:
+    """Decode the backslash escapes echo -e and printf print."""
+    out: List[str] = []
+    i = 0
+    while i < len(text):
+        if text[i] == "\\" and i + 1 < len(text):
+            decoded, i = _ansi_escape(text, i)
+            out.append(decoded)
+        else:
+            out.append(text[i])
+            i += 1
+    return "".join(out)
+
+
+def _xargs_words(line: str) -> List[str]:
+    """Split one input line as xargs does: at blanks, with quotes and backslashes."""
+    words: List[str] = []
+    current: List[str] = []
+    quote, started = "", False
+    i = 0
+    while i < len(line):
+        char = line[i]
+        if quote:
+            if char == quote:
+                quote = ""
+            else:
+                current.append(char)
+        elif char in "'\"":
+            quote, started = char, True
+        elif char == "\\" and i + 1 < len(line):
+            current.append(line[i + 1])
+            started = True
+            i += 1
+        elif char in " \t":
+            if started:
+                words.append("".join(current))
+            current, started = [], False
+        else:
+            current.append(char)
+            started = True
+        i += 1
+    # xargs refuses an open quote; reading it to the end of the line keeps its words in sight.
+    if started:
+        words.append("".join(current))
+    return words
+
+
+def _xargs_count(value: str) -> int:
+    return int(value) if value.isdigit() and int(value) > 0 else 1
+
+
+def xargs_commands(words: Sequence[str], at: int, text: str) -> List[List[str]]:
+    """The commands `xargs`, at `words[at]`, runs when it reads `text`.
+
+    The words it reads land as operands: one command with all of them, or
+    groups of them under -n and -L, or one command per line or item under -I,
+    each in place of the replace string. -0 and -d split items at a delimiter
+    and take quotes literally. Under -a xargs reads a file, and the result is
+    empty. A batch cut short by -s or the system's limit holds the same
+    operands as the whole command.
+    """
+    replace: Optional[str] = None
+    delimiter: Optional[str] = None
+    group = lines = 0
+    i = at + 1
+    while i < len(words) and words[i].startswith("-") and words[i] != "-":
+        option = words[i]
+        i += 1
+        if option == "--":
+            break
+        if option.startswith("--"):
+            name, equals, value = option.partition("=")
+            if not equals and name in ("--arg-file", "--delimiter", "--max-args", "--max-procs", "--max-chars",
+                                       "--process-slot-var"):
+                value = words[i] if i < len(words) else ""
+                i += 1
+            if name == "--arg-file":
+                return []
+            if name == "--null":
+                delimiter = "\0"
+            elif name == "--delimiter":
+                delimiter = _xargs_delimiter(value)
+            elif name == "--replace":
+                replace = value if equals else "{}"
+            elif name == "--max-args":
+                group = _xargs_count(value)
+            elif name == "--max-lines":
+                lines = _xargs_count(value) if equals else 1
+            continue
+        for j, char in enumerate(option[1:], 1):
+            rest = option[j + 1:]
+            if char in "IdnLsPaE":
+                value = rest
+                if not rest:
+                    value = words[i] if i < len(words) else ""
+                    i += 1
+                if char == "a":
+                    return []
+                if char == "I":
+                    replace = value
+                elif char == "d":
+                    delimiter = _xargs_delimiter(value)
+                elif char == "n":
+                    group = _xargs_count(value)
+                elif char == "L":
+                    lines = _xargs_count(value)
+                break
+            # Options whose value, if any, is attached.
+            if char == "i":
+                replace = rest or "{}"
+                break
+            if char == "l":
+                lines = _xargs_count(rest) if rest else 1
+                break
+            if char == "e":
+                break
+            if char == "0":
+                delimiter = "\0"
+    command = list(words[i:]) or ["echo"]
+    if delimiter is not None:
+        rows = [[item] for item in text.split(delimiter) if item]
+    else:
+        rows = [row for row in (_xargs_words(line) for line in text.split("\n")) if row]
+    if replace is not None:
+        return [[word.replace(replace, " ".join(row)) for word in command] for row in rows]
+    if lines:
+        chunks = [[word for row in rows[n:n + lines] for word in row] for n in range(0, len(rows), lines)]
+    else:
+        items = [word for row in rows for word in row]
+        size = group or len(items) or 1
+        chunks = [items[n:n + size] for n in range(0, len(items), size)]
+    return [command + chunk for chunk in chunks]
+
+
+def _xargs_delimiter(value: str) -> str:
+    if value.startswith("\\") and len(value) > 1:
+        return _ansi_escape(value, 0)[0][:1]
+    return value[:1] or "\n"
+
+
 # Programs that print what their arguments hold, as a shell or an interpreter can.
 PRINTERS = DATA_SINKS | {"echo", "eval", "source", "."}
 
@@ -2226,6 +2442,14 @@ def check_command(command: str, ctx: Context, policy: Policy, depth: int = 0,
             if not token.operator and (policy.secrets or policy.selfmod):
                 for path in shell_glob_paths(token, local):
                     check_path(path, local, policy, "Bash wildcard", mutation=token.value in mutations)
+        # The command xargs runs gets the words xargs reads as operands. Where the call spells
+        # them out, that command is checked as if they were written after it.
+        xargs_at = next((i for i in program_indices(words) if basename(words[i]) == "xargs"), None)
+        if xargs_at is not None:
+            text = _literal_input(tokens, start, segment)
+            if text is not None:
+                for appended in xargs_commands(words, xargs_at, text):
+                    check_command(" ".join(shell_word(word) for word in appended), local, policy, depth + 1)
         printed: Optional[Tuple[bool, bool]] = None
         for body in segment_bodies:
             if body.output and not (runs[1] if body.interpreter else runs[0]):
