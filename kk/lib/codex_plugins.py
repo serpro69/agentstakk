@@ -33,15 +33,33 @@ def receipt(record: StateRecord, directory: str | Path, name: str) -> JSONObject
     return {}
 
 
+def shell_word(value: str) -> str:
+    """Quote value as one shell word on one line.
+
+    Refusals carry the hint, and kk status --live reports only a launcher's last stderr line.
+    A non-printable character becomes the value's own bytes as three-digit octal, which Bash 3.2,
+    zsh and ksh read alike in any locale, and which restores an undecodable byte.
+    """
+    if value.isprintable():
+        return shlex.quote(value)
+    def escape(char: str) -> str:
+        if char in "\\'":
+            return "\\" + char
+        if char.isprintable():
+            return char
+        return "".join("\\{:03o}".format(byte) for byte in os.fsencode(char))
+    return "$'" + "".join(map(escape, value)) + "'"
+
+
 def activation_hint(saved: ReleaseRecord) -> str:
     source = saved.get("source", {})
     if "tag" in source:
         repository = payload.canonical_repository(source["repository"])
-        prefix = ("KK_REPOSITORY=" + shlex.quote(repository) + " "
+        prefix = ("KK_REPOSITORY=" + shell_word(repository) + " "
                   if repository != payload.upgrade_repository() else "")
         return "run " + prefix + "kk upgrade --version " + source["tag"]
     if "local" in source:
-        return "run kk upgrade --local " + shlex.quote(source["local"])
+        return "run kk upgrade --local " + shell_word(source["local"])
     return "run kk upgrade"
 
 

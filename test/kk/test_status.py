@@ -322,6 +322,30 @@ class InstallationStatus(InstallFixture):
         self.assertIn("codex live: failed: Codex guard awaiting review for ", refused)
         self.assertNotIn("configuration origins", refused)
 
+    def test_live_reports_a_refusal_whose_hint_names_a_checkout_with_a_line_break(self):
+        self.install()
+        record = self.state()
+        saved = record["releases"][record["active"]]
+        saved["source"] = {"local": str(self.root / "two\nlines")}
+        saved["codex_snapshot"]["directory"] = str(self.home / "other codex home")
+        cli.state.write_json(self.state_file, record)
+        refused = self.invoke(self.link, "status", "--live", ok=False).stdout
+        self.assertIn("codex live: failed: kk's Codex settings were applied to a different CODEX_HOME: "
+                      + json.dumps(saved["codex_snapshot"]["directory"]) + ". Use that home, or run kk upgrade "
+                      "--local $'" + str(self.root) + "/two\\012lines'\n", refused)
+
+    def test_activation_hint_quotes_a_checkout_on_one_line(self):
+        for local, word in (("/src/kk", "/src/kk"), ("/src/it's", "'/src/it'\"'\"'s'"),
+                            ("/a\nb", "$'/a\\012b'"), ("/a\\b'\tc", "$'/a\\\\b\\'\\011c'"),
+                            ("/\u00e9\u2028b", "$'/\u00e9\\342\\200\\250b'"), ("/a\udce9\nb", "$'/a\\351\\012b'")):
+            with self.subTest(local=local):
+                hint = cli.codex_plugins.activation_hint({"source": {"local": local}})
+                self.assertEqual(hint, "run kk upgrade --local " + word)
+                self.assertEqual(len(hint.splitlines()), 1)
+                # The shell must give back the path's bytes, an undecodable one included.
+                shell = subprocess.run(["bash", "-c", "printf %s " + word], capture_output=True, check=True)
+                self.assertEqual(shell.stdout, os.fsencode(local))
+
     def test_unmanaged_vendor_is_reported_but_is_not_a_required_live_check(self):
         self.install()
         record = self.state()
