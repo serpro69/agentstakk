@@ -7,6 +7,15 @@ Codex has no native `read_file` tool; it reads files through `exec_command`,
 which the Bash hook guards. Previously partially superseded by
 [ADR 0012](0012-permission-guard-single-declaration.md) and the updates below.
 
+## Update 2026-12-10
+
+The Codex Bash adapter (`kodex-guard/scripts/pretooluse-bash.sh`) no longer
+stands in for capy. The curl/wget/inline-HTTP denial and its check for capy's
+entries in `.codex/hooks.json`, described in the 2026-10-14 update, are
+removed. HTTP routing in Codex comes only from capy's own hooks, registered by
+`capy setup --platform codex` (capy v0.17.1 or later); the shared guard is
+unchanged. See https://github.com/serpro69/agentstakk/issues/172.
+
 ## Update 2026-10-26
 
 The shared permission guard now covers Bash, intercepted `apply_patch`, and
