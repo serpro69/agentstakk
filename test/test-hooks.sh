@@ -617,11 +617,11 @@ done
 # The copy searches no directory before PATH, and this PATH has no jq.
 GUARD="$utility_guard/guard.sh" run_guard "$read_payload" PATH="$guard_test_dir/path" \
   KK_GUARD_INTERPRETERS="$INTERPRETER_FIXTURE" GUARD_FIXTURE_MODE=malformed
-assert_deny "malformed engine output"
+assert_deny "jq is missing; install jq"
 log_test "Missing jq denies a call the engine denied"
 GUARD="$utility_guard/guard.sh" run_guard "$secret_payload" PATH="$guard_test_dir/path" \
   KK_GUARD_INTERPRETERS="$TEST_PYTHON"
-assert_deny "malformed engine denial or missing stderr reason"
+assert_deny "jq is missing; install jq"
 log_test "Missing jq leaves a silent allow alone"
 GUARD="$utility_guard/guard.sh" run_guard "$read_payload" PATH="$guard_test_dir/path" \
   KK_GUARD_INTERPRETERS="$TEST_PYTHON"
