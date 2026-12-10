@@ -73,11 +73,13 @@ mktemp_bin=$utility
 utility_resolve rm || fail_closed "rm is missing"
 rm_bin=$utility
 # jq checks the engine's output, so a silent allow never needs it: it is
-# resolved at the first warning or denial. Without jq the check fails.
+# resolved at the first warning or denial. Without jq the check fails, and
+# jq_missing names the cause instead of the engine's output.
 jq_bin=
+jq_missing=
 engine_output_is() {  # jq arguments
     if [[ -z $jq_bin ]]; then
-        utility_resolve jq "${package_dirs[@]}" || return 1
+        utility_resolve jq "${package_dirs[@]}" || { jq_missing="jq is missing; install jq"; return 1; }
         jq_bin=$utility
     fi
     "$jq_bin" "$@" >/dev/null 2>&1
@@ -215,7 +217,7 @@ for pass in "${passes[@]}"; do
                 if [[ -s "$scratch/out" ]]; then
                     engine_output_is -e -s 'length == 1 and (.[0] | type == "object" and
                         keys == ["systemMessage"] and (.systemMessage | type == "string"))' \
-                        "$scratch/out" || fail_closed "malformed engine output"
+                        "$scratch/out" || fail_closed "${jq_missing:-malformed engine output}"
                 fi
                 ;;
             2)
@@ -229,7 +231,7 @@ for pass in "${passes[@]}"; do
                     # the interpreter works. A shim that fails this way must not
                     # block every call when a later interpreter works.
                     if "$candidate" -I -S -c 'import sys' >/dev/null 2>&1; then
-                        fail_closed "malformed engine denial or missing stderr reason"
+                        fail_closed "${jq_missing:-malformed engine denial or missing stderr reason}"
                     fi
                     continue
                 fi
