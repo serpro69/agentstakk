@@ -272,6 +272,8 @@
     "$XDG_CONFIG_HOME/kk/config.json",
     "$KK_HOME/state.json#installed_paths",
     "$CODEX_HOME/plugins/cache/**",
+    "~/.zshenv",
+    "$ZDOTDIR/.zshenv",
     "~/.local/bin/python3",
     "~/.local/bin/python3.19",
     "~/.local/bin/python3.18",

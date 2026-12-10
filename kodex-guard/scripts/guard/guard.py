@@ -547,6 +547,8 @@ def compile_policy(rules: JSONObject, ctx: Context, env: Optional[Env] = None) -
         "$KK_HOME": toolbox_home(env, ctx.home),
         "$XDG_CONFIG_HOME": env.get("XDG_CONFIG_HOME") or os.path.join(ctx.home, ".config"),
         "$CODEX_HOME": env.get("CODEX_HOME") or os.path.join(ctx.home, ".codex"),
+        # zsh reads $ZDOTDIR/.zshenv, or ~/.zshenv, before every command it runs, Codex hooks included.
+        "$ZDOTDIR": env.get("ZDOTDIR") or ctx.home,
     }
     selfmod: List[Tuple[str, str]] = []
     for entry in rules["selfmod"]:

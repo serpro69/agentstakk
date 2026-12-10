@@ -149,13 +149,15 @@ The guard blocks mutations of these paths, including moving their parent directo
 - `$XDG_CONFIG_HOME/kk/config.json`
 - Each path recorded in `$KK_HOME/state.json` under `installed_paths`, including the `~/.local/bin/kk` launcher, the opt-in Codex rules file and toolbox sub-agents.
 - `$CODEX_HOME/plugins/cache/**`
+- `~/.zshenv`
+- `$ZDOTDIR/.zshenv`
 - `/opt/homebrew/bin/jq`
 - `/usr/local/bin/jq`
 - In `/opt/homebrew/bin`, the interpreter names the guard may run: `python3`, `python3.11`, `python3.12`, `python3.13`, `python3.14`, `python3.15`, `python3.16`, `python3.17`, `python3.18`, `python3.19`
 - In `/usr/local/bin`, the interpreter names the guard may run: `python3`, `python3.11`, `python3.12`, `python3.13`, `python3.14`, `python3.15`, `python3.16`, `python3.17`, `python3.18`, `python3.19`
 - In `~/.local/bin`, the interpreter names the guard may run: `python3`, `python3.11`, `python3.12`, `python3.13`, `python3.14`, `python3.15`, `python3.16`, `python3.17`, `python3.18`, `python3.19`
 
-The toolbox home defaults to `${XDG_DATA_HOME:-~/.local/share}/kk`. The configuration and Codex homes default to `~/.config` and `~/.codex`. A file in a shared directory becomes protected when the installer records its exact path. Reads still follow the secrets policy.
+The toolbox home defaults to `${XDG_DATA_HOME:-~/.local/share}/kk`. The configuration and Codex homes default to `~/.config` and `~/.codex`, and `$ZDOTDIR` to the home directory. Codex runs each hook through the shell of the user account (`zsh -c` for a zsh user), and zsh reads `.zshenv` before the guard starts, so an agent that could write that file could end the hook first. `~/.zshenv` stays protected when that file sets `ZDOTDIR` itself. A file in a shared directory becomes protected when the installer records its exact path. Reads still follow the secrets policy.
 
 When copying or installing an unrelated executable into a directory that holds a protected name, such as `~/.local/bin/` or `/usr/local/bin/`, name its destination file explicitly. A directory-only destination is checked as a parent of every protected path inside it: the interpreter names and `jq` above and, on a machine installation, the `kk` launcher. `ln -f` checks each of its operands as a target, so a forced link that points to a protected interpreter or `jq` is refused; create the link without `-f`. Both rules apply to plugin-only installations too.
 
