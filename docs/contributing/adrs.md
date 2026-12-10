@@ -13,7 +13,10 @@ Architecture decisions that span more than one feature are recorded as ADRs usin
 | [0005](../adr/0005-codex-hook-enforcement-gap.md) | Codex Hook Enforcement Gap | Superseded by 0013 |
 | [0006](../adr/0006-composite-artifact-acceptance.md) | Composite-Artifact Acceptance for Domain-Reference Kits | Accepted |
 | [0007](../adr/0007-failure-citing-defaults.md) | Producer Rules Are Failure-Citing, Falsifiable Defaults | Accepted |
+| [0008](../adr/0008-methodologies-as-design-phase-profiles.md) | Cross-cutting methodologies are adopted as design-phase profiles | Accepted |
+| [0009](../adr/0009-optional-document-clarification.md) | Optional Document Clarification | Accepted |
 | [0010](../adr/0010-proportionate-verification.md) | Proportionate Verification and Agent Evaluation | Accepted |
+| [0011](../adr/0011-isolated-review-external-backend.md) | External Review Backend for Isolated Reviews | Accepted |
 | [0012](../adr/0012-permission-guard-single-declaration.md) | Single Declaration for the Permission Guard | Accepted |
 | [0013](../adr/0013-codex-file-access-through-hooked-tools.md) | Codex File Access Runs Through Hooked Tools | Accepted |
 | [0014](../adr/0014-machine-level-delivery.md) | Deliver the toolbox per machine | Accepted; Codex profile superseded by 0015 |
