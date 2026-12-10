@@ -10,6 +10,7 @@ Not released yet. On Codex 0.173.0 and later, a call is refused when its guard h
 - **NixOS** loses the Codex guard, which Codex now starts with `/bin/bash`. The Claude hook already needed `/bin/bash`.
 - **macOS needs a working `/usr/bin/git`** for the Codex guard, which now runs it before any `git` on `PATH`. Without the Command Line Tools or Xcode, or after a macOS upgrade has invalidated them, the guard refuses every call it checks; `xcode-select --install` is one remedy. On any host, the same holds for a repository in a format the standard `git` is too old to read.
 - **Guard behavior:** the name `jq` in `/opt/homebrew/bin` and `/usr/local/bin` is a protected path, as the interpreter names there are. [Protected configuration](../user-guide/configuration.md#protected-configuration)
+- **Codex projects without capy's hooks** no longer have `curl`, `wget` or inline HTTP in shell commands denied. The Codex guard stood in for capy's HTTP routing while a project had not registered capy's own hooks; it no longer does. Capy v0.17.1 or later supplies that routing: run `capy setup --platform codex` in the project and review its hooks in `/hooks`. [Capy hooks](../providers/codex.md#capy-hooks)
 
 ## v0.28.0 · Python 3.11
 
