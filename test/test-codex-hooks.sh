@@ -336,7 +336,7 @@ fi
 
 # A lookup that still went through PATH would fail here, whichever utility it
 # names. The interpreter is given by path: this host's may be only on PATH. A
-# caller's own override is kept when it is one absolute path, as CI's is.
+# caller's own override is kept when it is one absolute path.
 log_test "The adapters need nothing from PATH"
 path_free_python=${KK_GUARD_INTERPRETERS:-}
 if [[ $path_free_python != /* || $path_free_python == *[[:space:]]* ]]; then

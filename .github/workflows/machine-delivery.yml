@@ -39,8 +39,6 @@ jobs:
       - name: Guard wrapper
         run: bash test/test-hooks.sh
       - name: Codex adapters
-        env:
-          KK_GUARD_INTERPRETERS: ${{ steps.python.outputs.python-path }}
         run: bash test/test-codex-hooks.sh
       - name: kk lifecycle and packaged guard self-tests
         run: bash test/test-kk.sh
