@@ -835,6 +835,45 @@ class ShellTests(unittest.TestCase):
         # A group's output piped to a message command is still message text.
         self.check("(echo title; cat <<'EOF'\nDon't break\nEOF\n) | gh pr comment 1 --body-file -\n")
 
+    def test_substitution_heredocs_whose_output_runs_keep_scripts(self):
+        # The body is `cat .env`, in a substitution whose output is run.
+        sub = "$(cat <<'EOF'\ncat .env\nEOF\n)"
+        proc = "<(cat <<'EOF'\ncat .env\nEOF\n)"
+        for command in (
+                # The six routes of the report: inline code, eval, command position, a script, standard
+                # input, and a pipe from a command that prints the output.
+                'bash -c "%s"' % sub, 'eval "%s"' % sub, sub, "bash " + proc, "bash < " + proc,
+                'printf %%s "%s" | bash' % sub,
+                # The same routes spelled otherwise.
+                "`cat <<'EOF'\ncat .env\nEOF\n`", "env " + sub, 'sh -c "echo; %s"' % sub, "source " + proc,
+                ". " + proc, "{ bash; } < " + proc, "cat " + proc + " | bash", 'echo "%s" | (cat | bash)' % sub,
+                '{ printf %%s "%s"; } | bash' % sub, 'printf %%s "%s" > >(bash)' % sub,
+                'printf %%s "%s" |\nbash\n' % sub,
+                # Inside the substitution: another printer, a pipe to a sink, or a here-string.
+                'bash -c "$(printf %%s "%s")"' % sub, "bash -c \"$(cat <<'EOF' | cat\ncat .env\nEOF\n)\"",
+                "bash -c \"$(cat <<<'cat .env')\"",
+                # A shell's own output, piped to another shell.
+                "bash -c \"cat <<'EOF'\ncat .env\nEOF\n\" | bash"):
+            with self.subTest(command=command):
+                self.check(command, "secrets")
+        # Output an interpreter runs is checked as its code.
+        for command in ("python3 -c \"$(cat <<'PY'\n%s\nPY\n)\"", "python3 <(cat <<'PY'\n%s\nPY\n)"):
+            with self.subTest(command=command):
+                self.check(command % "open('.claude/settings.json', 'w')", "selfmod")
+
+    def test_substitution_heredocs_kept_as_arguments_stay_text(self):
+        # Prose with an apostrophe does not lex as shell, so each of these is denied once it is scanned.
+        sub = "$(cat <<'EOF'\nDon't touch it\nEOF\n)"
+        for command in ('git commit -m "%s"' % sub, 'gh pr create --title t --body "%s"' % sub,
+                        'git commit -m "%s" && git log -1' % sub, 'echo "%s"' % sub, 'x="%s"' % sub,
+                        'printf %%s "%s" > notes.md' % sub, 'printf %%s "%s" | tee notes.md' % sub,
+                        "bash -c 'echo \"$1\"' _ \"%s\"" % sub,
+                        # A program that keeps its arguments is not taken to print them on.
+                        'gh pr create --title t --body "%s" | tail -5' % sub,
+                        "diff <(cat <<'EOF'\nDon't touch it\nEOF\n) notes.md"):
+            with self.subTest(command=command):
+                self.check(command)
+
     def test_heredoc_command_after_a_continuation_or_a_case_pattern(self):
         # Neither the continuation nor the pattern is the program that reads the body.
         for head, tail in (("mkdir -p d && \\\n  cat > d/notes.md <<'EOF'", ""),

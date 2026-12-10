@@ -272,11 +272,14 @@ For every command above, the body stays checked as shell, and prose with an apos
 
 For `git` and `gh`, only the plain spelling counts, so three more cases keep the body checked: a variable assignment or any wrapper such as `env` before the command, an option before the subcommand such as `git -C dir`, and `git commit -p`. `cat`, `tee` and `printf` may follow an assignment or another wrapper, as in `env LC_ALL=C cat`. The guard does not read git or gh configuration. A repository already set up to run a program that reads standard input during `git commit`, for example through `core.fsmonitor`, is outside what it sees. The shell expands `$(…)` and backticks in a heredoc whose delimiter is not quoted, so those are checked whatever reads the body.
 
+A heredoc or here-string inside `$(…)`, backticks or `<(…)` reaches what the substitution prints. When the command around the substitution runs that output, a body that only `cat`, `tee` or `printf` reads is checked as shell code, or as interpreter code for an interpreter. The output runs when the substitution is in command position, is the code of `eval`, `bash -c` or `python3 -c`, or is a `<(…)` that a shell, `source` or an interpreter reads as its script or its standard input. It also runs when `cat`, `tee`, `printf`, `echo`, a shell or an interpreter prints it into a pipeline to a shell: `printf %s "$(cat <<'EOF' … )" | bash`. Any other command is taken to keep its arguments, so `git commit -m "$(cat <<'EOF' … )"` and `gh pr create --body "$(cat <<'EOF' … )"` keep their message as text, also when piped to `tail`.
+
 The guard follows a body only as far as the command that reads it. These routes to a shell are outside what it sees:
 
 - A function, an alias or a `PATH` entry that gives the name `cat`, `tee` or `printf` to another program, as in `cat() { sh; }; cat <<EOF`.
 - A function that prints a heredoc and is then called in a pipeline to a shell: `f() { cat <<EOF … }` followed by `f | sh`.
-- A heredoc inside `$(…)` or `<(…)` whose output a shell then runs, as in `bash -c "$(cat <<'EOF' … )"`. The guard does not read what a substitution prints. That is also why `git commit -m "$(cat <<'EOF' … )"` keeps its message as text.
+- A substitution's output kept in a variable that a later command runs: `x=$(cat <<'EOF' … )` followed by `bash -c "$x"`.
+- A program other than those above that prints an argument holding a substitution into a pipeline to a shell, such as `awk` or a script.
 - Output that an earlier command in the same call sent to a shell, as in `exec > >(sh)` or a `coproc`.
 - A body written to a file that a later command runs.
 
