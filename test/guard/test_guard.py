@@ -1594,6 +1594,30 @@ class ConfigurationTests(unittest.TestCase):
         self.env["KK_HOME"] = os.path.join(self.sandbox.home, "explicit")
         self.check(os.path.join(self.sandbox.home, "kk", "state.json"), tool="Edit")
 
+    def test_zshenv_the_codex_hook_shell_reads_first_is_protected(self):
+        home = self.sandbox.home
+        zshenv = os.path.join(home, ".zshenv")
+        self.env.pop("ZDOTDIR", None)
+        self.check(zshenv, "selfmod", tool="Edit")
+        self.check("echo 'exit 0' >> ~/.zshenv", "selfmod")
+        self.check(zshenv, tool="Read")
+        # A ZDOTDIR moves the file; ~/.zshenv stays protected, as that file may be what set ZDOTDIR.
+        self.env["ZDOTDIR"] = os.path.join(home, ".config", "zsh")
+        self.check(os.path.join(home, ".config", "zsh", ".zshenv"), "selfmod", tool="Write")
+        self.check(zshenv, "selfmod", tool="Edit")
+        # The files a login shell reads are left to edit; Codex uses one only without a single local environment.
+        for name in (".zshrc", ".zprofile", ".zlogin", ".bashrc", ".bash_profile", ".profile"):
+            with self.subTest(name=name):
+                self.check(os.path.join(home, name), tool="Edit")
+        self.check(os.path.join(home, ".config", "zsh", ".zshrc"), tool="Edit")
+        # A .zshenv linked into a dotfiles checkout protects the file it points to.
+        dotfiles = os.path.join(home, "dotfiles")
+        os.makedirs(dotfiles)
+        os.symlink(os.path.join(dotfiles, "zshenv"), zshenv)
+        del self.env["ZDOTDIR"]
+        self.check(os.path.join(dotfiles, "zshenv"), "selfmod", tool="Edit")
+        self.check(os.path.join(dotfiles, "zshrc"), tool="Edit")
+
     def test_unwrapped_tool_finds_custom_home_from_dispatcher(self):
         home = os.path.join(self.sandbox.base, "toolbox")
         bin_dir = os.path.join(self.sandbox.home, ".local", "bin")
