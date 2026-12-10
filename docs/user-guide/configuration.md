@@ -239,11 +239,12 @@ Checked with Codex 0.174.0 on 2026-12-08: a `PreToolUse` handler that slept past
 
 The wrapper runs the standard-library-only engine with `-I -S`, isolating Python environment/user-site settings and skipping unused site startup. It runs `cat`, `mktemp`, `rm` and `jq` from `/usr/bin` or `/bin`, and from `PATH` only where neither has them. For `jq`, which macOS before 15 does not ship, it also tries `/opt/homebrew/bin` and `/usr/local/bin` before `PATH`, and the name `jq` in those two directories is a [protected path](#protected-configuration). A file of one of these names in a `PATH` directory the agent can write, such as an activated virtual environment in the project, therefore does not run in the hook. `jq` is needed only for a warning or a denial; without it those calls are denied.
 
-The Codex adapters find `git`, `cat`, `mktemp`, `rm`, `jq` and `grep` the same way, and Codex starts them with `/bin/bash`. Two hosts are affected:
+The Codex adapters find `git`, `cat`, `mktemp`, `rm`, `jq` and `grep` the same way, and Codex starts them with `/bin/bash`. These hosts and repositories are affected:
 
 - **NixOS** has no `/bin/bash`, so the Codex guard cannot start there. On Codex 0.173.0 and later every call it checks is refused; earlier versions run the call unguarded. The Claude hook has the same requirement.
 - **macOS needs a working `/usr/bin/git`**, which the Command Line Tools or Xcode supply. The adapters run it before any `git` on `PATH`. Without the tools it is a stub that fails, and after a macOS upgrade it can fail with `xcrun: error: invalid active developer path` until they are reinstalled. The adapters then refuse every call with "unable to determine workspace" and Git's message. `xcode-select --install` is one remedy.
 - **A repository the standard `git` cannot read** is refused the same way on any host: for example one created by a newer `git` with the reftable or SHA-256 format. A newer `git` on `PATH` no longer serves it.
+- **A `core.worktree` setting that moves the top level** is refused too. Git reports the directory that setting names, and the repository's configuration is the agent's to write, so the adapters accept Git's top level only when it is the directory holding the `.git` of the repository Git found. A plain checkout, a linked worktree and a submodule pass. A repository whose `.git` directory sets `core.worktree` to another directory needs that setting removed before a Codex session in it: `git config --unset core.worktree`, or from the `config.worktree` or included file that sets it.
 
 The `PATH` fallback is not filtered: on a host that lacks one of these utilities in every directory searched first, a file of that name in any absolute `PATH` directory serves, including one inside the project.
 
