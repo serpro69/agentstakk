@@ -71,7 +71,7 @@ import sys
 # Typing stays out of the hook's import path: pyright treats this constant as true.
 TYPE_CHECKING = False
 if TYPE_CHECKING:
-    from typing import (Any, Callable, Collection, Dict, Iterable, Iterator, List, Mapping, Match, Optional,
+    from typing import (Any, Callable, Collection, Dict, FrozenSet, Iterable, Iterator, List, Mapping, Match, Optional,
                         Pattern, Sequence, Set, TextIO, Tuple, TypeVar)
     from typing_extensions import TypeIs
 
@@ -80,7 +80,8 @@ if TYPE_CHECKING:
     # A destructive rule after compile_policy: declared fields, with flag regexes compiled.
     Rule = Dict[str, Any]
     # _piped_blocks: where the first group opens, the piped block ends, and what each may run.
-    Blocks = Tuple[int, Sequence[int], Sequence[Tuple[bool, bool]]]
+    Readers = Tuple[bool, FrozenSet[str]]
+    Blocks = Tuple[int, Sequence[int], Sequence[Readers]]
     T = TypeVar("T")
 
 SUPPORTED_VERSIONS = (1,)
@@ -824,6 +825,7 @@ WRAPPER_POSITIONAL = {"timeout": 1, "flock": 1}
 SHELLS = {"sh", "bash", "zsh", "ksh", "dash", "ash", "fish", "csh", "tcsh"}
 INTERPRETERS = {"python", "python2", "python3", "pythonw", "perl", "ruby", "node",
                 "deno", "bun", "osascript", "rscript", "r", "php", "lua", "julia"}
+NO_INTERPRETERS: FrozenSet[str] = frozenset()
 DATA_SINKS = {"cat", "tee", "printf"}
 # Words that open and end a group or a compound command whose output can be
 # piped as one. `repeat`, and `end` for `foreach`, are zsh's. A function body
@@ -871,6 +873,14 @@ def basename(token: str) -> str:
 
 def is_interpreter(program: str) -> bool:
     return program in INTERPRETERS or re.fullmatch(r"python[23](?:\.\d+)?", program) is not None
+
+
+def interpreter_language(program: str) -> str:
+    if program.startswith("python"):
+        return "python"
+    if program in {"node", "deno", "bun"}:
+        return "javascript"
+    return "r" if program == "rscript" else program
 
 
 def program_indices(words: Sequence[str]) -> Iterator[int]:
@@ -928,11 +938,13 @@ class ShellToken(object):
 
 
 class ShellBody(object):
-    __slots__ = ("text", "interpreter", "position", "kind", "holder", "output")
+    __slots__ = ("text", "languages", "position", "kind", "holder", "output")
 
-    def __init__(self, text: str, interpreter: bool = False, position: int = 0, kind: str = "",
+    def __init__(self, text: str, languages: Optional[FrozenSet[str]] = None, position: int = 0, kind: str = "",
                  output: bool = False) -> None:
-        self.text, self.interpreter, self.position = text, interpreter, position
+        # None denotes shell code. A heredoc flowing to the command's output
+        # also takes the languages of any interpreters that read that output.
+        self.text, self.languages, self.position = text, languages, position
         # A substitution's opening, `$(`, `<(`, `>(` or a backtick, and the token whose word holds
         # it. A substitution in a heredoc body has no token of its own.
         self.kind = kind
@@ -1018,10 +1030,10 @@ def _closes(token: ShellToken) -> bool:
     return token.raw == ")" or token.braces < 0
 
 
-def _pipeline_reader(tokens: Sequence[ShellToken], grouped: bool = False) -> Tuple[bool, bool, bool]:
-    """Whether a pipeline may run its input as shell, and as interpreter code, and whether the input flows on.
+def _pipeline_reader(tokens: Sequence[ShellToken], grouped: bool = False) -> Tuple[bool, FrozenSet[str], bool]:
+    """Whether a pipeline runs its input as shell, which languages read it, and whether it flows on.
 
-    The first two are False when every program keeps its input as data. A
+    The first two are false and empty when every program keeps its input as data. A
     redirect on a group feeds all of its commands. A group after a pipe can
     hold a shell past the separator the caller stops at, and so can the line
     after a pipe that ends this one, or a process substitution that takes the
@@ -1071,12 +1083,13 @@ def _pipeline_reader(tokens: Sequence[ShellToken], grouped: bool = False) -> Tup
             odd = odd or unseen or grouped
         else:
             # What came before an interpreter may have run the body as shell already.
-            code = is_interpreter(program)
-            return not code or odd, code, False
-    return hidden or odd, False, True
+            if is_interpreter(program):
+                return odd, frozenset([interpreter_language(program)]), False
+            return True, NO_INTERPRETERS, False
+    return hidden or odd, NO_INTERPRETERS, True
 
 
-def _piped_blocks(tokens: Sequence[ShellToken]) -> Tuple[int, List[int], List[Tuple[bool, bool]]]:
+def _piped_blocks(tokens: Sequence[ShellToken]) -> Tuple[int, List[int], List[Readers]]:
     """Where the first group or block opens, and what the piped ends after each point may run.
 
     A heredoc between an opening and a piped end may sit inside that block. Its
@@ -1092,7 +1105,7 @@ def _piped_blocks(tokens: Sequence[ShellToken]) -> Tuple[int, List[int], List[Tu
     opened = next((i for i, token in enumerate(tokens) if _keyword(token) in BLOCK_OPENINGS or token.raw == "("
                    or (token.braces > 0 and (i == 0 or tokens[i - 1].operator))), len(tokens))
     ends: List[int] = []
-    readers: List[Tuple[bool, bool]] = []
+    readers: List[Readers] = []
     start = 0
     for end in range(len(tokens) + 1):
         if end < len(tokens) and not (tokens[end].operator and tokens[end].value in CHAIN_SEPARATORS):
@@ -1120,12 +1133,12 @@ def _piped_blocks(tokens: Sequence[ShellToken]) -> Tuple[int, List[int], List[Tu
                     readers.append((fed or shell, code))
         start = end + 1
     for n in range(len(readers) - 2, -1, -1):
-        readers[n] = (readers[n][0] or readers[n + 1][0], readers[n][1] or readers[n + 1][1])
+        readers[n] = (readers[n][0] or readers[n + 1][0], readers[n][1] | readers[n + 1][1])
     return opened, ends, readers
 
 
 def _heredoc_consumer(tokens: Sequence[ShellToken], position: int,
-                      blocks: Blocks) -> Tuple[bool, bool, bool]:
+                      blocks: Blocks) -> Tuple[bool, FrozenSet[str], bool]:
     """Whether the heredoc or here-string at `position` may be run as shell, and as interpreter code,
     and whether it flows out of its pipeline into the command's output.
 
@@ -1179,7 +1192,7 @@ def _heredoc_consumer(tokens: Sequence[ShellToken], position: int,
     opened, ends, readers = blocks
     later = bisect.bisect_left(ends, end)
     if opened < position and later < len(ends):
-        shell, code = shell or readers[later][0], code or readers[later][1]
+        shell, code = shell or readers[later][0], code | readers[later][1]
     return shell, code, True
 
 
@@ -1193,9 +1206,9 @@ def _heredoc_bodies(tokens: Sequence[ShellToken], heredocs: Sequence[Tuple[int, 
         shell, code, out = _heredoc_consumer(tokens, position, blocks)
         # A body that reaches the output waits for what the output runs: `bash -c "$(cat <<EOF`.
         if code or out:
-            bodies.append(ShellBody(body, True, position, output=not code))
+            bodies.append(ShellBody(body, code, position, output=out))
         if shell or out:
-            bodies.append(ShellBody(body, False, position, output=not shell))
+            bodies.append(ShellBody(body, position=position, output=not shell))
     return bodies
 
 
@@ -1571,10 +1584,25 @@ SPAWN_CALL = re.compile(r"(?:\bsubprocess\.\w+|\bos\.(?:exec\w*|spawn\w*|execute
                         r"(?<!\w)(?:exec(?:Sync|File|FileSync)|spawn(?:Sync)?|system2?|[pP]open|check_output|"
                         r"check_call|shell_exec|passthru|proc_open))\s*\(\s*\[?\s*")
 COMMAND_LITERAL = re.compile(CODE_STRING.pattern + r"|`(?P<tick>(?:[^`\\]|\\.)*)`", re.DOTALL)
+
+
 # One left-to-right pass tells strings from line comments: a `#` inside a
 # string is not a comment, and a quote inside a comment opens no string. A
 # marker glued to code is code too: `$#array`, `this.#field`, `r#"raw"#`.
-PROSE = re.compile(COMMAND_LITERAL.pattern + r"|(?P<comment>(?<!\S)(?:#|//)[^\n]*)", re.DOTALL)
+def prose_pattern(marker: str) -> Pattern[str]:
+    return re.compile(COMMAND_LITERAL.pattern + r"|(?P<comment>(?<!\S)(?:" + marker + r")[^\n]*)", re.DOTALL)
+
+
+PROSE = prose_pattern("#|//")  # PHP and the fallback for an unknown language.
+HASH_PROSE = prose_pattern("#")
+SLASH_PROSE = prose_pattern("//")
+LUA_PROSE = prose_pattern("--")
+LUA_LONG_BRACKET = re.compile(r"\[=*\[")
+LANGUAGE_PROSE = {
+    **dict.fromkeys(("python", "ruby", "perl", "r", "elixir"), HASH_PROSE),
+    **dict.fromkeys(("javascript", "typescript", "go", "rust"), SLASH_PROSE),
+    "lua": LUA_PROSE,
+}
 # The patterns below run on text with comments removed. Keep them free of
 # nested repetition: they are matched against arbitrary code on every call.
 ARGV_GAP = re.compile(r"\s*,\s*(?:[\[(]\s*)?(?:(?:\*{1,2}|\.\.\.)?[A-Za-z_$@][\w.$@]*\s*,\s*)*")
@@ -1591,7 +1619,7 @@ LINE_END = re.compile(r"\s*[,)\]](?!(?:\s*[)\]])*\s*\+)|"
                       r"[ \t]*(?:[;}]|\n(?!\s*(?:[+.%]|[rRuUbBfF]{0,2}['\"`]))|\Z)")
 # Every place where CODE_STRING, COMMAND_LITERAL or PROSE can start a match,
 # and what a plain string reads up to the end of its line.
-OPENER = re.compile(r"(?:" + STRING_PREFIX + r")?(?P<quote>['\"])|`|(?<!\S)(?:#|//)")
+OPENER = re.compile(r"(?:" + STRING_PREFIX + r")?(?P<quote>['\"])|`|(?<!\S)(?:#|//|--)")
 LINE_REST = re.compile(r"(?:[^\\\n]|\\.)*", re.DOTALL)
 
 
@@ -1713,14 +1741,19 @@ def shell_word(value: str) -> str:
     return "'" + value.replace("'", "'\\''") + "'"
 
 
-def split_prose(code: str) -> Tuple[str, List[Tuple[int, int]]]:
+def split_prose(code: str, language: str) -> Tuple[str, List[Tuple[int, int]]]:
     """Return the code without its line comments, and the string and comment spans."""
     spans: List[Tuple[int, int]] = []
     kept: List[str] = []
     last = 0
-    for match in literal_matches(PROSE, code):
+    pattern = LANGUAGE_PROSE.get(language, PROSE)
+    # Lua long strings and long comments can both contain -- and close
+    # before executable code on the same line. Keep that input in the scan.
+    if language == "lua" and LUA_LONG_BRACKET.search(code):
+        pattern = COMMAND_LITERAL
+    for match in literal_matches(pattern, code):
         spans.append(match.span())
-        if match.group("comment") is not None:
+        if match.lastgroup == "comment":
             kept.append(code[last:match.start()])
             last = match.end()
     kept.append(code[last:])
@@ -1824,14 +1857,14 @@ def check_literal_command(command: str, ctx: Context, policy: Policy) -> None:
                     raise
 
 
-def check_inline_code(code: str, ctx: Context, policy: Policy) -> None:
+def check_inline_code(code: str, ctx: Context, policy: Policy, language: str = "") -> None:
     for match in literal_matches(CODE_STRING, code):
         path = code_string_value(match)
         if path_like(path, ctx):
             check_path(path, ctx, policy, "inline code")
     # The child's directory is unknown, so relative targets are not tmp.
     local = uncertain_context(ctx)
-    text, prose = split_prose(code)
+    text, prose = split_prose(code, language)
     literals = list(literal_matches(COMMAND_LITERAL, text))
     # The gate reads code, not what its strings say: a script that only
     # writes about `subprocess` starts nothing. A string that is exactly a
@@ -2284,32 +2317,33 @@ PRINTERS = DATA_SINKS | {"echo", "eval", "source", "."}
 
 
 def _output_readers(tokens: Sequence[ShellToken], start: int, end: int, blocks: Blocks,
-                    runs: Tuple[bool, bool]) -> Tuple[bool, bool]:
+                    runs: Readers) -> Readers:
     """Whether what the command at `tokens[start:end]` prints may be run as shell, and as interpreter code.
 
     The rest of its pipeline reads it, and so do a process substitution `>(…)`
     it writes to and the pipe after a later block end. What flows out of the
     pipeline goes where the output of the whole command goes, which `runs` says.
     """
-    shell, code, flows = any(token.feeds for token in tokens[start:end]), False, True
+    shell, flows = any(token.feeds for token in tokens[start:end]), True
+    code = NO_INTERPRETERS
     if end < len(tokens) and tokens[end].operator and tokens[end].value in {"|", "|&"}:
         rest = end + 1
         while rest < len(tokens) and not (tokens[rest].operator and tokens[rest].value in CHAIN_SEPARATORS):
             rest += 1
         # A pipe left open at the end of the line goes to the next one.
-        piped, code, flows = _pipeline_reader(tokens[end + 1:rest]) if rest > end + 1 else (True, False, False)
+        piped, code, flows = _pipeline_reader(tokens[end + 1:rest]) if rest > end + 1 else (True, NO_INTERPRETERS, False)
         shell = shell or piped
     opened, ends, readers = blocks
     later = bisect.bisect_left(ends, end)
     if opened < end and later < len(ends):
-        shell, code = shell or readers[later][0], code or readers[later][1]
+        shell, code = shell or readers[later][0], code | readers[later][1]
     if flows:
-        shell, code = shell or runs[0], code or runs[1]
+        shell, code = shell or runs[0], code | runs[1]
     return shell, code
 
 
 def _substitution_runs(tokens: Sequence[ShellToken], segment: Sequence[ShellToken], body: ShellBody,
-                       blocks: Blocks, printed: Tuple[bool, bool], runs: Tuple[bool, bool]) -> Tuple[bool, bool]:
+                       blocks: Blocks, printed: Readers, runs: Readers) -> Readers:
     """Whether the output of the substitution `body` may be run as shell, and as interpreter code.
 
     The command that holds it runs it from command position, as the code of
@@ -2325,17 +2359,17 @@ def _substitution_runs(tokens: Sequence[ShellToken], segment: Sequence[ShellToke
         return printed
     if body.kind == "<(" and position and tokens[position - 1].operator and tokens[position - 1].value == "<":
         shell, code, out = _heredoc_consumer(tokens, position - 1, blocks)
-        return shell or (out and runs[0]), code or (out and runs[1])
+        return shell or (out and runs[0]), code | runs[1] if out else code
     words_tokens = command_tokens(segment)
     k = next((n for n, token in enumerate(words_tokens) if token is tokens[position]), None)
     if k is None:
-        return False, False  # The operand of a redirect names a file.
+        return False, NO_INTERPRETERS  # The operand of a redirect names a file.
     words = [token.value for token in words_tokens]
     if k in program_indices(words):
-        return True, False
+        return True, NO_INTERPRETERS
     index = program_index(words)
     if index is None or k < index:
-        return False, False
+        return False, NO_INTERPRETERS
     program = basename(words[index])
     shell = program == "eval" or (body.kind == "<(" and program in SHELLS | {"source", "."})
     code = body.kind == "<(" and is_interpreter(program)
@@ -2343,13 +2377,14 @@ def _substitution_runs(tokens: Sequence[ShellToken], segment: Sequence[ShellToke
         found = inline_code_word(words, inline)
         if found is not None and found[0] == k:
             shell, code = shell or inline, code or not inline
+    languages = frozenset([interpreter_language(program)]) if code else NO_INTERPRETERS
     if program in PRINTERS or program in SHELLS or is_interpreter(program):
-        shell, code = shell or printed[0], code or printed[1]
-    return shell, code
+        return shell or printed[0], languages | printed[1]
+    return shell, languages
 
 
 def check_command(command: str, ctx: Context, policy: Policy, depth: int = 0,
-                  runs: Tuple[bool, bool] = (False, False)) -> None:
+                  runs: Readers = (False, NO_INTERPRETERS)) -> None:
     """Check a shell command; `runs` says whether its output may be run as shell, and as interpreter code."""
     if depth > MAX_SHELL_DEPTH:
         raise failure("shell nesting exceeds the inspection limit")
@@ -2386,10 +2421,12 @@ def check_command(command: str, ctx: Context, policy: Policy, depth: int = 0,
         segment_bodies = bodies[bisect.bisect_left(body_positions, start):bisect.bisect_left(body_positions, end)]
         shell_code = inline_code(words, shell=True)
         code = inline_code(words)
+        index = program_index(words)
+        program = basename(words[index]) if index is not None else ""
         if shell_code is not None:
             segment_bodies.append(ShellBody(shell_code))
         if code is not None:
-            check_inline_code(code, local, policy)
+            check_inline_code(code, local, policy, interpreter_language(program))
         for name, value, tail in options:
             if name in {"-S", "--split-string"}:
                 # env inserts the split string before all remaining argv. Keep
@@ -2399,18 +2436,17 @@ def check_command(command: str, ctx: Context, policy: Policy, depth: int = 0,
                 # retain its conservative exemption semantics during recursion.
                 prefix = "xargs env " if any(basename(words[i]) == "xargs" for i in program_indices(words)) else "env "
                 segment_bodies.append(ShellBody(prefix + value + " " + suffix))
-        index = program_index(words)
-        program = basename(words[index]) if index is not None else ""
         for i, token in enumerate(segment[:-1]):
             if token.operator and token.value == "<<<":
                 text = segment[i + 1].value
                 if blocks is None:
                     blocks = _piped_blocks(tokens)
-                shell, code, out = _heredoc_consumer(tokens, tokens.index(token), blocks)
-                shell, code = shell or (out and runs[0]), code or (out and runs[1])
-                if code:
-                    check_inline_code(text, local, policy)
-                if shell:
+                shell, languages, out = _heredoc_consumer(tokens, tokens.index(token), blocks)
+                if out:
+                    languages |= runs[1]
+                for language in languages:
+                    check_inline_code(text, local, policy, language)
+                if shell or (out and runs[0]):
                     segment_bodies.append(ShellBody(text))
         if index is not None and program == "dd":
             for arg in words[index + 1:]:
@@ -2452,12 +2488,14 @@ def check_command(command: str, ctx: Context, policy: Policy, depth: int = 0,
             if text is not None:
                 for appended in xargs_commands(words, xargs_at, text):
                     check_command(" ".join(shell_word(word) for word in appended), local, policy, depth + 1)
-        printed: Optional[Tuple[bool, bool]] = None
+        printed: Optional[Readers] = None
         for body in segment_bodies:
-            if body.output and not (runs[1] if body.interpreter else runs[0]):
+            if body.languages is not None:
+                languages = body.languages | runs[1] if body.output else body.languages
+                for language in languages:
+                    check_inline_code(body.text, local, policy, language)
                 continue
-            if body.interpreter:
-                check_inline_code(body.text, local, policy)
+            if body.output and not runs[0]:
                 continue
             # What a body prints reaches the output of this command, wherever a shell runs it.
             if blocks is None:
@@ -2617,7 +2655,7 @@ def check_capy_tool(tool_name: str, ctx: Context, policy: Policy) -> None:
     if language == "shell":
         check_command(code, ctx, policy)
     else:
-        check_inline_code(code, ctx, policy)
+        check_inline_code(code, ctx, policy, language)
 
 
 # ---------------------------------------------------------------------------
