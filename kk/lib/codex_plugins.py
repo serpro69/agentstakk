@@ -97,8 +97,8 @@ def confirm_change(record: StateRecord, release: Path, directory: Path) -> None:
         return
     if not same_market:
         print("Codex requires a fresh review for {} in plain codex.".format(GUARD_ID), file=sys.stderr)
-    print("Changing the Codex guard leaves open sessions without its protection at least until "
-          "the new hooks are reviewed. Continue? [y/N] ", file=sys.stderr, end="", flush=True)
+    print("Close open Codex sessions before changing the guard. After the change, review the hooks "
+          "in /hooks and start a fresh session. Continue? [y/N] ", file=sys.stderr, end="", flush=True)
     if not sys.stdin.isatty() or sys.stdin.readline().strip().lower() not in ("y", "yes"):
         raise ValueError("guard change declined; candidate remains staged")
     candidate["confirmed_guard_change"] = pair
