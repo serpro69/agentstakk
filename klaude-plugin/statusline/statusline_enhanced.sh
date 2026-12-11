@@ -1,9 +1,8 @@
 #!/bin/bash
-# original credits to: https://github.com/kamranahmedse/claude-statusline
+
 set -f
 
 input=$(cat)
-session_id=$(echo "$input" | jq -r '.session_id')
 
 if [ -z "$input" ]; then
   printf "Claude"
@@ -107,6 +106,13 @@ reset='\033[0m'
 
 sep=" ${dim}│${reset} "
 
+cache_dir="/tmp/claude"
+mkdir -p "$cache_dir"
+
+# Usage colour thresholds. The usage endpoint's meter overrides these.
+warn_at=75
+crit_at=90
+
 # ── Helpers ─────────────────────────────────────────────
 format_tokens() {
   local num=$1
@@ -132,6 +138,17 @@ color_for_pct() {
   fi
 }
 
+color_for_usage() {
+  local pct=$1
+  if [ "$pct" -ge "$crit_at" ]; then
+    printf "%s" "$red"
+  elif [ "$pct" -ge "$warn_at" ]; then
+    printf "%s" "$yellow"
+  else
+    printf "%s" "$green"
+  fi
+}
+
 build_bar() {
   local pct=$1
   local width=$2
@@ -141,7 +158,7 @@ build_bar() {
   local filled=$((pct * width / 100))
   local empty=$((width - filled))
   local bar_color
-  bar_color=$(color_for_pct "$pct")
+  bar_color=$(color_for_usage "$pct")
 
   local filled_str="" empty_str=""
   for ((i = 0; i < filled; i++)); do filled_str+="●"; done
@@ -179,41 +196,85 @@ iso_to_epoch() {
   return 1
 }
 
-format_reset_time() {
-  local iso_str="$1"
+format_epoch() {
+  local epoch="$1"
   local style="$2"
-  [ -z "$iso_str" ] || [ "$iso_str" = "null" ] && return
-
-  local epoch
-  epoch=$(iso_to_epoch "$iso_str")
   [ -z "$epoch" ] && return
 
+  local fmt
   case "$style" in
-  time)
-    date -j -r "$epoch" +"%l:%M%p" 2>/dev/null | sed 's/^ //; s/\.//g' | tr '[:upper:]' '[:lower:]' ||
-      date -d "@$epoch" +"%l:%M%P" 2>/dev/null | sed 's/^ //; s/\.//g'
-    ;;
-  datetime)
-    date -j -r "$epoch" +"%b %-d, %l:%M%p" 2>/dev/null | sed 's/  / /g; s/^ //; s/\.//g' | tr '[:upper:]' '[:lower:]' ||
-      date -d "@$epoch" +"%b %-d, %l:%M%P" 2>/dev/null | sed 's/  / /g; s/^ //; s/\.//g'
-    ;;
-  *)
-    date -j -r "$epoch" +"%b %-d" 2>/dev/null | tr '[:upper:]' '[:lower:]' ||
-      date -d "@$epoch" +"%b %-d" 2>/dev/null
-    ;;
+  time) fmt="%l:%M%p" ;;
+  datetime) fmt="%b %-d, %l:%M%p" ;;
+  *) fmt="%b %-d" ;;
   esac
+
+  { date -j -r "$epoch" +"$fmt" 2>/dev/null || date -d "@$epoch" +"$fmt" 2>/dev/null; } |
+    sed 's/  */ /g; s/^ //; s/\.//g' | tr '[:upper:]' '[:lower:]'
+}
+
+# Projects when a usage window reaches 100% if the average rate since the
+# window opened continues. Silent below 20%, where early bursts mislead.
+pace_note() {
+  local pct=$1 resets=$2 window=$3 style=$4
+  [ -z "$resets" ] && return
+  [ "$pct" -lt 20 ] || [ "$pct" -ge 100 ] && return
+
+  local now elapsed eta
+  now=$(date +%s)
+  elapsed=$((now - (resets - window)))
+  [ "$elapsed" -le 0 ] && return
+
+  eta=$((now + elapsed * (100 - pct) / pct))
+  [ "$eta" -ge "$resets" ] && return
+  printf " %s↗ 100%% by %s%s" "$yellow" "$(format_epoch "$eta" "$style")" "$reset"
+}
+
+# usage_line LABEL PCT RESETS_EPOCH WINDOW_SECONDS RESET_STYLE
+usage_line() {
+  local label=$1 pct=$2 resets=$3 window=$4 style=$5
+  local color mark=""
+  color=$(color_for_usage "$pct")
+  [ "$pct" -ge "$warn_at" ] && mark="⚠"
+
+  printf "%s%-7s%s %s %s%3d%%%s%s" "$white" "$label" "$reset" "$(build_bar "$pct" 10)" "$color" "$pct" "$mark" "$reset"
+  [ -n "$resets" ] && printf " %s⟳%s %s%s%s" "$dim" "$reset" "$white" "$(format_epoch "$resets" "$style")" "$reset"
+  [ -n "$window" ] && pace_note "$pct" "$resets" "$window" "$style"
 }
 
 # ── Extract JSON data ───────────────────────────────────
-model_name=$(echo "$input" | jq -r '.model.display_name // "Claude"')
+# One jq pass; @sh quotes every value so eval only assigns variables.
+eval "$(jq -r '
+  def s: if . == null then "" else tostring end;
+  def pct: if . == null then "" else (. + 0.5 | floor | tostring) end;
+  def int: if . == null then "" else (floor | tostring) end;
+  (.context_window // {}) as $cw
+  | (.prompt_cache // {}) as $pc
+  | @sh "session_id=\(.session_id | s)",
+    @sh "cc_version=\(.version | s)",
+    @sh "model_name=\(.model.display_name // "Claude")",
+    @sh "effort=\(.effort.level | s)",
+    @sh "thinking=\(.thinking.enabled | s)",
+    @sh "cwd=\(.workspace.current_dir // .cwd | s)",
+    @sh "size=\($cw.context_window_size // 0)",
+    @sh "current=\(($cw.current_usage // {}) | (.input_tokens // 0) + (.cache_creation_input_tokens // 0) + (.cache_read_input_tokens // 0))",
+    @sh "duration_ms=\(.cost.total_duration_ms | int)",
+    @sh "five_hour_pct=\(.rate_limits.five_hour.used_percentage | pct)",
+    @sh "five_hour_reset=\(.rate_limits.five_hour.resets_at | int)",
+    @sh "seven_day_pct=\(.rate_limits.seven_day.used_percentage | pct)",
+    @sh "seven_day_reset=\(.rate_limits.seven_day.resets_at | int)",
+    @sh "pc_present=\(.prompt_cache != null)",
+    @sh "pc_observed=\($pc.caching_observed | s)",
+    @sh "pc_warm=\($pc.warm | s)",
+    @sh "pc_ttl=\($pc.ttl | s)",
+    @sh "pc_expires=\($pc.expires_at | int)",
+    @sh "pc_hit=\(if $pc.hit_ratio == null then "" else ($pc.hit_ratio * 100 | pct) end)",
+    @sh "pc_misses=\($pc.misses // 0)",
+    @sh "pc_cause=\($pc.last_miss_cause.causes // [] | join(","))",
+    @sh "pc_recache=\($pc.recache_tokens_if_cold | int)"
+' <<<"$input" 2>/dev/null)"
 
-size=$(echo "$input" | jq -r '.context_window.context_window_size // 200000')
-[ "$size" -eq 0 ] 2>/dev/null && size=200000
-
-input_tokens=$(echo "$input" | jq -r '.context_window.current_usage.input_tokens // 0')
-cache_create=$(echo "$input" | jq -r '.context_window.current_usage.cache_creation_input_tokens // 0')
-cache_read=$(echo "$input" | jq -r '.context_window.current_usage.cache_read_input_tokens // 0')
-current=$((input_tokens + cache_create + cache_read))
+current=${current:-0}
+[ "${size:-0}" -eq 0 ] 2>/dev/null && size=200000
 
 used_tokens=$(format_tokens "$current")
 total_tokens=$(format_tokens "$size")
@@ -224,46 +285,58 @@ else
   pct_used=0
 fi
 
-thinking_on=false
-settings_path="$HOME/.claude/settings.json"
-if [ -f "$settings_path" ]; then
-  thinking_val=$(jq -r '.alwaysThinkingEnabled // false' "$settings_path" 2>/dev/null)
-  [ "$thinking_val" = "true" ] && thinking_on=true
+# Older Claude Code versions send no thinking field.
+if [ -z "$thinking" ]; then
+  thinking=false
+  settings_path="$HOME/.claude/settings.json"
+  if [ -f "$settings_path" ]; then
+    thinking=$(jq -r '.alwaysThinkingEnabled // false' "$settings_path" 2>/dev/null)
+  fi
 fi
 
 # ── LINE 1: Model │ Context % │ Directory (branch) │ Session │ Thinking ──
 pct_color=$(color_for_pct "$pct_used")
-cwd=$(echo "$input" | jq -r '.cwd // ""')
-[ -z "$cwd" ] || [ "$cwd" = "null" ] && cwd=$(pwd)
+[ -z "$cwd" ] && cwd=$(pwd)
 dirname=$(basename "$cwd")
 
+# git status is slow in large repositories, so cache it per session for 5s.
 git_branch=""
 git_dirty=""
-if git -C "$cwd" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
-  git_branch=$(git -C "$cwd" symbolic-ref --short HEAD 2>/dev/null)
-  if [ -n "$(git -C "$cwd" status --porcelain 2>/dev/null)" ]; then
-    git_dirty="*"
+git_cache="${cache_dir}/statusline-git-${session_id}"
+git_fresh=false
+if [ -n "$session_id" ] && [ -f "$git_cache" ]; then
+  git_mtime=$(stat -c %Y "$git_cache" 2>/dev/null || stat -f %m "$git_cache" 2>/dev/null || echo 0)
+  if [ $(($(date +%s) - git_mtime)) -lt 5 ]; then
+    { read -r cached_cwd; read -r git_branch; read -r git_dirty; } <"$git_cache"
+    [ "$cached_cwd" = "$cwd" ] && git_fresh=true
   fi
+fi
+if ! $git_fresh; then
+  git_branch=""
+  git_dirty=""
+  if git -C "$cwd" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+    git_branch=$(git -C "$cwd" symbolic-ref --short HEAD 2>/dev/null)
+    if [ -n "$(git -C "$cwd" status --porcelain 2>/dev/null)" ]; then
+      git_dirty="*"
+    fi
+  fi
+  [ -n "$session_id" ] && printf "%s\n%s\n%s\n" "$cwd" "$git_branch" "$git_dirty" >"$git_cache"
 fi
 
 session_duration=""
-session_start=$(echo "$input" | jq -r '.session.start_time // empty')
-if [ -n "$session_start" ] && [ "$session_start" != "null" ]; then
-  start_epoch=$(iso_to_epoch "$session_start")
-  if [ -n "$start_epoch" ]; then
-    now_epoch=$(date +%s)
-    elapsed=$((now_epoch - start_epoch))
-    if [ "$elapsed" -ge 3600 ]; then
-      session_duration="$((elapsed / 3600))h$(((elapsed % 3600) / 60))m"
-    elif [ "$elapsed" -ge 60 ]; then
-      session_duration="$((elapsed / 60))m"
-    else
-      session_duration="${elapsed}s"
-    fi
+if [ -n "$duration_ms" ]; then
+  elapsed=$((duration_ms / 1000))
+  if [ "$elapsed" -ge 3600 ]; then
+    session_duration="$((elapsed / 3600))h$(((elapsed % 3600) / 60))m"
+  elif [ "$elapsed" -ge 60 ]; then
+    session_duration="$((elapsed / 60))m"
+  else
+    session_duration="${elapsed}s"
   fi
 fi
 
 line1="${blue}${model_name}${reset}"
+[ -n "$effort" ] && line1+=" ${dim}·${reset} ${white}${effort}${reset}"
 line1+="${sep}"
 line1+="✍️ ${pct_color}${pct_used}%${reset}"
 line1+="${sep}"
@@ -276,7 +349,7 @@ if [ -n "$session_duration" ]; then
   line1+="${dim}⏱ ${reset}${white}${session_duration}${reset}"
 fi
 line1+="${sep}"
-if $thinking_on; then
+if [ "$thinking" = "true" ]; then
   line1+="${magenta}◐ thinking${reset}"
 else
   line1+="${dim}◑ thinking${reset}"
@@ -285,6 +358,33 @@ fi
 # ── LINE 2: SessionId ──
 
 line2="${magenta}${dim}${session_id}${reset}"
+
+# ── Prompt cache line ───────────────────────────────────
+# Claude Code re-runs the statusline when the cache expires, so the cold
+# state appears without a refresh interval.
+cache_line=""
+if [ "$pc_present" = "true" ]; then
+  if [ "$pc_observed" != "true" ]; then
+    cache_line="${dim}off${reset}"
+  else
+    [ -n "$pc_hit" ] && cache_line="${white}${pc_hit}% hit${reset}"
+    [ -n "$cache_line" ] && cache_line+=" ${dim}·${reset} "
+    if [ "$pc_warm" = "true" ]; then
+      cache_line+="${green}warm ${pc_ttl}${reset}"
+      [ -n "$pc_expires" ] && cache_line+=" ${dim}until${reset} ${white}$(format_epoch "$pc_expires" "time")${reset}"
+    else
+      cache_line+="${red}cold${reset}"
+      [ -n "$pc_recache" ] && [ "$pc_recache" -gt 0 ] &&
+        cache_line+=" ${dim}·${reset} ${red}next msg re-caches $(format_tokens "$pc_recache")${reset}"
+    fi
+    if [ "$pc_misses" -gt 0 ]; then
+      miss_word="misses"
+      [ "$pc_misses" -eq 1 ] && miss_word="miss"
+      cache_line+=" ${dim}·${reset} ${yellow}${pc_misses} ${miss_word}${reset}"
+      [ -n "$pc_cause" ] && cache_line+=" ${dim}(${pc_cause})${reset}"
+    fi
+  fi
+fi
 
 # ── OAuth token resolution ──────────────────────────────
 get_oauth_token() {
@@ -332,9 +432,11 @@ get_oauth_token() {
 }
 
 # ── Fetch usage data (cached) ──────────────────────────
-cache_file="/tmp/claude/statusline-usage-cache.json"
+# Account-wide data, so one cache file serves every session. Stdin carries
+# the 5-hour and weekly windows; only this endpoint reports per-model
+# weekly limits (e.g. Fable), extra usage and the meter thresholds.
+cache_file="${cache_dir}/statusline-usage-cache.json"
 cache_max_age=60
-mkdir -p /tmp/claude
 
 needs_refresh=true
 usage_data=""
@@ -357,7 +459,7 @@ if $needs_refresh; then
       -H "Content-Type: application/json" \
       -H "Authorization: Bearer $token" \
       -H "anthropic-beta: oauth-2025-04-20" \
-      -H "User-Agent: claude-code/2.1.159" \
+      -H "User-Agent: claude-code/${cc_version:-2.1.159}" \
       "https://api.anthropic.com/api/oauth/usage" 2>/dev/null)
     if [ -n "$response" ] && echo "$response" | jq -e '.five_hour' >/dev/null 2>&1; then
       usage_data="$response"
@@ -369,53 +471,77 @@ if $needs_refresh; then
   fi
 fi
 
+ep_ok=false
+if [ -n "$usage_data" ]; then
+  ep_vars=$(jq -r '
+    def s: if . == null then "" else tostring end;
+    def pct: if . == null then "" else (. + 0.5 | floor | tostring) end;
+    @sh "warn_at=\(.meter.warning // 75 | floor)",
+    @sh "crit_at=\(.meter.critical // 90 | floor)",
+    @sh "ep_five_hour_pct=\(.five_hour.utilization | pct)",
+    @sh "ep_five_hour_reset=\(.five_hour.resets_at | s)",
+    @sh "ep_seven_day_pct=\(.seven_day.utilization | pct)",
+    @sh "ep_seven_day_reset=\(.seven_day.resets_at | s)",
+    @sh "extra_enabled=\(.extra_usage.is_enabled // false)",
+    @sh "extra_used_minor=\(.extra_usage.used_credits // 0)",
+    @sh "extra_limit_minor=\(.extra_usage.monthly_limit // 0)",
+    @sh "extra_pct=\(.extra_usage as $x | $x.utilization // (if ($x.monthly_limit // 0) > 0 then ($x.used_credits // 0) * 100 / $x.monthly_limit else 0 end) | pct)",
+    @sh "scoped=\([.limits[]? | select(.kind == "weekly_scoped")
+      | "\(.scope.model.display_name // "scoped" | ascii_downcase)\t\(.percent_precise // .percent | pct)\t\(.resets_at | s)"]
+      | join("\n"))"
+  ' <<<"$usage_data" 2>/dev/null) && eval "$ep_vars" && ep_ok=true
+fi
+
 # ── Rate limit lines ────────────────────────────────────
+# Prefer stdin: it updates with every response. The endpoint covers the
+# start of a session, before the first response brings rate_limits.
 rate_lines=""
 
-if [ -n "$usage_data" ] && echo "$usage_data" | jq -e . >/dev/null 2>&1; then
-  bar_width=10
+if [ -z "$five_hour_pct" ] && $ep_ok && [ -n "$ep_five_hour_pct" ]; then
+  five_hour_pct=$ep_five_hour_pct
+  five_hour_reset=$(iso_to_epoch "$ep_five_hour_reset")
+fi
+if [ -z "$seven_day_pct" ] && $ep_ok && [ -n "$ep_seven_day_pct" ]; then
+  seven_day_pct=$ep_seven_day_pct
+  seven_day_reset=$(iso_to_epoch "$ep_seven_day_reset")
+fi
 
-  five_hour_pct=$(echo "$usage_data" | jq -r '.five_hour.utilization // 0' | awk '{printf "%.0f", $1}')
-  five_hour_reset_iso=$(echo "$usage_data" | jq -r '.five_hour.resets_at // empty')
-  five_hour_reset=$(format_reset_time "$five_hour_reset_iso" "time")
-  five_hour_bar=$(build_bar "$five_hour_pct" "$bar_width")
-  five_hour_pct_color=$(color_for_pct "$five_hour_pct")
-  five_hour_pct_fmt=$(printf "%3d" "$five_hour_pct")
+add_rate_line() {
+  [ -n "$rate_lines" ] && rate_lines+="\n"
+  rate_lines+="$1"
+}
 
-  rate_lines+="${white}current${reset} ${five_hour_bar} ${five_hour_pct_color}${five_hour_pct_fmt}%${reset} ${dim}⟳${reset} ${white}${five_hour_reset}${reset}"
+[ -n "$five_hour_pct" ] &&
+  add_rate_line "$(usage_line current "$five_hour_pct" "$five_hour_reset" 18000 time)"
+[ -n "$seven_day_pct" ] &&
+  add_rate_line "$(usage_line weekly "$seven_day_pct" "$seven_day_reset" 604800 datetime)"
 
-  seven_day_pct=$(echo "$usage_data" | jq -r '.seven_day.utilization // 0' | awk '{printf "%.0f", $1}')
-  seven_day_reset_iso=$(echo "$usage_data" | jq -r '.seven_day.resets_at // empty')
-  seven_day_reset=$(format_reset_time "$seven_day_reset_iso" "datetime")
-  seven_day_bar=$(build_bar "$seven_day_pct" "$bar_width")
-  seven_day_pct_color=$(color_for_pct "$seven_day_pct")
-  seven_day_pct_fmt=$(printf "%3d" "$seven_day_pct")
+if $ep_ok; then
+  # Per-model weekly limits, e.g. Fable, labelled by the model's name.
+  while IFS=$'\t' read -r scoped_name scoped_pct scoped_reset_iso; do
+    [ -z "$scoped_pct" ] && continue
+    add_rate_line "$(usage_line "$scoped_name" "$scoped_pct" "$(iso_to_epoch "$scoped_reset_iso")" 604800 datetime)"
+  done <<<"$scoped"
 
-  rate_lines+="\n${white}weekly${reset}  ${seven_day_bar} ${seven_day_pct_color}${seven_day_pct_fmt}%${reset} ${dim}⟳${reset} ${white}${seven_day_reset}${reset}"
-
-  extra_enabled=$(echo "$usage_data" | jq -r '.extra_usage.is_enabled // false')
   if [ "$extra_enabled" = "true" ]; then
-    extra_pct=$(echo "$usage_data" | jq -r '.extra_usage.utilization // 0' | awk '{printf "%.0f", $1}')
-    extra_used=$(echo "$usage_data" | jq -r '.extra_usage.used_credits // 0' | awk '{printf "%.2f", $1/100}')
-    extra_limit=$(echo "$usage_data" | jq -r '.extra_usage.monthly_limit // 0' | awk '{printf "%.2f", $1/100}')
-    extra_bar=$(build_bar "$extra_pct" "$bar_width")
-    extra_pct_color=$(color_for_pct "$extra_pct")
+    extra_used=$(awk "BEGIN {printf \"%.2f\", $extra_used_minor / 100}")
+    extra_limit=$(awk "BEGIN {printf \"%.2f\", $extra_limit_minor / 100}")
+    extra_bar=$(build_bar "$extra_pct" 10)
+    extra_pct_color=$(color_for_usage "$extra_pct")
 
     extra_reset=$(date -v+1m -v1d +"%b %-d" 2>/dev/null | tr '[:upper:]' '[:lower:]')
     if [ -z "$extra_reset" ]; then
       extra_reset=$(date -d "$(date +%Y-%m-01) +1 month" +"%b %-d" 2>/dev/null | tr '[:upper:]' '[:lower:]')
     fi
 
-    extra_col="${white}extra${reset}   ${extra_bar} ${extra_pct_color}\$${extra_used}${dim}/${reset}${white}\$${extra_limit}${reset}"
-    extra_reset_line="${dim}resets ${reset}${white}${extra_reset}${reset}"
-    rate_lines+="\n${extra_col}"
-    rate_lines+="\n${extra_reset_line}"
+    add_rate_line "${white}extra${reset}   ${extra_bar} ${extra_pct_color}\$${extra_used}${dim}/${reset}${white}\$${extra_limit}${reset} ${dim}⟳${reset} ${white}${extra_reset}${reset}"
   fi
 fi
 
 # ── Output ──────────────────────────────────────────────
 printf "%b" "$line1"
 printf "%b" "\n${dim}sid${reset}     $line2"
+[ -n "$cache_line" ] && printf "%b" "\n${dim}cache${reset}   $cache_line"
 [ -n "$rate_lines" ] && printf "\n\n%b" "$rate_lines"
 
 exit 0
