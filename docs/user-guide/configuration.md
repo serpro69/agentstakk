@@ -308,7 +308,10 @@ Within a chain of commands joined by `&&`, a literal `cd` leaves only its target
 
 ## Statusline
 
-Rich statusline with model, context %, git branch, session duration, thinking mode, and rate limits.
+Rich statusline with model and effort level, context %, git branch, session duration, thinking mode, prompt cache state, and usage limits.
+
+- **Usage limits.** Five-hour and weekly bars come from the data Claude Code passes to the statusline. Per-model weekly limits, such as Fable, and extra usage come from the account usage endpoint, cached for 60 seconds. Bars turn yellow with ⚠ at the account's warning threshold and red at its critical threshold (75% and 90% unless the endpoint reports others). Above 20%, a `↗ 100% by …` note appears when the average rate since the window opened would exhaust the limit before it resets.
+- **Prompt cache.** Shows the session's cache hit ratio and when the cache expires. Once it goes cold, the line turns red with the number of tokens the next message re-caches. Cache misses show with their likely cause.
 
 **Themes:** Set `CLAUDE_STATUSLINE_THEME` to `darcula`, `nord`, or `catppuccin`, and `CLAUDE_STATUSLINE_MODE` to `dark` (default) or `light` to match your terminal background.
 
