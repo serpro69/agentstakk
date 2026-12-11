@@ -3,17 +3,34 @@
 from __future__ import annotations
 
 from pathlib import Path
+import subprocess
 import sys
 from collections.abc import Iterable, Sequence
 
-from . import claude, codex_app, codex_plugins, mixed, payload
+from . import claude, codex_app, codex_plugins, mixed, notice, payload
 from .codex_plugins import GUARD_ID
 from .payload import JSONObject
 from .state import ReleaseRecord
 
 
 REVIEW_UI = "/hooks in plain codex (no named profile)"
+BLOCK_ON_FAILURE_VERSION = "0.173.0"
 NoTrustMethod = codex_app.NoMethod  # hooks/list is the only method the trust read requests.
+
+
+def failure_warning(executable: str = "codex") -> str | None:
+    """Check the installed CLI each time. A guard trust receipt outlives a Codex upgrade or downgrade."""
+    try:
+        result = subprocess.run([executable, "--version"], stdin=subprocess.DEVNULL,
+                                capture_output=True, text=True, check=True, timeout=5)
+        version = result.stdout.strip().removeprefix("codex-cli ")
+        if notice.newer("v" + BLOCK_ON_FAILURE_VERSION, "v" + version):
+            return (f"Codex {version} runs the tool call if a guard handler fails or times out. "
+                    f"Upgrade Codex to {BLOCK_ON_FAILURE_VERSION} or later to block the call.")
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return ("Could not determine the Codex version. Blocking tool calls when a guard handler fails "
+                f"requires Codex {BLOCK_ON_FAILURE_VERSION} or later. Check codex --version.")
+    return None
 
 
 def hooks(directory: Path, workspace: Path, flags: Sequence[str], executable: str) -> list[JSONObject]:
@@ -85,3 +102,6 @@ def report(phase: str, issues: Iterable[str]) -> None:
     print("codex: " + phase)
     for issue in issues:
         print("  " + issue)
+    warning = failure_warning()
+    if warning:
+        print("  Warning: " + warning)

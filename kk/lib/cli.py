@@ -448,9 +448,12 @@ def tool_status(home: Path, record: StateRecord, tool: str, saved: ReleaseRecord
                                                inventory_issues=issues, workspace=workspace)
     elif tool == "claude" and not changing and not issues:
         phase = "ready"
-    print("{}: {}".format(tool, phase))
-    for issue in issues:
-        print("  " + issue)
+    if tool == "codex":
+        codex_trust.report(phase, issues)
+    else:
+        print("{}: {}".format(tool, phase))
+        for issue in issues:
+            print("  " + issue)
     if check_live:
         if changing:
             print("{} live: cannot verify while activation is pending".format(tool))

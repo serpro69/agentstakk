@@ -144,7 +144,9 @@ def app_server():
         print(json.dumps(reply), flush=True)
 
 
-if args[-1:] == ["app-server"]:
+if args == ["--version"]:
+    print("codex-cli " + os.environ.get("KK_TEST_CODEX_VERSION", "0.173.0"))
+elif args[-1:] == ["app-server"]:
     app_server()
 elif args[-2:] == ["exec", "wait-for-test-input"]:
     os.closerange(3, 256)

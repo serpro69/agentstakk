@@ -433,6 +433,9 @@ def launch_checked(home: Path, args: list[str], options: Options, lock: IO[str] 
             raise ValueError("Codex guard awaiting review for {}: {}".format(display(directory), "; ".join(issues)))
         if phase == "unverified":
             print("kk: Codex guard is unverified for this run.", file=sys.stderr)
+        warning = codex_trust.failure_warning(executable)
+        if warning:
+            print("kk: " + warning, file=sys.stderr)
     elif not codex_plugins.receipt(record, codex_profile.codex_home(), "kk-guard"):
         print("kk: Codex guard is not installed in this CODEX_HOME; " + codex_plugins.activation_hint(saved),
               file=sys.stderr)
