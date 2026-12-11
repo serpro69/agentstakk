@@ -118,6 +118,33 @@ class CodexFiles(InstallFixture):
         self.assertIn("not a plain name", self.invoke(self.link, "apply", ok=False).stderr)
         self.assertEqual(self.state_file.read_bytes(), original)
 
+    def test_guard_failure_warning_follows_the_installed_codex(self):
+        self.install()
+        guard, = (self.codex / "plugins/cache/agentstakk-local/kk-guard").iterdir()
+        (self.codex / "fixture-reviewed").write_text(guard.name)
+        old = dict(self.env, KK_TEST_CODEX_VERSION="0.172.0")
+        warning = "Codex 0.172.0 runs the tool call if a guard handler fails or times out."
+        for command in ("apply", "status"):
+            report = self.invoke(self.link, command, env=old).stdout
+            self.assertIn("codex: ready", report)
+            self.assertIn(warning, report)
+            self.assertIn("0.173.0 or later", report)
+        launch = self.invoke(self.link, "codex", "exec", "hello", env=old)
+        self.assertIn(warning, launch.stderr)
+        self.assertEqual(json.loads(launch.stdout)[-2:], ["exec", "hello"])
+
+        before = self.state_file.read_bytes()
+        for version, message in (("0.173.0", None), ("0.173.0-alpha.1", "runs the tool call"),
+                                 ("0.174.0", None), ("unknown", "Could not determine the Codex version")):
+            with self.subTest(version=version):
+                status = self.invoke(self.link, "status", env=dict(self.env, KK_TEST_CODEX_VERSION=version)).stdout
+                self.assertIn("codex: ready", status)
+                if message:
+                    self.assertIn(message, status)
+                else:
+                    self.assertNotIn("Warning:", status)
+        self.assertEqual(self.state_file.read_bytes(), before)
+
     def test_upgrade_prunes_recorded_agent_and_rollback_restores_it(self):
         self.install()
         personal = self.codex / "agents/kk-notes.toml"
