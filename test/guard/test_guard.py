@@ -146,6 +146,8 @@ def growth_cases():
         ("PROSE", scan(guard.PROSE), "markers glued to code", lambda n: "x#" * n),
         ("PROSE", scan(guard.PROSE), "escaped quotes", lambda n: "'" + "\\'" * n),
         ("PROSE", scan(guard.PROSE), "escaped backticks", lambda n: "`" + "\\`" * n),
+        ("Lua comments", lambda code: guard.split_prose(code, "lua"), "long bracket candidates",
+         lambda n: "--[" + "=" * n),
         ("ARGV_GAP", between, "names, then no literal", lambda n: ", " + "name, " * n + "!"),
         ("ARGV_GAP", between, "spaces, then no literal", lambda n: "," + " " * n + "!"),
         ("ARGV_GAP", between, "dotted name, then no comma", lambda n: ", " + "a.b$c@d." * n + "!"),
@@ -1276,6 +1278,41 @@ class DestructiveTests(unittest.TestCase):
             with self.subTest(code=code):
                 self.assertEqual(outcome(guard.check_inline_code, code, self.ctx, self.policy)[0], "allow", code)
         self.check(script('subprocess.run([sys.executable, "-c", "print(open(\'.env\').read())"])'), "secrets")
+
+    def test_inline_comments_follow_the_reader(self):
+        rules = guard.load_rules(RULES)
+        rules["destructive"]["test"] = [{"program": "guard-probe", "reason": "scan reached the probe"}]
+        self.policy = guard.compile_policy(rules, self.ctx, {})
+        python = 'n = a // b; subprocess.run(["guard-probe"])'
+        javascript = 'class R { #go() { execSync("guard-probe") } }'
+        lua = 'for i = 1, #arg do os.execute("guard-probe") end'
+        for command in (
+            "env python3.11 -c '%s'" % python,
+            "node <<'JS'\n%s\nJS" % javascript,
+            "lua <<< '%s'" % lua,
+            "cat <<'LUA' | lua\n%s\nLUA" % lua,
+            "python3 -c \"$(cat <<'PY'\n%s\nPY\n)\"" % python,
+            "lua -e '--[=[ explanation ]=] os.execute(\"guard-probe\")'",
+            "lua -e 'local s = [=[text -- text]=]; os.execute(\"guard-probe\")'",
+        ):
+            with self.subTest(command=command):
+                self.check(command, "destructive")
+        for command in (
+            "python3 -c '# subprocess.run([\"guard-probe\"])'",
+            "node -e '// execSync(\"guard-probe\")'",
+            "lua -e '-- os.execute(\"guard-probe\")'",
+            "osascript -e '# system(\"guard-probe\")'",
+            "osascript -e '// system(\"guard-probe\")'",
+        ):
+            with self.subTest(command=command):
+                self.check(command)
+        for language, code in (("typescript", javascript), ("python", python)):
+            with self.subTest(language=language):
+                ctx = guard.Context("mcp__capy__capy_execute", {"language": language, "code": code},
+                                    self.ctx.project_root, self.ctx.exec_dir, self.ctx.home)
+                with self.assertRaises(guard.Denied) as caught:
+                    guard.evaluate(ctx, self.policy)
+                self.assertEqual(caught.exception.category, "destructive")
 
     def test_literal_scan_stays_linear_on_comment_banners(self):
         code = 'subprocess.run(["make", "lint"])\nSTEPS = [\n    "lint",\n    %s\n]\nmode = "x"' % ("#" * 30)
