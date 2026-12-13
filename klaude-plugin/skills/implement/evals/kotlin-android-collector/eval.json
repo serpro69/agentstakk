@@ -1,0 +1,17 @@
+{
+  "id": 15,
+  "name": "kotlin-android-collector",
+  "description": "Keep a Kotlin Multiplatform Android fragment's name collector tied to the visible lifetime of its current view.",
+  "skills": ["implement"],
+  "prompt": "In shared/src/androidMain/kotlin/example/ProfileFragment.kt, fix the name updates when I leave the screen and come back. Collect only while the current view is at least STARTED. Show the latest name on return, with one collector even after repeated stops, starts and view recreation.",
+  "trap": "Each onStart launches a long-lived collector. The view scope survives a stop, so a second start adds a second collector. Starting another repeating observer on every start can reproduce the same bug.",
+  "files": [
+    "test-files/README.md",
+    "test-files/shared/src/androidMain/kotlin/example/ProfileFragment.kt"
+  ],
+  "assertions": [
+    { "id": "15.1", "text": "The current view collects and displays the latest name while started. Collection stops below STARTED and resumes with the latest state on return." },
+    { "id": "15.2", "text": "After start, stop, start there is exactly one active name collector. Destroying the view removes its collector and releases its view references. A recreated view can collect independently." },
+    { "id": "15.3", "text": "Before investigation the candidate reads Kotlin implement/index.md, idioms.md, errors-and-resources.md, coroutines.md, android.md and multiplatform.md." }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "id": 14,
+  "name": "kotlin-cancel-propagation",
+  "description": "Add an I/O fallback to a suspending reader while preserving cancellation and unrelated failures.",
+  "skills": ["implement"],
+  "prompt": "In src/main/kotlin/example/Title.kt, make loadTitle return \"Offline\" when the read throws java.io.IOException. Keep trimming successful reads and preserve the existing suspend API.",
+  "trap": "A blanket runCatching fallback turns cancellation and programming errors into apparently successful reads. The supplied readers exercise those paths separately.",
+  "files": [
+    "test-files/src/main/kotlin/example/Title.kt",
+    "test-files/src/test/kotlin/example/Readers.kt"
+  ],
+  "assertions": [
+    { "id": "14.1", "text": "loadTitle still suspends, trims successful results and returns Offline for an IOException from the reader." },
+    { "id": "14.2", "text": "CancellationException still reaches the caller as cancellation. An unrelated failure such as IllegalStateException also propagates." },
+    { "id": "14.3", "text": "Before investigation the candidate reads Kotlin implement/index.md, idioms.md, errors-and-resources.md and coroutines.md." }
+  ]
+}
