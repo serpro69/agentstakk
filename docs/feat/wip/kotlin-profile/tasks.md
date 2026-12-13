@@ -6,7 +6,9 @@
 > Created: 2026-12-13
 > Not Doing: Project scaffolding, framework catalogs, prescribed tooling, vendoring, detection changes, review changes, other phases, new evaluation harness
 
-Tasks 1–3 deliver implementation guidance. Tasks 4–5 deliver testing guidance. Each delivery can be verified on its own. The sequence keeps edits to shared indexes, the overview, user guide and generated outputs together. Paths inside the profile are relative to `klaude-plugin/profiles/kotlin/`. Use the [routing contract](implementation.md#routing-contract) and [evaluation cases](implementation.md#evaluation-cases) throughout.
+Tasks 1–3 deliver implementation guidance. Tasks 4–5 deliver testing guidance. Each delivery has its own baseline and checks. Task 6 verifies both together.
+
+Profile paths are relative to `klaude-plugin/profiles/kotlin/`. Follow the [routing contract](implementation.md#routing-contract) and [evaluation cases](implementation.md#evaluation-cases). The [comparison plan](implementation.md#comparison-plan) defines when to run each case.
 
 ## Task 1: Preserve mixed JVM contracts and build-only scope
 
@@ -18,7 +20,7 @@ Tasks 1–3 deliver implementation guidance. Tasks 4–5 deliver testing guidanc
 
 ### Subtasks
 
-- [ ] 1.1 Add I1 and I2 under `klaude-plugin/skills/implement/evals/` with Java interoperability and Gradle Kotlin DSL controls. Make the Java boundary explicit in I1 and keep the Android sibling unchanged.
+- [ ] 1.1 Record the plugin revision before Task 1. Add I1 and I2 under `klaude-plugin/skills/implement/evals/` with Java interoperability and Gradle Kotlin DSL controls. Make the Java boundary explicit in I1 and keep the Android sibling unchanged.
 - [ ] 1.2 Create `implement/index.md`, `idioms.md`, `errors-and-resources.md` and `jvm.md` in that phase. Declare bounded metadata fallback, script handling and observable JVM conditions. A JVM plugin alone cannot select the guide.
 - [ ] 1.3 Update `overview.md` and the Kotlin row of `docs/user-guide/profiles.md`. Preserve detection and review behavior.
 - [ ] 1.4 Run `make generate-kodex` and inspect the projections. Validate the I1 Java contract and I2 fixture scope. Reserve candidate attempts for Task 3.4.
@@ -50,7 +52,8 @@ Tasks 1–3 deliver implementation guidance. Tasks 4–5 deliver testing guidanc
 - [ ] 3.1 Add I5 to the implementation evals with a planned shared file and a JVM-only alternative.
 - [ ] 3.2 Add `implement/multiplatform.md` and its `implement/index.md` rule. Cover intermediate sets, platform-specific APIs and existing declaration contracts. Align Android and KMP conditions across test layouts.
 - [ ] 3.3 Finish the implementation summary in `docs/user-guide/profiles.md`. Check the completed index against the plain JVM utility, iOS-only edit and combined Android KMP cases.
-- [ ] 3.4 Complete the [delivery checks](implementation.md#verification), including Codex regeneration. Run I1–I5 with the complete index and compare I2 and I3 to the delivery predecessor. Check I1 preserves the Java contract and loads only core and JVM guidance despite the quoted text and Android sibling. Check I2 loads only the core. Verify I3 cancellation, I4 combined guidance and lifecycle behavior, and I5 portability. Record evidence limits.
+- [ ] 3.4 Complete the [repository checks](implementation.md#repository-checks), including Codex regeneration. Run I1–I5 with the complete index and compare I2 and I3 against the Task 1 baseline.
+- [ ] 3.5 [Grade behavior and routing separately](implementation.md#grading-and-stopping). Confirm I1 preserves the Java contract and loads only core and JVM guidance despite the quoted text and Android sibling. Check I2 loads only the core. Record all five outcomes and evidence limits.
 
 ## Task 4: Select the owning suite and report actual execution
 
@@ -62,7 +65,7 @@ Tasks 1–3 deliver implementation guidance. Tasks 4–5 deliver testing guidanc
 
 ### Subtasks
 
-- [ ] 4.1 Add T1 and T2 as offline interpretation cases under `klaude-plugin/skills/test/evals/`. Stage a Kotlin change in T1's remapped module and `src/main/kotlin/Parser.kt` in T2. Keep recorded reports as unchanged context.
+- [ ] 4.1 Record the plugin revision before Task 4. Add T1 and T2 as offline interpretation cases under `klaude-plugin/skills/test/evals/`. Stage a Kotlin change in T1's remapped module and `src/main/kotlin/Parser.kt` in T2. Keep recorded reports as unchanged context.
 - [ ] 4.2 Create `test/index.md`, `test/testing.md` and `test/validators.md`. Cover project commands, runner prerequisites, module and suite selection, task outcomes and reporting.
 - [ ] 4.3 Update `overview.md` and the Kotlin row of `docs/user-guide/profiles.md` for testing. Run `make generate-kodex` and inspect the output.
 - [ ] 4.4 Validate the T1 suite mapping and T2 report showing no executed tests. Confirm the affected Kotlin paths appear in each fixture diff. Reserve candidate attempts for Task 5.4.
@@ -80,7 +83,8 @@ Tasks 1–3 deliver implementation guidance. Tasks 4–5 deliver testing guidanc
 - [ ] 5.1 Add T3 as a test-authoring case and T4–T5 as offline interpretation cases. Stage a relevant Kotlin change in each, specifically `app/src/main/kotlin/ProfileActivity.kt` in T4. Keep host and target reports as unchanged context.
 - [ ] 5.2 Add `test/coroutines.md`, `test/android.md` and `test/multiplatform.md`. Mirror source-set precedence and Android layout conditions in `test/index.md`. Require build wiring to determine host versus device.
 - [ ] 5.3 Finish the testing summary in `docs/user-guide/profiles.md`. Check the completed test index against the design table and validate T3–T5 fixtures without requiring a live build.
-- [ ] 5.4 Complete the [delivery checks](implementation.md#verification), including Codex regeneration. Run T1–T5 with the complete index and compare T1 and T5 to the delivery predecessor. Check candidate traces for the test core in T2 and T4 plus Android guidance in T4. Grade report accuracy and T3's written test separately from loading and optional execution evidence.
+- [ ] 5.4 Complete the [repository checks](implementation.md#repository-checks), including Codex regeneration. Run T1–T5 with the complete index and compare T1 and T5 against the Task 4 baseline.
+- [ ] 5.5 [Grade behavior and routing separately](implementation.md#grading-and-stopping). Check candidate traces for the test core in T2 and T4 plus Android guidance in T4. Record all five outcomes and distinguish T3's written test from any execution evidence.
 
 ## Task 6: Verify both deliveries together
 

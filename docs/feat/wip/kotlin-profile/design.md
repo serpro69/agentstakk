@@ -17,23 +17,29 @@ These are two independently verifiable deliveries. Both use existing Markdown en
 
 **Start with the file and the stated task. Confirm build ownership before acting on platform assumptions.** Deciding which instructions to read and deciding which tests prove a change are separate questions.
 
-Follow the [shared detection procedure](../../../../klaude-plugin/skills/_shared/profile-detection.md). Each phase index lists a small core under **Always load** and concrete, additive **Load if** rules under **Conditional**. Use the current task's known targets and accumulated diff for implementation, and the changed or feature files plus relevant tests for testing. A new file can qualify from its known path or an explicitly requested construct. Do not read full plans early to obtain clues.
+**Activation.** Follow the [shared detection procedure](../../../../klaude-plugin/skills/_shared/profile-detection.md). Kotlin requires a `.kt` or `.kts` path in the skill's input. For implementation this includes planned target paths and the accumulated diff. For testing it means the changed files during the feature or the feature file list after implementation. A new file can qualify by path before it exists. Task prose, reports and neighboring files outside that input cannot activate Kotlin.
 
-1. **Select candidate guides.** Check explicit task signals, conventional source-set names and real code constructs. A mention in a string, an unrelated module or a dependency declaration alone does not establish use of a language feature.
+**Guide selection.** Once Kotlin is active, load the phase core and resolve its additive **Load if** rules. Each index has **Always load** and **Conditional** sections. The [routing contract](implementation.md#routing-contract) defines which additional evidence may inform a decision.
+
+1. **Select candidate guides.** Check already known task signals, conventional source-set names and real code constructs. Planned constructs can select guides for a new file. Do not read full plans early. A mention in a string, an unrelated module or a dependency declaration alone does not establish use of a language feature.
 2. **Resolve ambiguity within the routing limit.** A known source-set scope takes precedence over the module's other targets. Use module metadata only to resolve an open question about that scope. A JVM plugin alone says nothing about Java interoperability. Only inspect candidate files for predicates declared in the phase index. Log the path and predicate, read at most about 16 KiB per candidate and load the affected guides conservatively when a condition remains undecidable. Never run the build to decide what to read.
 3. **Investigate after loading.** Read all selected instructions, satisfy the consuming workflow's checkpoint and establish actual project ownership, source sets, versions and commands. If investigation reveals a newly applicable guide, load it before the affected edit or test. Apply advice only where supported by the resolved context.
 
 [Gradle project paths can differ from directories](https://docs.gradle.org/current/userguide/multi_project_builds.html). [KMP compilation membership](https://kotlinlang.org/docs/multiplatform/multiplatform-configure-compilations.html#compilation-of-the-source-set-hierarchy) can also cross source sets. A nearby build script and a module's target list are useful clues. Neither proves which tests exercise a file.
 
-| Change | Guidance beyond the phase core | Evidence needed before acting |
+### Routing examples
+
+Each row assumes only the signals shown. Combine matching rows for mixed changes. Both phases load their entire core, then apply the parts relevant to the task.
+
+| Change | Additional guides | Evidence needed before acting |
 | --- | --- | --- |
-| Plain synchronous Kotlin utility in a JVM-only module, no interop or JVM-specific work | None | Preserve the existing contract and toolchain. |
-| Mixed JVM module with a suspending Java adapter | JVM interoperability in implementation, coroutines in both phases | Check Java callers, nullability, cancellation and the owning suite. |
+| Plain synchronous utility under `src/main/kotlin` in a JVM-only module, no interop or JVM-specific work | None | Preserve the existing contract and toolchain. |
+| Suspending Kotlin adapter calling a Java API | JVM interoperability in implementation, coroutines in both phases | Check Java callers, nullability, cancellation and the owning suite. |
 | Android component collecting a Flow | Android and coroutines | Identify lifecycle owner and relevant host or device checks. |
 | Shared KMP code | Multiplatform | Identify participating compilations and dependencies available to all of them. |
 | iOS-only `iosMain` edit in a module that also targets Android | Multiplatform only | Check the iOS source-set mapping. The module's Android target alone adds no Android guidance. |
 | KMP Android source set | Multiplatform and Android | Confirm actual platform and test wiring, including custom layouts. |
-| Kotlin DSL build change in a Java project | Build-script portions of the core for a build-only change | Check the affected build behavior. The extension alone says nothing about application platforms. |
+| Repository declaration in a Java project's `build.gradle.kts` | None | Apply the core's build-script guidance and check the affected build behavior. |
 
 ## Guidance and sources
 
@@ -51,16 +57,16 @@ Use official release notes and upstream tool documentation for version-specific 
 
 ## Success criteria
 
-Deliver [ten scenarios](implementation.md#evaluation-cases), five per phase. Exercise both generated and canonical guidance through repository checks and targeted comparisons to the immediate predecessor. Grade candidate guide loading separately from the resulting edit, suite selection or interpretation of supplied reports. Check the benign controls against the completed index, when every competing rule exists. Record a verdict and evidence limits per attempted case.
+Deliver [ten scenarios](implementation.md#evaluation-cases), five per phase. Check both generated and canonical guidance and compare selected cases with the [baseline for each delivery](implementation.md#comparison-plan). Grade candidate guide loading separately from the resulting edit, suite selection or interpretation of supplied reports. Check the benign controls against the completed index, when every competing rule exists. Record a verdict and evidence limits per attempted case.
 
-The testing scenarios assess four decisions from supplied evidence and one authored regression test. They require no live Kotlin build or Android device. Report any actual execution separately. In real projects, `/kk:test` still runs the applicable checks and reports unavailable prerequisites.
+The scenarios assess source edits, test selection and interpretation of supplied evidence. They can establish whether the agent chose the right suite and described its coverage accurately. They cannot establish that a command or an authored test runs successfully without separate execution evidence. In real projects, `/kk:test` still runs the applicable checks and reports unavailable prerequisites.
 
 A demonstrated cancellation bug, platform dependency leaking into shared code, wrong module selection or claim that an unrun suite passed warrants correction. Investigate the fixture and grading rule before attributing a failure to the profile. Report missing hosts, tools or traces separately. Do not infer reliability from a small sample. Existing repository and release checks remain in force.
 
 ## Assumptions
 
 - File and task signals keep the ordinary synchronous and build-only controls focused. Check selected guides and reads in the evaluation trace.
-- An existing project's configuration or documented commands normally identify the relevant suites after loading. Exercise a remapped project and a partial target run. If ownership stays ambiguous, state the gap rather than guessing a task.
+- An existing project's configuration or documented commands normally identify the relevant suites after loading. Check this against a remapped project and recorded results for a subset of targets. If ownership stays ambiguous, state the gap rather than guessing a task.
 - The existing phase indexes can express these decisions for both providers. Verify generated instructions, fixtures and behavior before considering a change to shared routing.
 
 ## Not Doing
