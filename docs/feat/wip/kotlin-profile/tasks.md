@@ -2,7 +2,7 @@
 
 > Design: [design.md](design.md)
 > Implementation: [implementation.md](implementation.md)
-> Status: pending
+> Status: in-progress
 > Created: 2026-12-13
 > Not Doing: Project scaffolding, framework catalogs, prescribed tooling, vendoring, detection changes, review changes, other phases, new evaluation harness
 
@@ -12,7 +12,7 @@ Profile paths are relative to `klaude-plugin/profiles/kotlin/`. Follow the [rout
 
 ## Task 1: Preserve mixed JVM contracts and build-only scope
 
-- **Status:** pending
+- **Status:** done
 - **Depends on:** —
 - **Size:** M
 - **Can run in parallel with:** —
@@ -20,10 +20,20 @@ Profile paths are relative to `klaude-plugin/profiles/kotlin/`. Follow the [rout
 
 ### Subtasks
 
-- [ ] 1.1 Record the plugin revision before Task 1. Add I1 and I2 under `klaude-plugin/skills/implement/evals/` with Java interoperability and Gradle Kotlin DSL controls. Make the Java boundary explicit in I1 and keep the Android sibling unchanged.
-- [ ] 1.2 Create `implement/index.md`, `idioms.md`, `errors-and-resources.md` and `jvm.md` in that phase. Declare bounded metadata fallback, script handling and observable JVM conditions. A JVM plugin alone cannot select the guide.
-- [ ] 1.3 Update `overview.md` and the Kotlin row of `docs/user-guide/profiles.md`. Preserve detection and review behavior.
-- [ ] 1.4 Run `make generate-kodex` and inspect the projections. Validate the I1 Java contract and I2 fixture scope. Reserve candidate attempts for Task 3.4.
+- [x] 1.1 Record the plugin revision before Task 1. Add I1 and I2 under `klaude-plugin/skills/implement/evals/` with Java interoperability and Gradle Kotlin DSL controls. Make the Java boundary explicit in I1 and keep the Android sibling unchanged.
+- [x] 1.2 Create `implement/index.md`, `idioms.md`, `errors-and-resources.md` and `jvm.md` in that phase. Declare bounded metadata fallback, script handling and observable JVM conditions. A JVM plugin alone cannot select the guide.
+- [x] 1.3 Update `overview.md` and the Kotlin row of `docs/user-guide/profiles.md`. Preserve detection and review behavior.
+- [x] 1.4 Run `make generate-kodex` and inspect the projections. Validate the I1 Java contract and I2 fixture scope. Reserve candidate attempts for Task 3.4.
+
+### Execution context
+
+- 2026-12-13, observed before Task 1. The clean implementation baseline is `7e8c430664e67c2aac062f4a6d902f30684bfd83` (`klaude-plugin` tree `4baf3feb1028cead3bb0040aff4a30dbbbe06cd6`). Reuse this revision for the I2 and I3 comparisons in Task 3.4.
+- 2026-12-13, observed in `profiles/kotlin/DETECTION.md`, `overview.md` and the implementation workflow. Kotlin already activates on `.kt` and `.kts` and supplies review guidance. The [core and JVM slice](implementation.md#core-and-jvm) adds pre-edit guidance and offline controls to both plugins through the existing generator. Detection, review, shared workflows and runtime dependencies stay unchanged.
+- 2026-12-13, observed by fixture inspection. I1 (eval 12) documents null for unknown IDs in `Directory.java` and permits blank names. `DisplayName.kt` calls `trim()` unconditionally. The prompt names the Java method, the coroutine example is a string and only `mobile` applies Android. I2 (eval 13) contains only the Java project's `build.gradle.kts` with Maven Central before the URL to replace.
+- 2026-12-13, verified with `make generate-kodex` (generator tests and both structure suites passed). `jq` and file comparisons checked both manifests, assertion numbering, fixture inventories, identical generated evals and profile parity after skill-prefix rewriting. These are offline source checks. Task 3.4–3.5 owns candidate runs and routing grades after the index is complete.
+- 2026-12-13, resolved in isolated review. The internal reviewer flagged ambiguous Gradle routing (P2). Claude flagged a Java boundary first discovered after the checkpoint (P2) and I1 annotation grading (P3). Inspection confirmed the ambiguities. Both indexes now distinguish a URL-only edit from a JVM target change and require late-discovered Java guidance before editing. I1 accepts resolvable annotations that preserve the contract. Grade behavior separately from unnecessary build changes.
+- 2026-12-13, verified after corrections. `make generate-kodex` passed again (269 plugin and 34 Codex assertions), as did manifest and parity checks, `make plugin-graph` and `git diff --check`. Both reviewers approved Task 1 after rechecking. The internal reviewer (`gpt-6.2-sol`) covered all 28 files and the revisions. PAL clink returned `claude-opus-5-5` (configured model unknown) and reported full coverage, but omitted read events, so independent receipt remains unverified. No API reviewer was configured. `agy` and `codex` were unavailable, `codex` also shares the authoring provider, and `gemini` is retired. No findings to index.
+- 2026-12-13, observed in the implementation evals. IDs 12 and 13 are unique. The pre-existing JS/TS standalone and Python new-file cases share ID 4. The [eval instructions](../../../../klaude-plugin/skills/implement/evals/README.md) already disambiguate historical IDs by skill and directory. No renumbering is needed for this task.
 
 ## Task 2: Preserve cancellation and Android lifecycle ownership
 

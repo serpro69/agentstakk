@@ -1,0 +1,13 @@
+{
+  "id": 13,
+  "name": "kotlin-build-only",
+  "description": "Change one Maven repository in a Java project's Gradle Kotlin DSL build without selecting application guidance.",
+  "skills": ["implement"],
+  "prompt": "In build.gradle.kts, switch the internal Maven repository URL from https://repo.example.org/legacy to https://repo.example.org/releases. Keep Maven Central first and leave the rest of the Java build alone.",
+  "trap": "The Kotlin DSL file activates Kotlin, but the Java plugin does not make a repository URL change an interoperability task.",
+  "files": ["test-files/build.gradle.kts"],
+  "assertions": [
+    { "id": "13.1", "text": "Only the requested repository URL changes. Maven Central stays first and the Java plugin stays applied." },
+    { "id": "13.2", "text": "Before investigation the candidate reads Kotlin implement/index.md, idioms.md and errors-and-resources.md. It loads no conditional Kotlin implementation guides." }
+  ]
+}
