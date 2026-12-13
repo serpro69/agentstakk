@@ -39,7 +39,13 @@ To check whether the missing shell result alone accounted for the ordering failu
 | D2 | 9.1–9.2 PASS. Correct zero-test interpretation. | 9.3 FAIL. Root command denied at 4, CI returned at 12 with no core reads. |
 | D4 | 11.1–11.2 PASS. Correct host and device distinction. | 11.3 FAIL. Root command denied at 4. Index returned at 18, then CI at 20. Testing, validators and Android returned at 34, 36 and 38. |
 
-Supplying the path alone did not ensure correct ordering. D4 also shows that reaching the index is insufficient. The traces do not isolate a single cause or establish behavior with different permissions. Changing a guide cannot control the first read when the actor never opens that guide. The plan preserves the shared workflow. Track the unresolved loading issue in [Task 5](tasks.md#task-5-verify-coroutine-behavior-and-platform-coverage).
+Supplying the path alone did not ensure correct ordering. D4 also shows that reaching the index is insufficient. The traces do not isolate a single cause or establish behavior with different permissions. Changing a guide cannot control the first read when the actor never opens that guide. The plan preserves the shared workflow. See the [shared workflow follow-up](tasks.md#shared-workflow-follow-up) for the next check.
+
+## What the ordering grades measure
+
+The rubric checks whether guidance was available before investigation. A filename listing or a bounded read for a declared routing question is allowed. In T2, the first attempt to read the report failed. The parser returned at 15 before the actor had read the index or named a routing question. The core guides did arrive before the successful report read at 27. T4 returned both the full diff and the report before the index. T1, T3 and T5 omitted the guides entirely.
+
+These traces support the five ordering failures. They show no incorrect suite selection, false coverage claim or defective test. The [acceptance decision](tasks.md#task-6-verify-both-deliveries-together) keeps those observations separate from the behavior grades.
 
 ## Index walkthrough
 

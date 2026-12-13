@@ -56,6 +56,8 @@ The planned path can select guidance before a file exists. For a new `commonMain
 
 For a new or changed Kotlin file in scope, the `/kk:test` guidance covers how to trace the project's build settings to the owning module and suite. In mixed Java and Kotlin modules, that can include Java tests of Kotlin behavior. The coroutine guide covers deterministic scheduling, cancellation and cleanup.
 
+In five Claude Code evaluation runs, `/kk:test` skipped the Kotlin guides three times and read them late twice. To check whether the guides loaded in time, look for the Kotlin test index, `testing.md`, `validators.md` and any applicable platform or coroutine guides in the trace before the agent investigates source or interprets reports.
+
 Check the report for fresh execution, reused results and checks that never ran. Look for separate Android host and device results and coverage for each affected Multiplatform target. For example, if a new shared file serves JVM and JavaScript and CI only ran the JVM suite, JavaScript remains unverified.
 
 ## Python Implementation Guidance

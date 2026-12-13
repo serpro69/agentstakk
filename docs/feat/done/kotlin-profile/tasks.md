@@ -2,7 +2,8 @@
 
 > Design: [design.md](design.md)
 > Implementation: [implementation.md](implementation.md)
-> Status: in-progress
+> Status: done
+> Completed: 2026-12-13
 > Created: 2026-12-13
 > Not Doing: Project scaffolding, framework catalogs, prescribed tooling, vendoring, detection changes, review changes, other phases, new evaluation harness
 
@@ -130,7 +131,7 @@ Profile paths are relative to `klaude-plugin/profiles/kotlin/`. Follow the [rout
 
 ## Task 6: Verify both deliveries together
 
-- **Status:** pending
+- **Status:** done
 - **Depends on:** Task 3, Task 5
 - **Size:** S
 - **Can run in parallel with:** —
@@ -138,11 +139,28 @@ Profile paths are relative to `klaude-plugin/profiles/kotlin/`. Follow the [rout
 
 ### Subtasks
 
-- [ ] 6.1 Use `/kk:test` to reconcile the ten cases, four paired comparisons, generation and structure checks, plugin graph, strict docs build and applicable repository and release gates. Reuse valid results. Check the shared-file and partial-target outcomes together.
-- [ ] 6.2 Use `/kk:document` to check `docs/user-guide/profiles.md`, `overview.md` and official links against shipped behavior. Regenerate affected outputs after corrections.
-- [ ] 6.3 Use `/kk:review-code` with Markdown profile instructions, JSON scenarios, Kotlin, Java and build fixtures as applicable. Check both provider projections and unchanged detection and review behavior.
-- [ ] 6.4 Use `/kk:review-spec` against the approved design and plan. Record material issues, observations and unavailable evidence separately. Broaden verification only for unresolved risks such as divergent provider behavior or wrong target selection.
-- [ ] 6.5 Resolve material issues and document any outstanding gaps with their next action. On completion, move this feature directory to `docs/feat/done/kotlin-profile/` and update affected links.
+- [x] 6.1 Use `/kk:test` to reconcile the ten cases, four paired comparisons, generation and structure checks, plugin graph, strict docs build and applicable repository and release gates. Reuse valid results. Check the shared-file and partial-target outcomes together.
+- [x] 6.2 Use `/kk:document` to check `docs/user-guide/profiles.md`, `overview.md` and official links against shipped behavior. Regenerate affected outputs after corrections.
+- [x] 6.3 Use `/kk:review-code` with Markdown profile instructions, JSON scenarios, Kotlin, Java and build fixtures as applicable. Check both provider projections and unchanged detection and review behavior.
+- [x] 6.4 Use `/kk:review-spec` against the approved design and plan. Record material issues, observations and unavailable evidence separately. Broaden verification only for unresolved risks such as divergent provider behavior or wrong target selection.
+- [x] 6.5 Resolve material issues and document any outstanding gaps with their next action. On completion, move this feature directory to `docs/feat/done/kotlin-profile/` and update affected links.
+
+### Execution context
+
+- 2026-12-13, observed at `58053ff8b8a543d7bf24a5080d996caa32d6a381`. Compared both plugin trees with the pre-implementation revision `7e8c430` and the testing delivery with `058d7d9`. Activation, review, shared workflows and generation logic are unchanged.
+- 2026-12-13, verified the recorded hashes of all 16 sealed manifests and their files. The [implementation](implementation-results.md) and [testing](testing-results.md) runs passed all 19 candidate behavior assertions. I2 and I3 produced identical edits to their baselines. T1 and T5 reached the same graded conclusions as their baselines. Each pair used the same fixture tree and model. All five implementation routing checks passed. T1, T3 and T5 skipped the test guides, T2 and T4 read them late, and both diagnostics failed ordering. There is no Codex model result or demonstrated improvement over baseline.
+- 2026-12-13, checked I5 and T5 together. I5 used the portable helper in `commonMain` for JVM and JavaScript. The controller ran the JVM example and compiled the JS library. In the separate T5 fixture, both intermediate sets serve JVM and JS, excluding Linux. Only JVM had a recorded test result. Neither case establishes JS runtime behavior.
+- 2026-12-13, explicitly accepted by the user during Task 6. Close the Kotlin profile with the shared `/kk:test` loading issue tracked separately. The profile cannot govern a read that precedes its own index. Keep the ordering requirement and all failed grades. This supersedes the pending acceptance decision in Task 5.
+- 2026-12-13, verified `make check-guard`, `make generate-kodex` including both structure suites, `make plugin-graph`, `make docs-build` and strict Claude plugin and marketplace validation. No tracked or untracked generation drift. All 60 provider pairs matched after the expected prefix rewrite in Markdown. Both phase links appear in the graph alongside the existing cycle diagnostic. Checked the user guide, overview and the 42 official pages linked from the phase guides. Hosted CI and release workflows remain separate gates. No release was run.
+- 2026-12-13, isolated spec review of Tasks 1–6. The reviewer identified an implicit Android mapping rule (P2) and a narrower I3 assertion (P3). The user chose to clarify Android membership and keep I3 focused on cancellation. Confirmed that `jvm.md` returned at event 35 before I3 source investigation at 40. I1 already grades JVM loading. Assertion 14.3 and all historical grades stand.
+- 2026-12-13, verified the Android clarification against `58053ff8` by source comparison. Both indexes now explicitly select Android for a custom root mapped to an Android flavor. A resolved iOS-only or JVM root still excludes the module-wide Android fallback. None of the ten fixtures uses that custom mapping, so the recorded runs stand and make no claim about model behavior on it. Regenerated twice with stable output and rechecked provider parity, graph, strict docs, plugin and marketplace validation. The template handoff, pinned migration and guard generator checks also passed.
+- 2026-12-13, isolated code review (`gpt-6.2-sol`) approved the 126-file feature and seven-file recheck. Spec review found no remaining action after recheck. No findings to index. Recorded the accepted I3 decision in `kk:arch-decisions`. PAL had no API provider. The Claude clink request ended without a result or verified reads, so there is no external corroboration. Configured and observed models are unknown. The default mappings assume Anthropic for Claude and OpenAI for Codex unless overridden in project instructions. Codex shared the authoring provider, `agy` was unavailable and `gemini` retired.
+
+The main verification challenge was separating correct answers from evidence that the guides loaded in time. The saved traces answered both questions without new model runs. The remaining issue belongs to the shared workflow.
+
+### Shared workflow follow-up
+
+**Open, unassigned.** Investigate [the test entry point](../../../../klaude-plugin/skills/test/SKILL.md) separately because this feature preserves shared workflows. Reproduce T2 and T4 with a supported read-only shell and confirm that the actor can list staged paths and resolve the plugin root. Compare any correction with its immediate predecessor under the same permissions. Check completed returns for the Kotlin test index, both core guides and Android in T4 before source or report investigation. Preserve the zero-test and missing-device conclusions and [all original grades](testing-results.md#investigating-the-routing-failures).
 
 ## Dependency Graph
 
