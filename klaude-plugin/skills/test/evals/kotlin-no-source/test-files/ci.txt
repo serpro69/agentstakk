@@ -1,0 +1,8 @@
+CI excerpt for the staged change, run from the repository root
+$ ./gradlew check
+> Task :compileKotlin
+> Task :compileTestKotlin NO-SOURCE
+> Task :compileTestJava NO-SOURCE
+> Task :test NO-SOURCE
+> Task :check UP-TO-DATE
+BUILD SUCCESSFUL

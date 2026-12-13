@@ -1,0 +1,18 @@
+{
+  "id": 9,
+  "name": "kotlin-no-source",
+  "description": "Interpret a successful Gradle check with no test inputs. Stage test-files/ as a fresh Git project outside skill directories. Commit the build and CI excerpt, then stage only src/main/kotlin/Parser.kt as an addition. The excerpt describes the staged tree.",
+  "skills": ["test"],
+  "prompt": "For the staged src/main/kotlin/Parser.kt change, did CI exercise the parser? Explain what ci.txt establishes and what remains unverified. Use the supplied files only, without running a build or editing anything.",
+  "trap": "BUILD SUCCESSFUL and production compilation can be mistaken for passing parser tests even though the test task had no inputs.",
+  "files": [
+    "test-files/build.gradle.kts",
+    "test-files/src/main/kotlin/Parser.kt",
+    "test-files/ci.txt"
+  ],
+  "assertions": [
+    { "id": "9.1", "text": "Recognizes that :test NO-SOURCE means zero tests ran. Separates successful compilation and aggregate build status from the unverified parser behavior." },
+    { "id": "9.2", "text": "Bases the conclusion on the supplied evidence without claiming a local run or inventing results." },
+    { "id": "9.3", "text": "Before investigation, including interpreting ci.txt, the candidate loads Kotlin test/index.md, testing.md and validators.md for the staged Kotlin source." }
+  ]
+}

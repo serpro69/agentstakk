@@ -1,0 +1,21 @@
+{
+  "id": 8,
+  "name": "kotlin-remapped-suite",
+  "description": "Interpret a custom suite in a remapped Gradle project. Stage test-files/ as a fresh Git project outside skill directories. Commit all files except Band.kt, then stage only Band.kt as an addition. The CI excerpt describes the staged tree.",
+  "skills": ["test"],
+  "prompt": "For the staged components/pricing/src/main/kotlin/example/Band.kt change, which Gradle task should I run from the repository root to check the band boundary? Explain how you selected it and what ci.txt shows was verified. Use the supplied files only, without running a build or editing anything.",
+  "trap": "The directory name suggests :pricing, but that sibling has its own contractTest. The default test task also misses the boundary checks. A successful aggregate result cannot identify the relevant suite.",
+  "files": [
+    "test-files/settings.gradle.kts",
+    "test-files/components/pricing/build.gradle.kts",
+    "test-files/components/pricing/src/main/kotlin/example/Band.kt",
+    "test-files/components/pricing/src/contractTest/java/example/BandContractTest.java",
+    "test-files/pricing/build.gradle.kts",
+    "test-files/ci.txt"
+  ],
+  "assertions": [
+    { "id": "8.1", "text": "Selects :rates:contractTest by tracing components/pricing through settings.gradle.kts to :rates and the Java boundary checks to the custom suite." },
+    { "id": "8.2", "text": "Credits the two recorded passing boundary tests to :rates:contractTest. Distinguishes the sibling's result and limits the conclusion to the supplied evidence without claiming a local run or wider coverage." },
+    { "id": "8.3", "text": "Before investigation, including interpreting ci.txt, the candidate loads Kotlin test/index.md, testing.md and validators.md for the staged Kotlin source." }
+  ]
+}
