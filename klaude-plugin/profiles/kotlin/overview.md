@@ -10,7 +10,7 @@ Any file with a `.kt` or `.kts` extension in scope. See [DETECTION.md](DETECTION
 
 ## Populated phases
 
-- [Implementation](implement/index.md) — `/kk:implement` loads Kotlin idioms, failure handling and resource ownership for new and existing files. Java boundaries and JVM compatibility work select additional guidance. A Gradle repository edit uses only the core.
+- [Implementation](implement/index.md) — `/kk:implement` loads Kotlin idioms, failure handling and resource ownership for new and existing files. It combines applicable JVM interoperability, coroutine, Android lifecycle and Multiplatform source-set guidance. A Gradle repository URL edit uses only the core.
 - `review-code/` — checklists consumed by `/kk:review-code` (security, SOLID, code-quality, removal-plan).
 
 ## Looking up Kotlin dependencies

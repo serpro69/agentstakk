@@ -15,7 +15,7 @@ The kk plugin ships per-domain profiles that make every workflow skill language-
 | **Go** | Go modules, packages, concurrency patterns | `*.go`, `go.mod`, `go.sum` |
 | **Java** | Maven/Gradle projects, Spring, JVM patterns | `*.java`, `pom.xml`, `build.gradle` |
 | **JS/TS** | Node.js, TypeScript, React, frontend tooling | `*.ts`, `*.tsx`, `*.js`, `package.json` |
-| **Kotlin** | Kotlin implementation and review, Gradle scripts and conditional JVM interoperability guidance | `*.kt`, `*.kts` |
+| **Kotlin** | Kotlin implementation and review, JVM interoperability, coroutines, Android, Multiplatform and Gradle scripts | `*.kt`, `*.kts` |
 | **Kubernetes** | Helm charts, Kustomize, YAML manifests | `Chart.yaml`, `kustomization.yaml`, K8s resource kinds |
 | **K8s Operator** | kubebuilder, operator-sdk, controller-runtime | `PROJECT`, `config/crd/`, `controller-gen` in Makefile |
 | **Python** | Python implementation, testing, and review guidance | `*.py`, `*.pyi` |
@@ -45,6 +45,12 @@ Each profile populates phase-specific content for the skills that consume it:
 | `test/` | /kk:test | Testing frameworks, conventions, validators |
 | `document/` | /kk:document | Documentation rubrics |
 | `review-spec/` | /kk:review-spec | Spec conformance rules |
+
+## Kotlin implementation guidance
+
+For new and existing `.kt` and `.kts` files, `/kk:implement` loads Kotlin idioms, error handling and resource ownership before editing. It adds guidance for Java boundaries, JVM compatibility, coroutines, Android lifecycles and Kotlin Multiplatform (KMP) as needed. A repository URL change in `build.gradle.kts` uses only the core guidance.
+
+The planned path can select guidance before a file exists. For a new `commonMain` file, the skill checks that APIs and dependencies work across the source set's targets. An `androidMain` Flow collector combines KMP, Android and coroutine guidance. An iOS-only change in the same module can stay focused on iOS.
 
 ## Python Implementation Guidance
 

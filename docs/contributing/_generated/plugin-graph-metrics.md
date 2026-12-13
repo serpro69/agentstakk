@@ -7,7 +7,7 @@ brainstorm             10       2       -1     31
 clarify-docs           2        5       -1     31
 design                 32       15      -1     31
 document               3        8       -1     31
-implement              12       16      -1     31
+implement              12       18      -1     31
 model                  12       2       -1     31
 review-architecture    6        6       -1     31
 review-code            20       32      -1     31
@@ -19,12 +19,12 @@ dependency-handling    1        16      1      1
 diff-skill             1        0       1      1
 handoff                0        1       0      0
 
-Hotspots (46):
+Hotspots (47):
   skills/review-code/  (fan-in 32)
   profiles/go/implement/  (fan-in 20)
+  skills/implement/  (fan-in 18)
   skills/review-spec/  (fan-in 17)
   skills/dependency-handling/  (fan-in 16)
-  skills/implement/  (fan-in 16)
   commands/review-code/  (fan-in 15)
   skills/design/  (fan-in 15)
   skills/test/  (fan-in 15)
@@ -56,6 +56,7 @@ Hotspots (46):
   instructions/behavior.md  (fan-in 1)
   instructions/plugin-root.md  (fan-in 1)
   profiles/k8s/  (fan-in 1)
+  profiles/kotlin/implement/  (fan-in 1)
   profiles/python/implement/  (fan-in 1)
   profiles/python/test/  (fan-in 1)
   scripts/guard/LICENSE.md  (fan-in 1)
@@ -136,5 +137,5 @@ Coupling (66):
   skills/review-spec/ <-> skills/test/  (30 shared)
 
 Diagnostics (1):
-  cycle detected affecting: README.md, agents/architecture-reviewer.md, agents/profile-resolver.md, agents/spec-reviewer.md, commands/review-code/, profiles/go/design/, profiles/go/document/, profiles/go/implement/, profiles/go/review-code/, profiles/go/test/, profiles/java/, profiles/java/review-code/, profiles/js_ts/, profiles/js_ts/implement/, profiles/js_ts/review-code/, profiles/js_ts/test/, profiles/k8s-operator/design/, profiles/k8s/design/, profiles/k8s/document/, profiles/k8s/implement/, profiles/k8s/review-code/, profiles/k8s/review-spec/, profiles/k8s/test/, profiles/kotlin/, profiles/kotlin/review-code/, profiles/python/, profiles/python/implement/, profiles/python/review-code/, profiles/python/test/, profiles/skill-md/review-code/, profiles/twelve-factor/, profiles/twelve-factor/design/, skills/_shared/pal-codereview-invocation.md, skills/_shared/profile-detection.md, skills/_shared/review-scope-protocol.md, skills/brainstorm/, skills/clarify-docs/, skills/design/, skills/document/, skills/implement/, skills/merge-docs/, skills/model/, skills/review-architecture/, skills/review-code/, skills/review-design/, skills/review-spec/, skills/test/
+  cycle detected affecting: README.md, agents/architecture-reviewer.md, agents/profile-resolver.md, agents/spec-reviewer.md, commands/review-code/, profiles/go/design/, profiles/go/document/, profiles/go/implement/, profiles/go/review-code/, profiles/go/test/, profiles/java/, profiles/java/review-code/, profiles/js_ts/, profiles/js_ts/implement/, profiles/js_ts/review-code/, profiles/js_ts/test/, profiles/k8s-operator/design/, profiles/k8s/design/, profiles/k8s/document/, profiles/k8s/implement/, profiles/k8s/review-code/, profiles/k8s/review-spec/, profiles/k8s/test/, profiles/kotlin/, profiles/kotlin/implement/, profiles/kotlin/review-code/, profiles/python/, profiles/python/implement/, profiles/python/review-code/, profiles/python/test/, profiles/skill-md/review-code/, profiles/twelve-factor/, profiles/twelve-factor/design/, skills/_shared/pal-codereview-invocation.md, skills/_shared/profile-detection.md, skills/_shared/review-scope-protocol.md, skills/brainstorm/, skills/clarify-docs/, skills/design/, skills/document/, skills/implement/, skills/merge-docs/, skills/model/, skills/review-architecture/, skills/review-code/, skills/review-design/, skills/review-spec/, skills/test/
 ```
