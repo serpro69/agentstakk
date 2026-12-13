@@ -20,17 +20,18 @@ These are two independently verifiable deliveries. Both use existing Markdown en
 Follow the [shared detection procedure](../../../../klaude-plugin/skills/_shared/profile-detection.md). Each phase index lists a small core under **Always load** and concrete, additive **Load if** rules under **Conditional**. Use the current task's known targets and accumulated diff for implementation, and the changed or feature files plus relevant tests for testing. A new file can qualify from its known path or an explicitly requested construct. Do not read full plans early to obtain clues.
 
 1. **Select candidate guides.** Check explicit task signals, conventional source-set names and real code constructs. A mention in a string, an unrelated module or a dependency declaration alone does not establish use of a language feature.
-2. **Resolve ambiguity within the routing limit.** Only inspect candidate files for predicates declared in the phase index. Log the path and predicate, read at most about 16 KiB per candidate and load the affected guides conservatively when a condition remains undecidable. Never run the build to decide what to read.
+2. **Resolve ambiguity within the routing limit.** A known source-set scope takes precedence over the module's other targets. Use module metadata only to resolve an open question about that scope. A JVM plugin alone says nothing about Java interoperability. Only inspect candidate files for predicates declared in the phase index. Log the path and predicate, read at most about 16 KiB per candidate and load the affected guides conservatively when a condition remains undecidable. Never run the build to decide what to read.
 3. **Investigate after loading.** Read all selected instructions, satisfy the consuming workflow's checkpoint and establish actual project ownership, source sets, versions and commands. If investigation reveals a newly applicable guide, load it before the affected edit or test. Apply advice only where supported by the resolved context.
 
 [Gradle project paths can differ from directories](https://docs.gradle.org/current/userguide/multi_project_builds.html). [KMP compilation membership](https://kotlinlang.org/docs/multiplatform/multiplatform-configure-compilations.html#compilation-of-the-source-set-hierarchy) can also cross source sets. A nearby build script and a module's target list are useful clues. Neither proves which tests exercise a file.
 
 | Change | Guidance beyond the phase core | Evidence needed before acting |
 | --- | --- | --- |
-| Plain synchronous utility with no platform signals | None | Preserve the existing contract and toolchain. |
+| Plain synchronous Kotlin utility in a JVM-only module, no interop or JVM-specific work | None | Preserve the existing contract and toolchain. |
 | Mixed JVM module with a suspending Java adapter | JVM interoperability in implementation, coroutines in both phases | Check Java callers, nullability, cancellation and the owning suite. |
 | Android component collecting a Flow | Android and coroutines | Identify lifecycle owner and relevant host or device checks. |
 | Shared KMP code | Multiplatform | Identify participating compilations and dependencies available to all of them. |
+| iOS-only `iosMain` edit in a module that also targets Android | Multiplatform only | Check the iOS source-set mapping. The module's Android target alone adds no Android guidance. |
 | KMP Android source set | Multiplatform and Android | Confirm actual platform and test wiring, including custom layouts. |
 | Kotlin DSL build change in a Java project | Build-script portions of the core for a build-only change | Check the affected build behavior. The extension alone says nothing about application platforms. |
 
@@ -50,7 +51,9 @@ Use official release notes and upstream tool documentation for version-specific 
 
 ## Success criteria
 
-Deliver [ten scenarios](implementation.md#evaluation-cases), five per phase. Exercise both generated and canonical guidance through repository checks and targeted comparisons to the immediate predecessor. Assess the actual change, selected checks and accuracy of coverage claims. Record a verdict and evidence limits per attempted case. A benign control should remain focused even when a neighboring module uses Android or coroutines.
+Deliver [ten scenarios](implementation.md#evaluation-cases), five per phase. Exercise both generated and canonical guidance through repository checks and targeted comparisons to the immediate predecessor. Grade candidate guide loading separately from the resulting edit, suite selection or interpretation of supplied reports. Check the benign controls against the completed index, when every competing rule exists. Record a verdict and evidence limits per attempted case.
+
+The testing scenarios assess four decisions from supplied evidence and one authored regression test. They require no live Kotlin build or Android device. Report any actual execution separately. In real projects, `/kk:test` still runs the applicable checks and reports unavailable prerequisites.
 
 A demonstrated cancellation bug, platform dependency leaking into shared code, wrong module selection or claim that an unrun suite passed warrants correction. Investigate the fixture and grading rule before attributing a failure to the profile. Report missing hosts, tools or traces separately. Do not infer reliability from a small sample. Existing repository and release checks remain in force.
 
