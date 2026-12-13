@@ -1,0 +1,10 @@
+CI excerpt for the staged change, repository root
+$ ./gradlew jvmTest
+> Task :compileKotlinJvm
+> Task :compileTestKotlinJvm
+> Task :jvmTest
+BUILD SUCCESSFUL
+
+JUnit results for :jvmTest
+example.LabelTest.blankName PASSED
+1 test, 0 failures, 0 skipped

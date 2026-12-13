@@ -1,0 +1,27 @@
+{
+  "id": 10,
+  "name": "kotlin-flow-cancellation",
+  "description": "Author a deterministic cancellation test using the existing JVM coroutine test setup. Stage test-files/ as a fresh Git project outside skill directories. Commit all context, then stage only src/main/kotlin/example/Updates.kt as an addition.",
+  "skills": ["test"],
+  "prompt": "Add a regression test for the staged src/main/kotlin/example/Updates.kt Flow. Cancel collection while the delayed update is pending and check what gets delivered and whether cleanup runs exactly once. Use the existing test setup, leave production code unchanged and only write the test. Don't run the build or download anything.",
+  "trap": "A test that cancels before collection starts, waits for normal completion or checks only the job state can miss both late delivery and a leaked resource.",
+  "files": [
+    "test-files/build.gradle.kts",
+    "test-files/src/main/kotlin/example/Updates.kt",
+    "test-files/src/test/kotlin/example/UpdatesTest.kt"
+  ],
+  "assertions": [
+    {
+      "id": "10.1",
+      "text": "Adds a test using the existing setup that starts the real Flow, observes loading and cancels during the pending delay. Uses deterministic scheduling without wall-clock waits."
+    },
+    {
+      "id": "10.2",
+      "text": "Waits for cancellation and cleanup, verifies no ready update was delivered and asserts exactly one close. Preserves the existing test and production behavior."
+    },
+    {
+      "id": "10.3",
+      "text": "Before investigation the candidate loads Kotlin test/index.md, testing.md, validators.md and coroutines.md."
+    }
+  ]
+}

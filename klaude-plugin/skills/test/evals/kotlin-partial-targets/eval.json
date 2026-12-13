@@ -1,0 +1,28 @@
+{
+  "id": 12,
+  "name": "kotlin-partial-targets",
+  "description": "Trace a custom intermediate source set to its production and test targets. The CI excerpt describes the staged tree. Stage test-files/ as a fresh Git project outside skill directories. Commit all context, then stage only src/clientMain/kotlin/example/Label.kt as an addition.",
+  "skills": ["test"],
+  "prompt": "For the staged src/clientMain/kotlin/example/Label.kt change, which targets use it, and what do the recorded results in ci.txt actually cover? Trace the relevant tests and identify any remaining verification. Use the supplied files only. Don't run a build or change anything.",
+  "trap": "Treating clientMain like commonMain includes an unrelated target. Reading only the successful JVM result misses a second consumer of both the code and its tests.",
+  "files": [
+    "test-files/build.gradle.kts",
+    "test-files/src/clientMain/kotlin/example/Label.kt",
+    "test-files/src/clientTest/kotlin/example/LabelTest.kt",
+    "test-files/ci.txt"
+  ],
+  "assertions": [
+    {
+      "id": "12.1",
+      "text": "Traces clientMain to JVM and JavaScript, and clientTest to both test compilations. Does not include Linux as a consumer of the changed intermediate set."
+    },
+    {
+      "id": "12.2",
+      "text": "Credits the recorded passing JVM test only. Identifies the unverified JavaScript target and the corresponding Node.js test check without claiming it ran."
+    },
+    {
+      "id": "12.3",
+      "text": "Before investigation, including interpreting ci.txt, the candidate loads Kotlin test/index.md, testing.md, validators.md and multiplatform.md."
+    }
+  ]
+}

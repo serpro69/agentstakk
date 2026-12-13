@@ -15,7 +15,7 @@ The kk plugin ships per-domain profiles that make every workflow skill language-
 | **Go** | Go modules, packages, concurrency patterns | `*.go`, `go.mod`, `go.sum` |
 | **Java** | Maven/Gradle projects, Spring, JVM patterns | `*.java`, `pom.xml`, `build.gradle` |
 | **JS/TS** | Node.js, TypeScript, React, frontend tooling | `*.ts`, `*.tsx`, `*.js`, `package.json` |
-| **Kotlin** | Implementation and review across JVM, Android and Multiplatform, Gradle scripts, test suite selection and result reporting | `*.kt`, `*.kts` |
+| **Kotlin** | Implementation, testing and review across JVM, Android and Multiplatform, including Gradle scripts and coroutines | `*.kt`, `*.kts` |
 | **Kubernetes** | Helm charts, Kustomize, YAML manifests | `Chart.yaml`, `kustomization.yaml`, K8s resource kinds |
 | **K8s Operator** | kubebuilder, operator-sdk, controller-runtime | `PROJECT`, `config/crd/`, `controller-gen` in Makefile |
 | **Python** | Python implementation, testing, and review guidance | `*.py`, `*.pyi` |
@@ -51,6 +51,12 @@ Each profile populates phase-specific content for the skills that consume it:
 For new and existing `.kt` and `.kts` files, `/kk:implement` loads Kotlin idioms, error handling and resource ownership before editing. It adds guidance for Java boundaries, JVM compatibility, coroutines, Android lifecycles and Kotlin Multiplatform (KMP) as needed. A repository URL change in `build.gradle.kts` uses only the core guidance.
 
 The planned path can select guidance before a file exists. For a new `commonMain` file, the skill checks that APIs and dependencies work across the source set's targets. An `androidMain` Flow collector combines KMP, Android and coroutine guidance. An iOS-only change in the same module can stay focused on iOS.
+
+## Kotlin testing guidance
+
+For a new or changed Kotlin file in scope, the `/kk:test` guidance covers how to trace the project's build settings to the owning module and suite. In mixed Java and Kotlin modules, that can include Java tests of Kotlin behavior. The coroutine guide covers deterministic scheduling, cancellation and cleanup.
+
+Check the report for fresh execution, reused results and checks that never ran. Look for separate Android host and device results and coverage for each affected Multiplatform target. For example, if a new shared file serves JVM and JavaScript and CI only ran the JVM suite, JavaScript remains unverified.
 
 ## Python Implementation Guidance
 
