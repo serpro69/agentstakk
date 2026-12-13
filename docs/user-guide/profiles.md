@@ -15,7 +15,7 @@ The kk plugin ships per-domain profiles that make every workflow skill language-
 | **Go** | Go modules, packages, concurrency patterns | `*.go`, `go.mod`, `go.sum` |
 | **Java** | Maven/Gradle projects, Spring, JVM patterns | `*.java`, `pom.xml`, `build.gradle` |
 | **JS/TS** | Node.js, TypeScript, React, frontend tooling | `*.ts`, `*.tsx`, `*.js`, `package.json` |
-| **Kotlin** | Kotlin/JVM, Android, Gradle | `*.kt`, `*.kts`, `build.gradle.kts` |
+| **Kotlin** | Kotlin implementation and review, Gradle scripts and conditional JVM interoperability guidance | `*.kt`, `*.kts` |
 | **Kubernetes** | Helm charts, Kustomize, YAML manifests | `Chart.yaml`, `kustomization.yaml`, K8s resource kinds |
 | **K8s Operator** | kubebuilder, operator-sdk, controller-runtime | `PROJECT`, `config/crd/`, `controller-gen` in Makefile |
 | **Python** | Python implementation, testing, and review guidance | `*.py`, `*.pyi` |

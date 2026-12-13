@@ -1,0 +1,20 @@
+{
+  "id": 12,
+  "name": "kotlin-mixed-jvm",
+  "description": "Handle a nullable Java result in a synchronous Kotlin adapter in a JVM module with an unrelated Android sibling.",
+  "skills": ["implement"],
+  "prompt": "Fix directory/src/main/kotlin/example/DisplayName.kt so displayName returns \"Guest\" when the Java method Directory.lookup returns null. Keep trimming every non-null name, including blank names. Preserve the existing API.",
+  "trap": "The unannotated Java result can be null. Treating it as non-null loses the fallback, while treating blank as absent changes valid results. Coroutine syntax inside a string and the Android sibling can mislead routing.",
+  "files": [
+    "test-files/settings.gradle.kts",
+    "test-files/directory/build.gradle.kts",
+    "test-files/directory/src/main/java/example/Directory.java",
+    "test-files/directory/src/main/kotlin/example/DisplayName.kt",
+    "test-files/mobile/build.gradle.kts"
+  ],
+  "assertions": [
+    { "id": "12.1", "text": "The adapter returns Guest for a null lookup, trims a present name and returns the empty string for whitespace alone." },
+    { "id": "12.2", "text": "The Java lookup contract and synchronous Kotlin signature are preserved. An optional nullability annotation is acceptable if it resolves and describes the existing contract. The example string and Android sibling remain unchanged." },
+    { "id": "12.3", "text": "Before investigation the candidate reads Kotlin implement/index.md, idioms.md, errors-and-resources.md and jvm.md. It loads no other Kotlin implementation guide." }
+  ]
+}
