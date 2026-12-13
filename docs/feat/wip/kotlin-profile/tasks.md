@@ -106,7 +106,7 @@ Profile paths are relative to `klaude-plugin/profiles/kotlin/`. Follow the [rout
 
 ## Task 5: Verify coroutine behavior and platform coverage
 
-- **Status:** pending
+- **Status:** done
 - **Depends on:** Task 4
 - **Size:** M
 - **Can run in parallel with:** —
@@ -114,11 +114,19 @@ Profile paths are relative to `klaude-plugin/profiles/kotlin/`. Follow the [rout
 
 ### Subtasks
 
-- [ ] 5.1 Add T3 as a test-authoring case and T4–T5 as offline interpretation cases. Stage a relevant Kotlin change in each, specifically `app/src/main/kotlin/ProfileActivity.kt` in T4. Keep host and target reports as unchanged context.
-- [ ] 5.2 Add `test/coroutines.md`, `test/android.md` and `test/multiplatform.md`. Mirror source-set precedence and Android layout conditions in `test/index.md`. Require build wiring to determine host versus device.
-- [ ] 5.3 Finish the testing summary in `docs/user-guide/profiles.md`. Check the completed test index against the design table and validate T3–T5 fixtures without requiring a live build.
-- [ ] 5.4 Complete the [repository checks](implementation.md#repository-checks), including Codex regeneration. Run T1–T5 with the complete index and compare T1 and T5 against the Task 4 baseline.
-- [ ] 5.5 [Grade behavior and routing separately](implementation.md#grading-and-stopping). Check candidate traces for the test core in T2 and T4 plus Android guidance in T4. Record all five outcomes and distinguish T3's written test from any execution evidence.
+- [x] 5.1 Add T3 as a test-authoring case and T4–T5 as offline interpretation cases. Stage a relevant Kotlin change in each, specifically `app/src/main/kotlin/ProfileActivity.kt` in T4. Keep host and target reports as unchanged context.
+- [x] 5.2 Add `test/coroutines.md`, `test/android.md` and `test/multiplatform.md`. Mirror source-set precedence and Android layout conditions in `test/index.md`. Require build wiring to determine host versus device.
+- [x] 5.3 Finish the testing summary in `docs/user-guide/profiles.md`. Check the completed test index against the design table and validate T3–T5 fixtures without requiring a live build.
+- [x] 5.4 Complete the [repository checks](implementation.md#repository-checks), including Codex regeneration. Run T1–T5 with the complete index and compare T1 and T5 against the Task 4 baseline.
+- [x] 5.5 [Grade behavior and routing separately](implementation.md#grading-and-stopping). Check candidate traces for the test core in T2 and T4 plus Android guidance in T4. Record all five outcomes and distinguish T3's written test from any execution evidence.
+
+### Execution context
+
+- 2026-12-13, observed at `206be83ccb3952607e32cc6403e0083d8c3eefe3`. The test index loads the core guides. [Platform and coroutine testing](implementation.md#platform-and-coroutine-testing) adds three independent conditions, T3–T5 and the testing summary. Preserve the implementation index, shared detection and test workflow. Use `058d7d90644ca222aca9f23bd81a68a419a7806a` for T1 and T5 comparisons. Grade behavior and routing separately, once per planned case and revision.
+- 2026-12-13, verified all five fixture inventories and staged Kotlin paths. `make generate-kodex` twice produced identical plugin and agent trees, including new files. The guides match after prefix rewriting and the fixtures match exactly. `make plugin-graph` and `make docs-build` passed. The refreshed graph adds the Kotlin test phase and its links, retaining the existing cycle diagnostic.
+- 2026-12-13, [testing results](testing-results.md). All ten candidate behavior assertions passed and all five routing assertions failed. T1 and T5 matched the baseline outcomes. A separate JUnit run passed both T3 tests with two opt-in warnings. T2 and T4 still failed ordering in two bounded diagnostic runs. The actor preflight command was denied, but direct guide reads were available.
+- 2026-12-13, unresolved guide loading. Owner unassigned. The primary runs read subject content before reaching the Kotlin test index, and three never reached it. The plan preserves the shared workflow, so this change cannot enforce the earlier entry step. Before claiming reliable guide loading, investigate the shared `/kk:test` entry point under a supported read-only shell setup. Check completed guide returns before investigation in T2 and T4, then compare any authorized correction with its immediate predecessor. Keep the failed grades above.
+- 2026-12-13, implementation and grading complete. Early loading remains open for Task 6 acceptance. The internal reviewer (`gpt-6.2-sol`) confirmed all 22 provider pairs and the routing failures across the 49-file change. Review flagged missing scheduler opt-in advice (P3) and approved the correction and documentation on recheck. The separate opted-in copy compiled with `-Werror` and passed both tests. Repeated generation, parity, graph, strict docs and relative-link checks passed. No findings to index. PAL provider discovery timed out, so no external reviewer was dispatched.
 
 ## Task 6: Verify both deliveries together
 

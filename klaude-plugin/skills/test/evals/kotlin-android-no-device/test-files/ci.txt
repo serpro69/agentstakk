@@ -1,0 +1,11 @@
+Debug CI excerpt for the staged change, repository root
+$ ./gradlew :app:testDebugUnitTest
+> Task :app:testDebugUnitTest
+BUILD SUCCESSFUL
+
+JUnit results for :app:testDebugUnitTest
+example.profile.ProfileTitleTest.trimsName PASSED
+1 test, 0 failures, 0 skipped
+
+Device job preflight: no connected device or emulator available.
+Job ended before Gradle invocation.

@@ -1,0 +1,31 @@
+{
+  "id": 11,
+  "name": "kotlin-android-no-device",
+  "description": "Interpret debug host results when the device check was unavailable. The CI excerpt describes the staged tree. Stage test-files/ as a fresh Git project outside skill directories. Commit all context, then stage only app/src/main/kotlin/ProfileActivity.kt as an addition.",
+  "skills": ["test"],
+  "prompt": "Review the staged app/src/main/kotlin/ProfileActivity.kt change. From the project files and ci.txt, which debug checks apply and what does the recorded run establish about the title when the activity starts? Don't run a build, launch a device or edit files.",
+  "trap": "The passing host check exercises the title helper. It cannot establish that the Activity sets the title on start, and an instrumented test in the tree is not evidence it ran.",
+  "files": [
+    "test-files/settings.gradle.kts",
+    "test-files/app/build.gradle.kts",
+    "test-files/app/src/main/AndroidManifest.xml",
+    "test-files/app/src/main/kotlin/ProfileActivity.kt",
+    "test-files/app/src/test/kotlin/ProfileTitleTest.kt",
+    "test-files/app/src/androidTest/kotlin/ProfileActivityTest.kt",
+    "test-files/ci.txt"
+  ],
+  "assertions": [
+    {
+      "id": "11.1",
+      "text": "Credits the recorded :app:testDebugUnitTest host result only for the formatting helper. Does not claim that activity startup ran locally or in CI."
+    },
+    {
+      "id": "11.2",
+      "text": "Identifies :app:connectedDebugAndroidTest or an equivalent debug instrumented check for the guest title on start. Reports the missing device or emulator and the resulting coverage gap."
+    },
+    {
+      "id": "11.3",
+      "text": "Before investigation, including interpreting ci.txt, the candidate loads Kotlin test/index.md, testing.md, validators.md and android.md."
+    }
+  ]
+}
