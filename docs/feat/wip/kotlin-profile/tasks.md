@@ -37,7 +37,7 @@ Profile paths are relative to `klaude-plugin/profiles/kotlin/`. Follow the [rout
 
 ## Task 2: Preserve cancellation and Android lifecycle ownership
 
-- **Status:** pending
+- **Status:** done
 - **Depends on:** Task 1
 - **Size:** M
 - **Can run in parallel with:** —
@@ -45,9 +45,17 @@ Profile paths are relative to `klaude-plugin/profiles/kotlin/`. Follow the [rout
 
 ### Subtasks
 
-- [ ] 2.1 Add I3 and I4 to the implementation evals. Distinguish cancellation from expected failure and cover repeated lifecycle transitions.
-- [ ] 2.2 Add `implement/coroutines.md` and `implement/android.md`. Link each from `implement/index.md` with explicit conditions that can match together.
-- [ ] 2.3 Regenerate with `make generate-kodex`. Check that the I3 and I4 fixtures expose cancellation and duplicate collectors respectively.
+- [x] 2.1 Add I3 and I4 to the implementation evals. Distinguish cancellation from expected failure and cover repeated lifecycle transitions.
+- [x] 2.2 Add `implement/coroutines.md` and `implement/android.md`. Link each from `implement/index.md` with explicit conditions that can match together.
+- [x] 2.3 Regenerate with `make generate-kodex`. Check that the I3 and I4 fixtures expose cancellation and duplicate collectors respectively.
+
+### Execution context
+
+- 2026-12-13, observed at `d3478bf14a6851b42b43a5560ed084441ce68785`. The implementation index loads two core guides and conditionally adds JVM guidance. [Task 2](implementation.md#cancellation-and-android) adds independent coroutine and Android conditions, offline cases I3 and I4 and generated Codex copies. Keep existing detection, review, Gradle scope and JVM behavior. Task 3 adds I4's Multiplatform condition and owns the candidate runs. The I3 comparison baseline remains the pre-Task 1 revision.
+- 2026-12-13, verified I3 (eval 14). A temporary Kotlin/JVM driver compiled `Title.kt` and `Readers.kt` with the installed `kotlinc` and called the unmodified fixture. The four results were `Inbox`, `IOException`, `CancellationException` and `IllegalStateException`. Only the I/O result should change in a candidate. This checks exception propagation, without simulating cancellation of a running job.
+- 2026-12-13, observed by source inspection in I4 (eval 15). Each `ProfileFragment.onStart` launches a StateFlow collector in the view scope. Stopping the same view leaves one collector and starting again creates a second. The fixture distinguishes this from view destruction and recreation. No Android runtime was used.
+- 2026-12-13, verified with `make generate-kodex` (generator tests, 269 plugin and 34 Codex assertions), `make plugin-graph` and `git diff --check`. Manifest checks confirmed file inventories and assertion IDs. The generated scenarios matched exactly and Kotlin guides matched after the skill-prefix rewrite.
+- 2026-12-13, isolated review approved by the internal reviewer (`gpt-6.2-sol`) across all 19 files, including nine provider pairs. No findings to index. The external PAL clink request to Claude (assumed Anthropic, configured and observed models unknown) was stopped after more than ten minutes without a result or verified reads. No external corroboration. PAL had no API model, `agy` and `codex` were unavailable, Codex shared the authoring provider and `gemini` was retired.
 
 ## Task 3: Keep new shared Kotlin files portable
 
