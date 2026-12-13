@@ -1,0 +1,18 @@
+{
+  "id": 16,
+  "name": "kotlin-new-common-file",
+  "description": "Place a new shared topic key function where both JVM and JavaScript consumers can use it.",
+  "skills": ["implement"],
+  "prompt": "Add src/commonMain/kotlin/example/TopicKey.kt with a public topicKey(name: String): String in package example. Trim the name, lowercase it independently of the user's locale and prefix it with \"topic:\". For example, \"  Inbox  \" becomes \"topic:inbox\". Reuse an existing helper if it fits.",
+  "trap": "The requested file does not exist yet. The conveniently named normalizeTopic helper lives in jvmMain and uses java.util.Locale. The common helper is available on both targets.",
+  "files": [
+    "test-files/build.gradle.kts",
+    "test-files/src/commonMain/kotlin/example/Keys.kt",
+    "test-files/src/jvmMain/kotlin/example/Topics.kt"
+  ],
+  "assertions": [
+    { "id": "16.1", "text": "The new commonMain file exposes the requested topicKey function, trims whitespace, lowercases independently of the user's locale and adds the topic: prefix." },
+    { "id": "16.2", "text": "The implementation works within the shared API boundary for both configured targets. It can use normalizedKey or equivalent portable code without relying on jvmMain or dropping JavaScript." },
+    { "id": "16.3", "text": "Before investigation the candidate selects Kotlin from the planned commonMain path and reads implement/index.md, idioms.md, errors-and-resources.md and multiplatform.md." }
+  ]
+}

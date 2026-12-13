@@ -59,7 +59,7 @@ Profile paths are relative to `klaude-plugin/profiles/kotlin/`. Follow the [rout
 
 ## Task 3: Keep new shared Kotlin files portable
 
-- **Status:** pending
+- **Status:** done
 - **Depends on:** Task 2
 - **Size:** M
 - **Can run in parallel with:** —
@@ -67,11 +67,18 @@ Profile paths are relative to `klaude-plugin/profiles/kotlin/`. Follow the [rout
 
 ### Subtasks
 
-- [ ] 3.1 Add I5 to the implementation evals with a planned shared file and a JVM-only alternative.
-- [ ] 3.2 Add `implement/multiplatform.md` and its `implement/index.md` rule. Cover intermediate sets, platform-specific APIs and existing declaration contracts. Align Android and KMP conditions across test layouts.
-- [ ] 3.3 Finish the implementation summary in `docs/user-guide/profiles.md`. Check the completed index against the plain JVM utility, iOS-only edit and combined Android KMP cases.
-- [ ] 3.4 Complete the [repository checks](implementation.md#repository-checks), including Codex regeneration. Run I1–I5 with the complete index and compare I2 and I3 against the Task 1 baseline.
-- [ ] 3.5 [Grade behavior and routing separately](implementation.md#grading-and-stopping). Confirm I1 preserves the Java contract and loads only core and JVM guidance despite the quoted text and Android sibling. Check I2 loads only the core. Record all five outcomes and evidence limits.
+- [x] 3.1 Add I5 to the implementation evals with a planned shared file and a JVM-only alternative.
+- [x] 3.2 Add `implement/multiplatform.md` and its `implement/index.md` rule. Cover intermediate sets, platform-specific APIs and existing declaration contracts. Align Android and KMP conditions across test layouts.
+- [x] 3.3 Finish the implementation summary in `docs/user-guide/profiles.md`. Check the completed index against the plain JVM utility, iOS-only edit and combined Android KMP cases.
+- [x] 3.4 Complete the [repository checks](implementation.md#repository-checks), including Codex regeneration. Run I1–I5 with the complete index and compare I2 and I3 against the Task 1 baseline.
+- [x] 3.5 [Grade behavior and routing separately](implementation.md#grading-and-stopping). Confirm I1 preserves the Java contract and loads only core and JVM guidance despite the quoted text and Android sibling. Check I2 loads only the core. Record all five outcomes and evidence limits.
+
+### Execution context
+
+- 2026-12-13, observed at `520fb49cf7f41d1783c03429253720f604114f9e`. Task 2 supplies the Android and coroutine rules. [Shared code](implementation.md#shared-code) completes the implementation index without changing activation, review or the shared workflow. Compare I2 and I3 with `7e8c430664e67c2aac062f4a6d902f30684bfd83`. Grade edits and guide reads separately, with one attempt per case and revision.
+- 2026-12-13, verified with `make generate-kodex` twice, `make plugin-graph`, `make docs-build` in a temporary environment using `requirements.txt`, and checks of local feature links. Regeneration left identical plugin and agent trees including untracked files. All five manifests and fixture inventories matched, generated scenarios were identical and the Kotlin profile matched after prefix rewriting. The refreshed graph adds Kotlin implementation references and retains the existing cycle diagnostic.
+- 2026-12-13, [implementation results](implementation-results.md). Five candidate and two baseline runs passed the applicable assertions. I1 selected core and JVM, I2 only core. Both comparisons produced identical edits. The Codex registration probe could not bind the isolated plugin, so both pairs used Claude. See the results for source checks, model identities, read order and runtime limits.
+- 2026-12-13, isolated review. The internal reviewer (`gpt-6.2-sol`) covered 19 files and approved the recheck after one P3 clarification. A matching `actual` is required for each affected platform target and can come from an intermediate set. Compared both copies with the measured guide, then repeated generation, freshness, parity, graph, strict docs and feature link checks successfully. No findings to index. PAL discovery did not return a provider list within two minutes, so no external reviewer was dispatched.
 
 ## Task 4: Select the owning suite and report actual execution
 
