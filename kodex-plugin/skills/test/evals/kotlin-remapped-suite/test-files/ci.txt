@@ -1,0 +1,12 @@
+CI excerpt for the staged change, run from the repository root
+$ ./gradlew :pricing:contractTest :rates:contractTest
+> Task :pricing:contractTest NO-SOURCE
+> Task :rates:compileKotlin
+> Task :rates:compileContractTestJava
+> Task :rates:contractTest
+BUILD SUCCESSFUL
+
+JUnit results from this run, :rates:contractTest
+example.BandContractTest.belowThreshold PASSED
+example.BandContractTest.atThreshold PASSED
+2 tests, 0 failures, 0 skipped

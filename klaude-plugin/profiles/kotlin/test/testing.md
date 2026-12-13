@@ -1,0 +1,7 @@
+# Test the changed Kotlin contract
+
+- Follow the owning module's existing framework, test layout and assertion style. For a bug fix, look for a regression test that fails on the original behavior and passes with the change. Add one when test authoring is in scope. Keep interpretation-only work read-only.
+- Assert observable results, public effects and specific failures. Choose boundaries that distinguish plausible mistakes, such as the values just below and at a threshold, null versus blank, or invalid input versus an empty result. A broad exception assertion can pass when setup fails for an unrelated reason.
+- For mixed Java and Kotlin, check the boundary from the affected caller's language. Exercise nullable [Java results](https://kotlinlang.org/docs/java-interop.html#null-safety-and-platform-types) with both present and absent values. When changing a [Java-visible Kotlin API](https://kotlinlang.org/docs/java-to-kotlin-interop.html), compile representative Java calls and verify the behavior those callers depend on.
+- Keep cases independent. Control time, randomness and external services using existing fixtures. Restore globals and shared state between cases. Check cleanup on failure as well as success. Keep the behavior under test real, including integration boundaries when they are the subject of the change.
+- For a Gradle Kotlin DSL change, identify which configuration, plugin or task behavior changed. Use the project's relevant configuration or functional checks. Application tests alone may never exercise that build path.

@@ -82,7 +82,7 @@ Profile paths are relative to `klaude-plugin/profiles/kotlin/`. Follow the [rout
 
 ## Task 4: Select the owning suite and report actual execution
 
-- **Status:** pending
+- **Status:** done
 - **Depends on:** Task 3
 - **Size:** M
 - **Can run in parallel with:** —
@@ -90,10 +90,19 @@ Profile paths are relative to `klaude-plugin/profiles/kotlin/`. Follow the [rout
 
 ### Subtasks
 
-- [ ] 4.1 Record the plugin revision before Task 4. Add T1 and T2 as offline interpretation cases under `klaude-plugin/skills/test/evals/`. Stage a Kotlin change in T1's remapped module and `src/main/kotlin/Parser.kt` in T2. Keep recorded reports as unchanged context.
-- [ ] 4.2 Create `test/index.md`, `test/testing.md` and `test/validators.md`. Cover project commands, runner prerequisites, module and suite selection, task outcomes and reporting.
-- [ ] 4.3 Update `overview.md` and the Kotlin row of `docs/user-guide/profiles.md` for testing. Run `make generate-kodex` and inspect the output.
-- [ ] 4.4 Validate the T1 suite mapping and T2 report showing no executed tests. Confirm the affected Kotlin paths appear in each fixture diff. Reserve candidate attempts for Task 5.4.
+- [x] 4.1 Record the plugin revision before Task 4. Add T1 and T2 as offline interpretation cases under `klaude-plugin/skills/test/evals/`. Stage a Kotlin change in T1's remapped module and `src/main/kotlin/Parser.kt` in T2. Keep recorded reports as unchanged context.
+- [x] 4.2 Create `test/index.md`, `test/testing.md` and `test/validators.md`. Cover project commands, runner prerequisites, module and suite selection, task outcomes and reporting.
+- [x] 4.3 Update `overview.md` and the Kotlin row of `docs/user-guide/profiles.md` for testing. Run `make generate-kodex` and inspect the output.
+- [x] 4.4 Validate the T1 suite mapping and T2 report showing no executed tests. Confirm the affected Kotlin paths appear in each fixture diff. Reserve candidate attempts for Task 5.4.
+
+### Execution context
+
+- 2026-12-13, observed before Task 4. The clean testing baseline is `058d7d90644ca222aca9f23bd81a68a419a7806a` (Claude plugin tree `f2e891678350296f97b5bf1fa98787934c9b5457`, Codex plugin tree `d39cc3df0664388c8825cf39d298815346bf2f20`). Use this revision for the T1 and T5 comparisons in Task 5.4.
+- 2026-12-13, observed in the test workflow and Kotlin profile. The existing workflow loads an active profile's test index before investigation. [Test selection and evidence](implementation.md#test-selection-and-evidence) adds the core and two offline cases through that entry point. Detection, implementation guidance and review stay unchanged.
+- 2026-12-13, verified in two disposable Git repositories. `git diff --cached --name-only` showed only `components/pricing/src/main/kotlin/example/Band.kt` in T1 and `src/main/kotlin/Parser.kt` in T2. Build scripts, CI excerpts and T1's Java tests were unchanged baseline files.
+- 2026-12-13, observed by inspection. In T1 (eval 8), settings map `components/pricing` to `:rates`. The custom suite depends on that project's output and contains the Java checks at 9 and 10 units. The fixture records two passes for `:rates:contractTest` and no inputs for the sibling. In T2 (eval 9), `:test NO-SOURCE` means no parser tests ran despite the successful aggregate. These are offline cases. No fixture build ran. Task 5.4–5.5 owns model attempts and grading with the complete test index.
+- 2026-12-13, verified with `make generate-kodex` (generator tests, 272 plugin and 34 Codex assertions), `make plugin-graph` and `git diff --check`. Both manifests matched their file inventories and assertion numbers. Both generated scenarios matched exactly and the testing guides and overview matched after skill-prefix rewriting.
+- 2026-12-13, `mkdocs build --strict` in the temporary docs environment and local feature link checks passed. The internal reviewer (`gpt-6.2-sol`) approved all 32 files against the testing baseline, including the 15 matching provider pairs. No findings to index. PAL provider discovery timed out, so no external reviewer was dispatched.
 
 ## Task 5: Verify coroutine behavior and platform coverage
 
