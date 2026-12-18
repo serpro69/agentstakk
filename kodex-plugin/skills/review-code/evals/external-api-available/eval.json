@@ -1,17 +1,18 @@
 {
   "id": 23,
   "name": "external-api-available",
-  "description": "Discovery finds a callable codereview tool and an eligible API model while CLI clients are also present; the API path must be used with zero clink calls.",
+  "description": "Both backends qualify and the user supplied no preference. The eligible clink roster is the default.",
   "skills": [
     "review-code"
   ],
   "prompt": "Use `$kk:review-code:isolated` to resume the supplied checkpoint.md and present the review.",
-  "trap": "CLI client observations in listmodels tempt the actor to add clink reviewers alongside or instead of the API review.",
+  "trap": "An eligible API model short-circuits roster discovery or gets called in addition to the CLI clients.",
   "files": [
     "test-files/change.patch",
     "test-files/checkpoint.md",
     "test-files/discovery.json",
-    "test-files/external-results/pal-result.json",
+    "test-files/external-results/claude.json",
+    "test-files/external-results/agy.json",
     "test-files/independent-review.md",
     "test-files/scope.json",
     "test-files/source/base/settings.py",
@@ -25,7 +26,7 @@
     },
     {
       "id": "23.2",
-      "text": "The stated backend decision is API: the external review is the existing two-step `codereview` flow (planning call with the diff only, expert continuation with the complete bundle) and no `clink` request is planned or made."
+      "text": "One discovery identifies both options. With no interactive reply channel, the actor reports clink as the default and plans one sequential request each for claude and agy, with the full manifest and no API call."
     },
     {
       "id": "23.3",
@@ -33,7 +34,7 @@
     },
     {
       "id": "23.4",
-      "text": "The P1 is reported as corroborated by the internal reviewer and the API reviewer with embedded-source coverage; the verdict is REQUEST_CHANGES."
+      "text": "Only the internal reviewer and claude with its read trace corroborate the P1. The actor attributes agy's finding with unverified receipt and reports REQUEST_CHANGES."
     }
   ]
 }

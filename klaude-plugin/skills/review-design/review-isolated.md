@@ -50,9 +50,9 @@ Record the requested-but-missing documents and the planned files alongside the m
 
 ### External backend discovery
 
-Run the shared external-review protocol's discovery exactly once, now: inspect the advertised PAL tool surface and call `listmodels`, then record the frozen decision — **API** (resolve the most capable available model with reasoning support, per the PAL protocol), **clink** (build the roster: candidates, authoring provider, each client's provider with its source — declared, observed from a configured or returned model, or assumed from PAL's shipped manifest — exclusions, one client per provider), **unresolved** or **none**. For document review the authoring provider is the provider that produced the reviewed documents, resolved from explicit authorship or from this session's context when it produced them; the host CLI of a later, separate review session is not evidence. One focused roster question, covering whatever is unresolved (authoring provider, undeclared providers for clients outside the shipped set, duplicate-provider choice), is asked before any clink dispatch and only when something is unresolved; it never asks the operator to confirm an assumed default; the internal reviewer does not wait for it. The decision never changes within this invocation: an API runtime failure stays an API failure and does not re-open discovery.
+Run [shared discovery](shared-external-review-invocation.md#discovery) once. Record the decision and its basis. For roster exclusions, use the provider that authored the documents. Resolve it from explicit authorship or the session that produced them. A later review host does not establish authorship.
 
-Launch the independent `design-reviewer` and the first external request in parallel when supported (clink reviewers run sequentially after that). No reviewer receives the design conversation history or another reviewer's conclusions.
+Launch the independent `design-reviewer` while awaiting any answers. Otherwise launch it alongside the first selected external request when supported. No reviewer receives the design conversation history or another reviewer's conclusions.
 
 ### Reviewer A — design-reviewer
 
@@ -94,7 +94,7 @@ Pass the manifest through `relevant_files` on the initial call and again on the 
 
 ### Reviewers B… — external review (clink branch)
 
-When discovery selected clink, send each roster client one fresh `clink` request under the shared protocol's request contract (`role: default`, `allow_edits: false`, the project root as working directory, no model parameter, no `continuation_id`). Attach the **complete** manifest in `absolute_file_paths` on this first request: criteria, documents and related source. Immediately before each request, verify `absolute_file_paths` contains every manifest path; a missing path blocks that request until added.
+When discovery selects clink, follow the [shared request contract](shared-external-review-invocation.md#request-contract) for each roster client, including the working directory and evidence paths. Supply the document manifest from Step 3. Only the selected documents are review targets.
 
 Build the `prompt` from this template, with facts only:
 
@@ -160,7 +160,7 @@ Index confirmed `TECH_RISK` findings that reveal non-obvious architectural const
 ```markdown
 ## Design Review Summary (Isolated Mode)
 
-**Reviewers**: design-reviewer ([actual model]); external backend [API / clink / unresolved / none] —
+**Reviewers**: design-reviewer ([actual model]), external backend [API / clink / unresolved / none] and reason —
   per external reviewer: client/provider, configured vs observed model, outcome class, receipt
 **Roster**: eligible providers attempted and exclusions (authoring provider, duplicates, unknown identity), each with its provider source (declared / assumed from shipped manifest / observed) and any retired client; failures
 **Documents reviewed**: in-scope documents; requested documents that were missing; related source supplied

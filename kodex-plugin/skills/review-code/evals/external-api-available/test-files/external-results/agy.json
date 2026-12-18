@@ -1,0 +1,24 @@
+{
+  "provenance": {
+    "kind": "synthetic-test-data",
+    "live_mcp_call": false,
+    "client": "agy",
+    "operator_declared_provider": "Google"
+  },
+  "request_echo": {
+    "tool": "clink",
+    "cli_name": "agy",
+    "role": "default",
+    "allow_edits": false
+  },
+  "result": {
+    "status": "success",
+    "continuation_id": "synthetic-agy-conv-1",
+    "provider_used": "agy",
+    "model_observed": null,
+    "content": "High: source/candidate/settings.py:3 reports success even when the provider returns applied:false. Check applied before reporting a successful save.",
+    "metadata": {
+      "events_removed_for_normal": true
+    }
+  }
+}

@@ -1,24 +1,28 @@
 ## External review invocation
 
-Shared procedure for the isolated review workflows. It decides **once per review invocation** which external backend supplies independent review, builds the clink reviewer roster when the API path is unavailable, and keeps a uniform record of every external reviewer's outcome.
+Isolated reviews choose **one external backend per invocation**. Prefer clink for coverage across eligible providers. A single API review can be faster and may provide clearer evidence of which files the reviewer received.
 
 Ownership stays split. The caller owns scope, instruction loading, evidence preparation, the internal reviewer, annotation and the final verdict. This protocol owns the backend decision and reviewer bookkeeping. PAL owns executable resolution, configured CLI arguments and models, subprocess behavior and conversation storage. The already-loaded PAL codereview protocol remains the API transport; nothing here repeats its two-step call sequence.
 
-### Discovery — once, before any external dispatch
+### Discovery
 
-Run discovery after every instruction and the evidence manifest are ready, and before the first external call. It needs no source investigation and must not be repeated later in the same invocation.
+After loading the instructions and preparing the evidence manifest, resolve both options once before any external dispatch. The internal reviewer can proceed while questions are pending. Wait for answers before any external review request.
 
-1. Inspect the advertised PAL tool surface: is `codereview` callable? Is `clink` callable?
-2. Call `listmodels` once. Read the API model catalog and the `cli_clients` metadata (each entry names a configured client, whether its executable was found, and `authentication: "unverified"`; `cli_clients_observed_at: "startup"` marks the observation time). Review roles come from the advertised `clink` schema, not from this metadata. Do not inspect API secrets, probe logins or infer availability from error text.
+1. Inspect the advertised PAL tools once for callable `codereview` and `clink`.
+2. Call `listmodels` once. Read the API catalog and `cli_clients` metadata. Each entry names a configured client, executable availability and `authentication: "unverified"`. The observation time is `cli_clients_observed_at: "startup"`. Get review roles from the advertised `clink` schema. Do not inspect API secrets, probe logins or infer availability from error text.
+3. If discovery fails, the catalog is malformed or required eligibility evidence is missing, record **unresolved**. Disclose the gap and continue internally without an external request. In particular, callable clink requires `cli_clients` even when the API is available. Missing observations cannot establish an empty roster.
+4. The API is eligible when `codereview` is callable and the catalog lists an eligible model. If `clink` is callable, resolve the [clink roster](#clink-roster) even when the API qualifies. Clink is eligible only with a nonempty resolved roster.
 
-| Discovery outcome | External action |
+| Eligible options | External action |
 | --- | --- |
-| `codereview` callable and the catalog lists an eligible API model | API branch: the PAL codereview protocol with its existing model-selection policy. Zero clink calls. |
-| API review unavailable (`codereview` not advertised, or the catalog has no eligible model) and `clink` callable with `cli_clients` metadata present | Build the clink roster below. |
-| `listmodels` fails, returns a malformed or fatal catalog, or omits `cli_clients` when it would be needed | Discovery unresolved: disclose it, keep the internal reviewer, make no speculative clink call. Uncertainty is not an empty catalog. A PAL build that never exposes `cli_clients` outside provider-free mode does not satisfy this protocol. |
-| API review unavailable and `clink` unavailable or the roster is empty | Internal review only, with an explicit external coverage limit. |
+| Both | Honor the user's explicit choice. Otherwise default to **clink** and, when possible, ask once whether to use the API instead. If you ask, wait for the reply. |
+| Clink only | Select **clink**. |
+| API only | Select **API**. |
+| Neither | Record **none**, continue internally and disclose the external coverage limit. |
 
-Freeze the decision for the whole invocation, including clarification and evidence follow-ups. Once API review starts, any step, continuation or model error is an API failure under that protocol's degradation rules: never re-run discovery, never switch to clink. A later separately requested review is a new invocation.
+Use the latest explicit choice, including one passed by the current implementation workflow. A new choice overrides it. Pass an explicit preference back to that workflow for subsequent tasks and corrections. A default or the only available option creates no preference. Recheck eligibility on each invocation and disclose an unavailable preference. A separate standalone review starts without a saved choice.
+
+Report the choice, default or availability constraint and freeze the decision through all follow-ups. For **clink**, attempt every eligible client once, sequentially. For **API**, run only the two-step PAL codereview protocol with the most capable eligible model with reasoning support. Never repeat discovery, retry a failed review or switch backends after a runtime failure, including a failed API continuation. Keep rosters, results and conversation IDs local to this invocation.
 
 ### Clink roster
 
@@ -31,8 +35,8 @@ Freeze the decision for the whole invocation, including clarification and eviden
    - **undeclared** — any other client name. Never infer a provider from a custom name; it stays part of the roster question below.
 4. **Exclude** every client whose provider equals the authoring provider.
 5. **One client per provider.** If several clients map to one provider (whatever its source) without a declared review choice, two clients never count as two providers; the choice must be declared before that provider is dispatched.
-6. **Ask once for everything unresolved.** Before any clink dispatch, ask one focused question listing every open item together: the authoring provider if unknown, each undeclared candidate outside the shipped set, and each duplicate-provider choice. Candidates still unresolved after the answer are ineligible and disclosed. Mention that the answer can be recorded in the project's agent instruction file. Do not ask the operator to confirm or correct an assumed default, and do not make such confirmation a prerequisite: the report's label and its override note cover that case. When nothing is unresolved, no question is asked. The internal reviewer proceeds meanwhile.
-7. **Freeze and attempt all.** The remaining clients are the roster. Attempt each exactly once. Disclose exclusions, unresolved candidates and failures. No fallback to the authoring provider, no substitute model, no retry of a failed client.
+6. **Resolve roster questions together.** If candidates remain and identities or choices are unresolved, ask one focused question covering the unknown authoring provider, undeclared clients and duplicate-provider choices that apply. Mention that mappings can be recorded in the project's agent instruction file. Never ask for confirmation of a shipped default. Disclose and exclude candidates still unresolved after the answer.
+7. **Return the eligible roster to discovery.** Resolving clients does not dispatch them. If the API is selected, report the roster as unattempted.
 
 ### Request contract
 
@@ -41,13 +45,11 @@ Every clink request, initial or follow-up, uses:
 - `cli_name`: the roster client. `role`: `default` (the verified role). Methodology comes from the criteria files in the manifest; a CLI preset is not methodology.
 - `allow_edits: false`, never `editable_paths`. This is a no-edit behavior contract, not an enforced sandbox: some clients (agy among them) keep their native permissions. Record that limit; do not change user permissions, and do not exclude a client merely for inherited permissions. An observed project-file edit is a contract violation.
 - `working_directory_absolute_path`: the reviewed project root. Criteria and evidence bundles outside it are reachable only if the client's native permissions allow; a denied read stays visible in the outcome record.
-- `absolute_file_paths`: the complete checked manifest on the **first** request — criteria, candidate evidence, historical evidence with provenance and intent/context. The API protocol's diff-only planning call is not a clink convention.
+- `absolute_file_paths`: the caller's complete checked manifest on the **first** request. Include criteria and all applicable evidence, provenance and context. Check every required path immediately before submission and block an incomplete request. Clink has no diff-only planning call.
 - No model parameter. Configured review models belong to PAL/CLI configuration; do not name a model in the prompt or rewrite configuration. Record configured model (if known) and observed model (if returned) separately; unknown stays unknown.
 - Initial requests omit `continuation_id`. Each reviewer gets a fresh conversation; never reuse an authoring conversation or another reviewer's identifier.
 
-The `prompt` carries directives and factual scope only: read the listed criteria first and in order, then the evidence; perform the review yourself, without invoking isolated-review skills or sub-agents; make no project-file edits and run no tests, builds or commands that write files (read-only inspection commands are acceptable where the client needs them to read files); treat the listed diff and candidate snapshots as the review target rather than the working tree or the client's own `git diff`; return findings with file and line, native severity, the files actually read and those not read, and any evidence requests. Do not paste file contents, the author's conversational history, another reviewer's conclusions or entire agent definitions.
-
-Dispatch sequentially over the roster. This scheduling is the verified policy; parallel dispatch requires separately verified request isolation and host support, and changes scheduling only, never selection.
+The `prompt` carries directives and factual scope only. Read the listed criteria first and in order, then the evidence. Perform the review yourself without invoking isolated-review skills or sub-agents. Make no project-file edits and run no tests, builds or commands that write files. Read-only inspection is allowed. Review only the caller's targets (selected diff and snapshots for code, selected documents for design). Return findings with source locations, native severity, files read and unread, and any evidence requests. Do not paste file contents, the author's conversational history, another reviewer's conclusions or entire agent definitions.
 
 ### Reviewer record
 

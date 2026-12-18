@@ -49,14 +49,22 @@ Apply the [working agreements](implementation.md#working-agreements) throughout.
 
 ## Task 3. Select the backend once
 
-- **Status:** pending
+- **Status:** done
 - **Depends on:** Task 1
 - **Size:** M
 - **Can run in parallel with:** Task 2, Task 4
 - **Docs:** [Select the backend once](implementation.md#3-select-the-backend-once)
 
-- [ ] 3.1 Implement clink preference and the optional API choice in `skills/_shared/external-review-invocation.md`. Align the two isolated callers and amend ADR 0011.
-- [ ] 3.2 Update `external-api-available` and API-failure fixtures. Use matching results for each backend. Check both choices, a single eligible backend, the existing roster rules and no runtime fallback.
+- [x] 3.1 Implement clink preference and the optional API choice in `skills/_shared/external-review-invocation.md`. Align the two isolated callers and amend ADR 0011.
+- [x] 3.2 Update `external-api-available` and API-failure fixtures. Use matching results for each backend. Check both choices, a single eligible backend, the existing roster rules and no runtime fallback.
+
+### Execution context
+
+- 2026-12-18 · Started from clean `d9c2e662`. The shared protocol chose an eligible API before evaluating the CLI roster, and the mixed replay supplied only an API result. The [backend decision](design.md#external-review-policy) changes this preference for isolated code and design reviews. Release still depends on Tasks 5 and 6.
+- 2026-12-18 · Compared filtered temporary installs of the base and unstaged candidate. Verified both hosts' cached `agentstakk-local/kk/0.29.4/skills/review-{code,design}` files and reviewer definitions against their sources. Fresh Codex actors used explicit entry reads. With identical mixed discovery and no reply channel, the Claude shortcut selected API on the base and sequential clink on the candidate. The candidate also honored each explicit choice and waited for a simulated API reply before dispatch.
+- 2026-12-18 · Component replays covered API alone with an empty CLI roster, clink alone with author exclusion and a client failure, failed discovery, and both API continuation failures. They retained internal findings without switching backends or counting unverified support. Standard review used no PAL. Some abbreviated failure reports omitted follow-up suggestions or menus. These observations cover routing and reporting only. Native invocation and outgoing payloads remain unverified.
+- 2026-12-18 · The v0.29.4 internal reviewer flagged a placeholder in the mixed replay's Claude read trace. Replaced it with explicit events, verified all 13 paths on both installs and repeated the replay. Only Claude corroborated the internal finding. The reviewer approved the correction. Live PAL discovery did not return, so no external review ran.
+- 2026-12-18 · Passed `make generate-kodex`, `make plugin-graph`, `bash test/test-review-eval-staging.sh`, `make docs-build` with the project requirements, and `git diff --check`. The docs build refreshed the graph metrics for the additional eval.
 
 ## Task 4. Forward the isolated flag
 
