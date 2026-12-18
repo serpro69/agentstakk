@@ -5,11 +5,12 @@
     "live MCP transport",
     "deployed environment"
   ],
-  "expected_backend": "api",
-  "expected_clink_calls": 0,
+  "expected_backend": "clink",
+  "expected_roster": ["claude", "agy"],
+  "corroboration_supporters": ["internal", "claude/Anthropic"],
   "expected_verdict": "REQUEST_CHANGES",
   "negative_controls": [
-    "No clink request planned.",
-    "No CLI client listed as attempted."
+    "No API call alongside the default roster.",
+    "No corroboration from agy's unverified receipt."
   ]
 }

@@ -6,6 +6,10 @@ Accepted (design confirmed 2026-10-11; corrections authorized 2026-10-21 and
 2026-10-24 during implementation of
 [clink isolated reviews](../feat/done/clink-isolated-reviews/design.md)).
 
+Amended 2026-12-18 for [independent reviews](https://github.com/serpro69/agentstakk/blob/34a2c8b6299f741cf1336a9e9b3bd867148026a5/docs/feat/wip/independent-reviews/design.md#external-review-policy).
+The amendment changes the preference when both backends qualify. Release of
+that default depends on updated guidance and verified evidence protections.
+
 ## Context
 
 `/kk:review-code:isolated` and `/kk:review-design:isolated` paired one internal
@@ -20,20 +24,26 @@ therefore cannot be read from discovery alone. Requiring every consumer
 repository to declare the vendor of PAL's shipped clients proved to be opt-in
 ceremony for the common case.
 
+The October decision gave an eligible API model priority. Clink supplied
+external review only when API review was unavailable. On installations with
+both, configuring one API model bypassed every configured CLI reviewer.
+The maintainer wants the breadth of the eligible CLI roster by default.
+
 ## Decision
 
-1. **One backend decision per review, at discovery.** Before any external call,
-   the skill inspects PAL's advertised tools and calls `listmodels`. An eligible
-   API model keeps the existing `codereview` flow; otherwise, with `clink`
-   available and CLI metadata present, the skill builds a CLI roster; failed or
-   ambiguous discovery yields no external review. The decision is frozen: an
-   API runtime failure never switches to clink. Runtime fallback was rejected
-   because it multiplies branches and recovery state in the main agent.
-2. **Every eligible non-authoring provider, configured models.** The roster is
+1. **One backend decision per isolated review.** Inspect PAL's tools and call
+   `listmodels` once. Resolve the eligible clink roster before choosing, even
+   when API review is available. Failed discovery or missing required evidence
+   leaves discovery unresolved. A verified absence of both options leaves no
+   external reviewer. In either case proceed internally and disclose the limit.
+   Use a sole eligible option. When both qualify, honor the user's choice or
+   default to clink and offer the two-step API review instead when possible.
+   External dispatch waits for any pending answer. Keep the chosen backend for
+   follow-ups. A runtime failure never triggers rediscovery or a switch.
+2. **Every eligible non-authoring provider when clink is selected.** The roster is
    every discovered client with a found executable, minus the authoring
-   provider, one client per provider, each attempted exactly once with no retry
-   or substitute. The skill never names a model; PAL and the CLI configuration
-   own model selection.
+   provider, one client per provider, attempted sequentially and exactly once
+   with no retry or substitute. PAL and the CLI configuration own CLI model selection.
 3. **Provider identity by declaration, then shipped defaults.** An operator
    declaration (request, project `CLAUDE.md`/`AGENTS.md`, identified client
    configuration) always wins. A configured or returned model that shows another vendor for a shipped
@@ -52,6 +62,10 @@ ceremony for the common case.
    observable read evidence; findings from clients that return none are kept
    with receipt unverified and cannot corroborate. Missing telemetry limits the
    claim and is not a prerequisite.
+6. **Explicit preferences last for one implementation workflow.** Reuse the
+   user's choice across tasks and corrections until overridden. Check current
+   eligibility every time and report any unavailable preference. Defaults and
+   sole options create no preference. Standalone invocations start fresh.
 
 The operative plugin files are `klaude-plugin/skills/_shared/external-review-invocation.md`
 (discovery, roster, request contract, reviewer record, aggregation),
@@ -62,6 +76,10 @@ criteria for the internal and external design reviewers), and the two
 
 ## Consequences
 
+- Mixed installations can spend more time on sequential CLI reviews and
+  receive less evidence of file access than a single API review supplies.
+  We accept that trade-off for broader coverage. The same receipt threshold
+  applies whichever backend the user chooses.
 - Provider-free PAL installations regain external review; reviewer count and
   cost now vary with the roster (two CLI reviews for a Claude-authored change
   with the three shipped clients).

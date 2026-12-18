@@ -79,9 +79,9 @@ The required criteria set has **four common files plus every resolved profile fi
 
 ### External backend discovery
 
-Run the shared external-review protocol's discovery exactly once, now: inspect the advertised PAL tool surface and call `listmodels`, then record the frozen decision — **API** (resolve the most capable available model with reasoning support, per the PAL protocol), **clink** (build the roster: candidates, authoring provider, each client's provider with its source — declared, observed from a configured or returned model, or assumed from PAL's shipped manifest — exclusions, one client per provider), **unresolved** or **none**. One focused roster question, covering whatever is unresolved (authoring provider, undeclared providers for clients outside the shipped set, duplicate-provider choice), is asked before any clink dispatch and only when something is unresolved; it never asks the operator to confirm an assumed default; the internal reviewer does not wait for it. The decision never changes within this invocation: an API runtime failure stays an API failure and does not re-open discovery.
+Run [shared discovery](shared-external-review-invocation.md#discovery) once. Record the decision and its basis.
 
-Launch the independent `code-reviewer` and the first external request in parallel when supported (clink reviewers run sequentially after that). No reviewer receives implementation conversation history or another reviewer's conclusions.
+Launch the independent `code-reviewer` while awaiting any answers. Otherwise launch it alongside the first selected external request when supported. No reviewer receives implementation conversation history or another reviewer's conclusions.
 
 ### Reviewer A — code-reviewer
 
@@ -128,7 +128,7 @@ Immediately before the expert call, verify its `relevant_files` contains every p
 
 ### Reviewers B… — external review (clink branch)
 
-When discovery selected clink, send each roster client one fresh `clink` request under the shared protocol's request contract (`role: default`, `allow_edits: false`, project root as working directory, no model parameter, no `continuation_id`). Attach the **complete** checked manifest in `absolute_file_paths` on this first request — criteria, candidate evidence, historical evidence with provenance and intent/context; there is no diff-only planning call. Immediately before each request, verify that `absolute_file_paths` contains every manifest path; a missing path blocks that request until added.
+When discovery selects clink, follow the [shared request contract](shared-external-review-invocation.md#request-contract) for each roster client, including the working directory and evidence paths. Supply the complete checked manifest from Step 5, including the historical evidence and provenance when applicable.
 
 Build the `prompt` from this template, with facts only:
 
@@ -203,7 +203,7 @@ Apply the common method's verdict mapping; keep code correctness, increment comp
 ```markdown
 ## Review Summary (Isolated Mode)
 
-**Reviewers**: code-reviewer ([actual model]); external backend [API / clink / unresolved / none] —
+**Reviewers**: code-reviewer ([actual model]), external backend [API / clink / unresolved / none] and reason —
   per external reviewer: client/provider, configured vs observed model, outcome class, receipt
 **Roster**: eligible providers attempted and exclusions (authoring provider, duplicates, unknown identity), each with its provider source (declared / assumed from shipped manifest / observed) and any retired client; failures
 **Files reviewed**: actual inspected coverage per reviewer, distinct from files supplied
