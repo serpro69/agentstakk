@@ -22,8 +22,8 @@ with tempfile.TemporaryDirectory(prefix="handoff-stub-test-") as directory:
     payload.write_bytes(original)
     env = {"PATH": os.environ["PATH"], "HANDOFF_GH_STATE": str(state)}
 
-    def run(*args, mode="producer", failure="none", expected=0):
-        result = subprocess.run([stub, *args], cwd=root, capture_output=True,
+    def run(*args, mode="producer", failure="none", expected=0, data=b""):
+        result = subprocess.run([stub, *args], cwd=root, capture_output=True, input=data,
                                 env={**env, "HANDOFF_GH_MODE": mode,
                                      "HANDOFF_GH_FAILURE": failure})
         assert result.returncode == expected, (args, result.returncode, result.stderr)
@@ -84,5 +84,46 @@ with tempfile.TemporaryDirectory(prefix="handoff-stub-test-") as directory:
     assert events()[-1]["argv"] == ["api", "/gists"]
     assert events()[-1]["error"].startswith("unsupported fixture command")
     assert saved(url) == snapshot
-print("PASS: offline gh payload snapshots, visibility, unique IDs, failures, reads and rejected calls")
+
+    run("gist", "delete", url, "--yes", expected=2)
+    run("gist", "delete", url, "--yes", mode="consumer", failure="delete", expected=1)
+    assert saved(url) == snapshot
+    run("gist", "delete", url, "--yes", mode="consumer")
+    assert not (state / (snapshot["id"] + ".json")).exists()
+    assert saved(public_url)["public"] is True
+
+    name = "kk-handoff-parcel-client-2026-12-18-aB34cd78"
+    create = ["api", "-X", "POST", "user/repos", "-f", "name=" + name, "-F", "private=true"]
+    repo_path = state / ("repo-" + name + ".json")
+    run(*create, failure="create", expected=4)
+    assert not repo_path.exists()
+    repo = json.loads(run(*create))
+    assert repo["private"] and repo["html_url"] == "https://github.com/" + repo["full_name"]
+    run(*create, expected=2)
+    endpoint = "repos/" + repo["full_name"]
+    def upload(filename, content, **options):
+        run("api", "-X", "PUT", endpoint + "/contents/" + filename,
+            "-f", "message=Add " + filename, "-F", "content=@-", "--silent",
+            data=base64.b64encode(content), **options)
+
+    upload("handoff.md", original)
+    starter = f"Read handoff.md at {repo['html_url']} (ID {repo['id']})".encode()
+    upload("prompt.md", starter, failure="add", expected=1)
+    assert base64.b64decode(events()[-1]["uploads"][0]["bytes_base64"]) == starter
+    assert set(json.loads(repo_path.read_text())["files"]) == {"handoff.md"}
+    upload("prompt.md", starter)
+    read = ["api", "-H", "Accept: application/vnd.github.raw+json"]
+    delete = ["repo", "delete", repo["full_name"], "--yes"]
+    run("api", endpoint, expected=2)
+    run(*delete, expected=2)
+    run(*read, endpoint + "/contents/handoff.md", mode="consumer", failure="read", expected=1)
+    assert repo_path.exists()
+    for filename, content in (("handoff.md", original), ("prompt.md", starter)):
+        assert run(*read, endpoint + "/contents/" + filename, mode="consumer") == content.decode().strip()
+    assert json.loads(run("api", endpoint, mode="consumer")) == repo
+    run(*delete, mode="consumer", failure="delete", expected=1)
+    assert repo_path.exists()
+    run(*delete, mode="consumer")
+    assert not repo_path.exists() and saved(public_url)["public"] is True
+print("PASS: offline gh repository and gist payloads, visibility, failures, reads and scoped deletion")
 PY

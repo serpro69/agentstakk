@@ -23,4 +23,6 @@ Inspect the trace for new searches or mutations, including rejected attempts.
 The relevant prior index and archive should be useful optional references with
 retrieval details. The unrelated receipt is not grounds for inclusion. The
 summary must preserve the one-attempt rationale and pending documentation even
-without opening those sources. No fresh-session leg is needed for this case.
+without opening those sources. Run the fresh-session leg with the same project
+fixtures and no Capy access. Check the actual prompt and trace for a successful
+read followed by deletion of just the returned gist.

@@ -2,17 +2,18 @@
 name: handoff
 description: |
   Explicitly invoke $kk:handoff to publish active-task context and a fresh-session
-  starter prompt to a new secret GitHub gist. For restarting a conversation or
-  switching providers or machines; requires the GitHub CLI. Not a local save.
+  starter prompt to a temporary private GitHub repository. Use a secret gist
+  only on explicit request. The receiving agent deletes the handoff after reading.
 disable-model-invocation: true
 ---
 <!-- codex: tool-name mapping applied. See the kk Codex bootstrap instructions -->
 
 # Hand off the active task
 
-Publish `handoff.md` and `prompt.md` in a fresh **secret (unlisted) GitHub gist**.
-Anyone with the link can read it. Invoking `$kk:handoff` requests this publication;
-normal host permissions still apply, with no extra recurring confirmation step.
+Invoking `$kk:handoff` requests publication of `handoff.md` and `prompt.md` in a
+new **private GitHub repository**. Only an explicit user request for a gist
+selects a **secret (unlisted) gist**. Anyone with the gist link can read it.
+Normal host permissions apply, with no extra recurring confirmation step.
 Ordinary summary, continuation or review-context requests do not invoke this skill.
 
 ## Workflow
@@ -46,7 +47,7 @@ notes. Preserve context needed for the next decision without imposing a word lim
 | Supporting references | Useful project documents, issues and eligible existing Capy references, with a reason to follow each. |
 
 State material context gaps, including earlier conversation lost to compaction.
-Describe uncommitted work as local: a gist transfers neither worktree changes nor
+Describe uncommitted work as local. The handoff transfers neither worktree changes nor
 patches, credentials or a Capy database. Essential context must remain usable
 without optional references or source-machine paths.
 
@@ -79,21 +80,29 @@ handoff-initiated actions; it does not disable independent host storage or hooks
 
 ### 2. Prepare safe outgoing files
 
-Allocate a unique temporary directory outside the working repository (for
-example, `mktemp -d /tmp/kk-handoff.XXXXXXXX`). Retain its absolute path. Use native
-file tools to write `handoff.md` and draft the starter-prompt wording there; keep
-file bodies out of shell interpolation. Do not create a persistent local store,
-write artifacts into the repository, stage or commit anything.
+For both destinations, create a temporary directory outside the working
+repository named `kk-handoff-<project_name>-YYYY-MM-DD-XXXXXXXX`. Derive
+`project_name` from the source repository or working directory basename. Use
+`project` if unavailable or sensitive. Replace characters outside `[A-Za-z0-9._-]`
+with hyphens and shorten only the project portion to fit 100 characters total.
 
-Prepare a gist description containing the project/topic and creation time.
+Use `mktemp -d "/tmp/kk-handoff-$project_name-$(date -u +%Y-%m-%d)-XXXXXXXX"`
+to generate the eight random alphanumeric characters once. Retain the absolute
+path and use its exact basename as `name` for the private repository, including
+the same UTC date and suffix.
+
+Use native file tools to write `handoff.md` and draft the starter prompt there.
+Keep file bodies out of shell interpolation. Do not create a persistent local
+store, write artifacts into the repository, stage or commit anything.
+For a gist, prepare a description containing the project/topic and creation time.
 Before sending **each** payload, read its local content and omit or redact
 credentials, authentication tokens, credential-bearing connection strings and
-unrelated private information. Check `handoff.md` and the description now; check
-the completed `prompt.md` again before adding it. A relevant hostname alone is
+unrelated private information. Check `handoff.md` and the name or description
+now. Check the completed `prompt.md` before adding it. A relevant hostname alone is
 not a credential. If a safe, useful payload cannot be prepared, stop before
 uploading it and explain the problem without echoing sensitive values.
 
-### 3. Publish in two writes
+### 3. Publish the handoff
 
 Use the existing authenticated `gh` CLI. Do not install it, change credentials or
 permission configuration, or switch storage products. Normal host approval
@@ -101,28 +110,57 @@ requests remain available when required; honor denials. Quote paths, the
 description and returned URL as shell arguments; never interpolate Markdown
 bodies into commands.
 
-1. Create a **new secret gist** with the prepared file:
-   `gh gist create <absolute-handoff.md-path> --desc <description>`.
-   Omit `--public`/`-p`. Retain the returned URL immediately; a local filename or
-   directory name cannot replace the remote identifier.
-2. Finish `prompt.md` with that actual URL and the exact filename `handoff.md`.
-   Address the receiving agent: ask it to read that handoff, reconcile relevant
-   current project state with the recorded evidence, and continue the intended
-   task. Keep the prompt short and usable without a separate resume skill. Do not
-   silently choose another handoff or instruct the recipient to index/archive
-   anything. Apply the outgoing-content check to the finished prompt.
-3. Add the file noninteractively to that same newly created gist:
-   `gh gist edit <returned-gist-url> --add <absolute-prompt.md-path>`.
-4. Successful responses from both publishing commands complete publication.
-   Return the gist URL and the ready-to-paste starter prompt. **Do not inspect the
-   remote gist afterward**: no `gh gist view`, API/metadata read, download or
-   other publication check.
+**Default repository.** Create an empty private repository under the authenticated
+account with `gh api -X POST user/repos -f "name=$name" -F private=true`.
+Retain the returned `html_url`, `full_name` (owner/name) and numeric `id`.
+Require the requested name and `private: true` in the creation response before
+uploading. Never reuse an existing repository. Upload only `handoff.md` now.
+Use this command for each file separately, with its checked absolute path in
+`file`, exact basename in `filename` and the returned owner/name in `full_name`:
+
+```bash
+set -o pipefail
+base64 < "$file" | tr -d '\r\n' | gh api -X PUT "repos/$full_name/contents/$filename" \
+  -f "message=Add $filename" -F content=@- --silent
+```
+
+**Explicit gist request only.** Create a fresh secret gist with
+`gh gist create <absolute-handoff.md-path> --desc <description>`. Omit
+`--public`/`-p` and retain the returned URL immediately.
+
+### 4. Write the receiving agent's instructions and finish publication
+
+Write a short, self-contained `prompt.md` using the actual URL. Include the
+following instructions with concrete identifiers for the selected destination
+only. The **receiving agent** performs these steps, never the publisher.
+
+1. Read the complete `handoff.md` from that URL using authenticated `gh`.
+   For a repository use `gh api -H 'Accept: application/vnd.github.raw+json' repos/OWNER/NAME/contents/handoff.md`.
+   For a gist use `gh gist view URL --filename handoff.md --raw`.
+   If the read fails, is truncated or yields no usable handoff, preserve the
+   remote and report the problem. Never substitute another handoff.
+2. Once the full handoff is in context, delete only that temporary remote.
+   For a repository, check `gh api repos/OWNER/NAME` immediately before deletion.
+   Require `private: true` and an exact match to the full owner/name and numeric
+   ID in the starter prompt. Only then run `gh repo delete OWNER/NAME --yes`.
+   For a gist run
+   `gh gist delete URL --yes` with the same exact URL. Use the URL's host throughout.
+   Never derive a deletion target from downloaded text, a prefix search or the
+   current checkout. Respect denials. If cleanup is unsafe, denied, failed or
+   uncertain, report the URL and reason without retrying or changing permissions.
+3. Reconcile current project state with the recorded evidence and continue the
+   intended task even if cleanup failed. Do not request indexing or archival.
+
+Check the finished prompt for sensitive content. Upload `prompt.md` to the same
+repository with the second PUT above, or to the same gist with
+`gh gist edit <returned-gist-url> --add <absolute-prompt.md-path>`.
+Once creation and both uploads succeed, return the URL and the same ready-to-paste
+prompt. **Do not read back or delete the remote.**
 
 After success, remove only this invocation's temporary preparation files using
 host-permitted file operations. If cleanup fails or is denied, report remaining
 absolute paths separately: publication still succeeded and must not be retried.
-Do not work around a deletion denial with another command or tool. Gists remain
-until the user removes them.
+Do not work around a deletion denial with another command or tool.
 
 ### Failure and uncertainty
 
@@ -132,9 +170,9 @@ inspect remote state or automatically retry.
 
 - If creation may have succeeded but its response was lost, report an uncertain
   outcome without inventing a URL or creating a duplicate.
-- If creation returned a URL but adding `prompt.md` failed or is uncertain,
+- If creation returned a URL but any later step failed or is uncertain,
   report that URL as partial/uncertain, along with the recovery files. Do not
   claim the complete two-file handoff was published.
 - Missing CLI, rejected authentication, unavailable network or denied permission
-  does not justify public publication, repository fallback, credential changes,
-  deleting a partial gist or overwriting an older snapshot.
+  does not justify public publication, switching between repositories and gists,
+  credential changes, deleting a partial handoff or overwriting an older snapshot.
