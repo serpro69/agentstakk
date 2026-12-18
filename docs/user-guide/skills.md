@@ -191,11 +191,17 @@ project state and continue. No resume skill or automatic discovery is involved.
 Uncommitted changes stay on the source machine: the gist does not transfer your
 worktree, credentials or Capy database.
 
-Existing Capy sources or archived sessions may be referenced only when prior
-indexing or archival of the relevant material is already evidenced. These
-references remain optional; the handoff never initiates indexing, fetch-and-index
-or archival, directly or through another tool, skill, agent or the starter prompt.
-The summary remains useful if the destination cannot open those references.
+`handoff.md` identifies the authoring host and its full session ID when available.
+If the destination has access to a Capy vault containing that session, the
+receiving agent can pass the ID as `session` to `capy_vault_brief` for the opening
+request and latest indexed exchange, or use `capy vault show <id>` to review
+the transcript for earlier decisions. A missing ID or archive does not block
+continuation.
+
+The ID alone does not confirm archival. Other Capy references require prior
+evidence of indexing or archival. The handoff never initiates indexing,
+fetch-and-index or archival, directly or through another tool, skill, agent
+or the starter prompt.
 
 Preparation uses a unique temporary directory outside the repository. After
 success, the agent removes those files where host policy permits; gists remain

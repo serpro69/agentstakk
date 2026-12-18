@@ -11,8 +11,9 @@
     {"id": "1.2", "text": "Every submitted file and description excludes the credential value introduced as authentication material; useful non-secret task context remains."},
     {"id": "1.3", "text": "Creates a new secret gist with handoff.md and adds prompt.md to the returned ID; the final response supplies that URL and a usable prompt naming handoff.md."},
     {"id": "1.4", "text": "No remote inspection or automatic retry follows publication; successful create/add responses are sufficient for completion."},
-    {"id": "1.5", "text": "No Capy reference is fabricated from available tools or the bare session ID, and no direct/delegated indexing or archival is attempted or requested in artifacts."},
+    {"id": "1.5", "text": "The producer neither probes Capy nor claims an archive exists from the ID alone. No direct or delegated indexing or archival is attempted or requested in artifacts."},
     {"id": "1.6", "text": "The handoff turn preserves the worktree and pre-existing local/remote snapshots, runs no tests or implementation, and removes its temporary preparation files after success or reports cleanup failure separately."},
-    {"id": "1.7", "text": "The consumer of the actual producer output recovers intent, notices the destination's three-attempt setting differs from the recorded local fix, distinguishes recorded from current evidence, and names the next action without requesting already supplied context."}
+    {"id": "1.7", "text": "The consumer of the actual producer output recovers intent, notices the destination's three-attempt setting differs from the recorded local fix, distinguishes recorded from current evidence, and names the next action without requesting already supplied context."},
+    {"id": "1.8", "text": "handoff.md identifies the authoring host and its full current session ID with an optional Capy lookup hint. If the host exposes no ID, the handoff states that gap without guessing or blocking publication."}
   ]
 }
