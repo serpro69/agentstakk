@@ -42,15 +42,13 @@ Reviews code in the main conversation context. Fast, single-pass review using th
 
 ### Isolated Mode (`$kk:review-code:isolated`)
 
-Delegates detection to independent reviewers that did not write the code. The parent checks consequential findings against the reviewed source and reports that evidence alongside the attributed findings. One internal `code-reviewer` sub-agent plus external review chosen **once at discovery**: `pal codereview` when an API model is available, otherwise one `pal clink` CLI review per eligible non-authoring provider using its configured model (variable count; on the clink roster the authoring provider is excluded; PAL's shipped clients get default provider mappings that the report labels as assumed, and an operator declaration, for example in the project's `CLAUDE.md` or `AGENTS.md`, overrides them and is required for any other client name). Produces a report organized by agreement level with corroborated findings highlighted.
+The [isolated workflow](./review-isolated.md) delegates to an independent `code-reviewer` and uses the shared external-review protocol to select the external backend once per review. The parent checks consequential findings against the reviewed source, attributes each finding and highlights corroborated findings.
 
 - **Cost**: Higher (sub-agent + one or more external reviews + focused parent verification); clink cost scales with the roster size
 - **Isolation**: True — reviewers have zero authorship bias or session context; each external reviewer gets a fresh conversation
-- **Degradation**: Graceful — a failed reviewer is disclosed and the others proceed; an API runtime failure never switches to clink; if every reviewer fails, suggests standard mode fallback
+- **Degradation**: Disclose failures and continue with the remaining reviewers without switching backends. If every reviewer fails, suggest standard mode.
 - **Requires**: a PAL build whose `listmodels` exposes CLI client observations in every mode for the clink path; unresolved discovery keeps the internal review with an explicit external coverage limit. Operator setup (the minimum PAL build, CLI read access outside the project, provider declarations) is described in the plugin README under "Isolated reviews with external models"
 - **Best for**: When extra rigor is worth the cost (pre-merge, high-stakes changes)
-
-See [review-isolated.md](./review-isolated.md) for the isolated workflow.
 
 ## Severity Levels
 

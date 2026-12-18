@@ -3,23 +3,30 @@
 > Design: [design.md](design.md)
 > Implementation: [implementation.md](implementation.md)
 > Issue: [#169](https://github.com/serpro69/agentstakk/issues/169) · [Consolidated findings](findings.md)
-> Status: pending
+> Status: in-progress
 > Created: 2026-12-18
-> Feature base: record the full SHA before the first implementation edit
+> Feature base: `9297f5166bd7610ea84ede97abe30002fa380e32`
 > Not Doing: comprehensive invocation, generic prompt routing, cross-skill verdict, parallel review orchestration, PAL upgrade, new selection engine, blanket profile content, quality profile rename, spec methodology changes, certification or compliance audit
 
 Apply the [working agreements](implementation.md#working-agreements) throughout. Before starting the first implementation task, fill in the feature base above even if the installed caller predates that field. Use the combined release for routine checkpoints and the fresh candidate for Task 20. Keep observations, limitations and deferred actions in each task's Execution context. These are the revised task numbers. For the original review numbering see the [finding dispositions](findings.md).
 
 ## Task 1. Centralize discovery for existing callers
 
-- **Status:** pending
+- **Status:** done
 - **Depends on:** —
 - **Size:** M
 - **Can run in parallel with:** Task 2
 - **Docs:** [Centralize discovery for existing callers](implementation.md#1-centralize-discovery-for-existing-callers)
 
-- [ ] 1.1 Remove API-first copies in both review entry points and the code shortcut. Keep the shared preference unchanged in this task.
-- [ ] 1.2 Check that existing discovery still runs once and design evidence stays document-only.
+- [x] 1.1 Remove API-first copies in both review entry points and the code shortcut. Keep the shared preference unchanged in this task.
+- [x] 1.2 Check that existing discovery still runs once and design evidence stays document-only.
+
+### Execution context
+
+- 2026-12-18 · Observed a clean index and worktree at the feature base (v0.29.4) before edits on `independent-reviews`. Both isolated workflows already load the same external-review protocol. [Step 1](implementation.md#1-centralize-discovery-for-existing-callers) preserves its API preference and the design review's document scope. Task 3 owns the preference change.
+- 2026-12-18 · Verified the base and unstaged candidates with separate `./install.sh --local .` installations in temporary homes, excluding evals. Compared the installed entry points, workflows, criteria, protocols and reviewer definitions with the corresponding checkout. The final Claude shortcut and generated Codex design entry have SHA-256 prefixes `02fa53d5573e` and `6594e5dc8b44`. `make generate-kodex`, `make plugin-graph`, `bash test/test-review-instructions.sh` and `git diff --check` passed.
+- 2026-12-18 · Ran each component replay once on the base, first candidate and revised candidate. Fresh Codex actors read the filtered `agentstakk-local/kk/0.29.4` caches directly. All six reported one synthetic discovery. `external-api-available` entered through Claude’s `commands/review-code/isolated.md` and `skills/review-code/SKILL.md`, chose the two-step API review and skipped clink. `external-clink-document-scope` used Codex’s `skills/review-design/SKILL.md`, reviewed only design and implementation, disclosed missing tasks and kept referenced source as context. These checks cover routing and reporting. Live transport and native skill and agent binding remain outside the replay evidence.
+- 2026-12-18 · The v0.29.4 isolated review approved Task 1. Claude via clink suggested making the standard-mode exclusion and shortcut dispatch steps explicit. Verified both against the workflows, clarified them and regenerated. The internal reviewer approved the revision. Claude’s read trace was unavailable and its follow-up had no result after ten minutes, so the final review relies on internal coverage. No open findings.
 
 ## Task 2. Review an active profile with no quality phase
 
