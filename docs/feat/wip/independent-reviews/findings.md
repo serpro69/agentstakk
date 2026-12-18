@@ -6,6 +6,20 @@ The two supplied reviews raised **15 distinct points** against [the original pla
 
 The only changes from `4ffb29f2` to that commit were the three design documents. R1 and R2 number the entries in each supplied review in order. Task numbers refer to the revised plan. The dispositions concern the design. Implementation and live measurements remain pending.
 
+## Readiness check against 007e3130
+
+All 15 items below have a design disposition. The focused scope, optional profiles and ordinary clink default are intentional maintainer decisions. A fresh read found several places where the previous plan described the right result but still allowed an implementation to miss it. The following corrections are part of the current plan.
+
+| Cross-check | Remaining risk and resolution |
+| --- | --- |
+| R1.1, R1.3, R2.4 | The [clink working directory](../../../../klaude-plugin/skills/_shared/external-review-invocation.md#request-contract) can expose unfiltered originals. The [code reviewer](../../../../klaude-plugin/agents/code-reviewer.md) and [spec reviewer](../../../../klaude-plugin/agents/spec-reviewer.md) can retrieve previous conclusions from indexed findings. Tasks 6 and 16 cover those routes. Keep wider provider selection with the handoff protections through release. |
+| R1.2, R2.6 | The [scope protocol](../../../../klaude-plugin/skills/_shared/review-scope-protocol.md) assumes a task caller has plan documents. A standalone fix can have an explicit patch without a plan. Tasks 7 and 16 use one candidate for routing, patch and snapshots. Task 18 keeps the open final checklist out of implementation grading in [standard](../../../../klaude-plugin/skills/review-spec/review-process.md) and [isolated](../../../../klaude-plugin/skills/review-spec/review-isolated.md) spec review. |
+| R1.4, R2.1, R2.5 | Removing the combined method could leave the external quality reviewer with only profile checklists, sometimes none. Tasks 8–9 extract the general criteria and Task 13 preserves the separate quality prompt and grading rule. Task 19 corrects the [public promise](../../../../README.md). |
+| R2.2, R2.7 | The old caller cannot record the new feature base or run the new final checklist. Capture the base before Task 1. Verify runtime identity and use the complete candidate to drive Task 20. [Plugin-only Codex](../../../getting-started/plugin-only.md) lacks the machine agents. |
+| Transport and verification | The [API planning call](../../../../klaude-plugin/skills/_shared/pal-codereview-invocation.md) takes only the diff for code review. Task 12 checks the complete expert continuation separately. Task 11 keeps the [generator assertions](../../../../cmd/generate-kodex/plugin_root_test.go) attached to the actual delegation instructions. The mixed-backend replay needs results for both choices. |
+
+The plan is ready to start. Task 10 remains a decision on whether to extend the split, based on measured results. This document records design reasoning and must stay out of reviewer context unless it is itself a requested target.
+
 ## P1 — Evidence and task scope
 
 **R1.1 · Valid. Filter before dispatch.** The [API protocol](../../../../klaude-plugin/skills/_shared/pal-codereview-invocation.md) sends the patch before the source bundle. The [clink protocol](../../../../klaude-plugin/skills/_shared/external-review-invocation.md) supplies the full manifest immediately. A removed line can reach either recipient before report redaction. [Task 6](implementation.md#6-protect-every-handoff) checks arguments and actual referenced bytes, including follow-ups and unsafe originals. Tasks 12 and 15 reuse it.

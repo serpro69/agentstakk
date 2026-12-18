@@ -8,7 +8,7 @@
 > Feature base: record the full SHA before the first implementation edit
 > Not Doing: comprehensive invocation, generic prompt routing, cross-skill verdict, parallel review orchestration, PAL upgrade, new selection engine, blanket profile content, quality profile rename, spec methodology changes, certification or compliance audit
 
-Apply the [working agreements](implementation.md#working-agreements) throughout. Keep observations, limitations and deferred actions in each task's Execution context. These are the revised task numbers. For the original review numbering see the [finding dispositions](findings.md).
+Apply the [working agreements](implementation.md#working-agreements) throughout. Before starting the first implementation task, fill in the feature base above even if the installed caller predates that field. Use the combined release for routine checkpoints and the fresh candidate for Task 20. Keep observations, limitations and deferred actions in each task's Execution context. These are the revised task numbers. For the original review numbering see the [finding dispositions](findings.md).
 
 ## Task 1. Centralize discovery for existing callers
 
@@ -41,7 +41,7 @@ Apply the [working agreements](implementation.md#working-agreements) throughout.
 - **Docs:** [Select the backend once](implementation.md#3-select-the-backend-once)
 
 - [ ] 3.1 Implement clink preference and the optional API choice in `skills/_shared/external-review-invocation.md`. Align the two isolated callers and amend ADR 0011.
-- [ ] 3.2 Update `external-api-available` and API-failure fixtures. Check both choices, a single eligible backend, the existing roster rules and no runtime fallback.
+- [ ] 3.2 Update `external-api-available` and API-failure fixtures. Use matching results for each backend. Check both choices, a single eligible backend, the existing roster rules and no runtime fallback.
 
 ## Task 4. Forward the isolated flag
 
@@ -63,7 +63,7 @@ Apply the [working agreements](implementation.md#working-agreements) throughout.
 - **Docs:** [Explain the backend change](implementation.md#5-explain-the-backend-change)
 
 - [ ] 5.1 Update both plugin READMEs and `docs/user-guide/{skills,mcp-servers}.md` for the preference, lifetime and receipt trade-off.
-- [ ] 5.2 Compare both hosts’ examples and design-review mode syntax with the workflows. Ship the policy and documentation together.
+- [ ] 5.2 Compare both hosts’ examples and design-review mode syntax with the workflows. Document the release dependency on Task 6 without publishing an intermediate policy.
 
 ## Task 6. Protect every handoff
 
@@ -73,9 +73,9 @@ Apply the [working agreements](implementation.md#working-agreements) throughout.
 - **Can run in parallel with:** —
 - **Docs:** [Protect every handoff](implementation.md#6-protect-every-handoff)
 
-- [ ] 6.1 Apply the shared handoff rules to internal, clink and API requests in both existing isolated paths, including evidence additions and continuations.
+- [ ] 6.1 Share `review-evidence.md` across isolated parents. Apply it to internal, clink and API handoffs and follow-ups. Withhold a dispatch if required isolation from sensitive originals cannot be established.
 - [ ] 6.2 Capture actual outgoing arguments and referenced bytes with synthetic values in deleted lines, source and follow-ups. Check redaction, withheld evidence, source mapping, reports and indexing.
-- [ ] 6.3 Seed earlier findings in `tasks.md`. Verify factual context survives without the verdict and deliberate exposure as a target cannot corroborate affected claims.
+- [ ] 6.3 Seed an earlier verdict in `tasks.md` and prior findings. Check that both agents receive factual context and cannot recover the verdict from linked notes or knowledge searches. Exclude deliberately exposed claims from corroboration.
 
 ## Task 7. Extract the standard review procedure
 
@@ -96,8 +96,8 @@ Apply the [working agreements](implementation.md#working-agreements) throughout.
 - **Can run in parallel with:** —
 - **Docs:** [Separate the isolated quality responsibility](implementation.md#8-separate-the-isolated-quality-responsibility)
 
-- [ ] 8.1 Narrow `skills/review-code/review-isolated.md`, `agents/code-reviewer.md` and the shared API code branch to the selected criteria. Keep this intermediate state unpublished.
-- [ ] 8.2 Exercise a missing criterion and a staged snapshot. Verify source checks, omitted-review disclosure and independent quality guidance.
+- [ ] 8.1 Extract `quality-review.md` for internal and external reviewers. Bind the isolated parent, `agents/code-reviewer.md` and the API branch to the selected criteria. Keep the intermediate state unpublished.
+- [ ] 8.2 Exercise a no-profile review, a missing criterion and a staged snapshot. Verify source checks, omitted-review disclosure and independent quality guidance.
 
 ## Task 9. Split standard behavior and quality
 
@@ -108,7 +108,7 @@ Apply the [working agreements](implementation.md#working-agreements) throughout.
 - **Docs:** [Split standard behavior and quality](implementation.md#9-split-standard-behavior-and-quality)
 
 - [ ] 9.1 Move `functional-review.md` directly to `skills/review-behavior/` and add the standard entry. Register the optional phase, local shared links, word budget and generated-copy check.
-- [ ] 9.2 Remove functional obligations from the quality entry, process and packet helper. Verify both quality modes retain security checklists and label their scope.
+- [ ] 9.2 Replace the functional method with the quality method in the quality entry, process and packet helper. Verify both modes retain security checklists, disclose omitted coverage and use equivalent guidance.
 - [ ] 9.3 Check a matched profile without a behavior phase, a populated fixture and the no-spec path. Verify one investigation entry and no PAL calls.
 
 ## Task 10. Decide whether to proceed
@@ -130,7 +130,7 @@ Apply the [working agreements](implementation.md#working-agreements) throughout.
 - **Can run in parallel with:** —
 - **Docs:** [Reuse the isolated quality process](implementation.md#11-reuse-the-isolated-quality-process)
 
-- [ ] 11.1 Extract `skills/_shared/isolated-diff-review.md` from the working isolated quality process. Retain the role, method and coverage in its caller.
+- [ ] 11.1 Extract `skills/_shared/isolated-diff-review.md` from the working isolated quality process. Retain the role, method and coverage in its caller. Verify the generated delegation path in `cmd/generate-kodex/plugin_root_test.go`.
 - [ ] 11.2 Compare staged and unsupported-claim cases before and after extraction. Confirm filtering, source verification, partial results and accurate attribution.
 
 ## Task 12. Run isolated behavior review
@@ -142,7 +142,7 @@ Apply the [working agreements](implementation.md#working-agreements) throughout.
 - **Docs:** [Run isolated behavior review](implementation.md#12-run-isolated-behavior-review)
 
 - [ ] 12.1 Add `agents/behavior-reviewer.md`, the isolated skill binding and `commands/review-behavior/isolated.md`.
-- [ ] 12.2 Check both invocation forms and generated agent paths. Exercise conflicting staged and worktree versions, historical evidence and filtered payloads for both backends.
+- [ ] 12.2 Check both invocation forms, root injection and read-only agent access. Verify the filtered patch alone at API planning, then full criteria and candidate evidence in the API continuation and the separate clink and internal handoffs.
 
 ## Task 13. Keep the recovery control in both reviews
 
@@ -152,9 +152,9 @@ Apply the [working agreements](implementation.md#working-agreements) throughout.
 - **Can run in parallel with:** Task 14, Task 15
 - **Docs:** [Keep the recovery control in both reviews](implementation.md#13-keep-the-recovery-control-in-both-reviews)
 
-- [ ] 13.1 Move the functional cases to `skills/review-behavior/evals/`. Retarget live prompts, agent names and checkpoints while preserving expected outcomes.
+- [ ] 13.1 Move the functional cases to `skills/review-behavior/evals/`. Retarget live prompts, agent names and checkpoints while preserving expected outcomes. Remove stale release-readiness requests from quality-only dispatch replays.
 - [ ] 13.2 Extend the existing staging helper, its test and guide. Run the review staging and functional tooling checks. Verify oracle separation and historical tags.
-- [ ] 13.3 Run `functional-justified-recovery` separately through both skills. Grade 11.4 on quality suggestions and the full recovery trace on behavior.
+- [ ] 13.3 Document the separate quality prompt and rubric in `HARNESS.md`. Run `functional-justified-recovery` separately through both skills. Grade 11.4 on quality suggestions and the full recovery trace on behavior.
 
 ## Task 14. Assess security and privacy in session
 
@@ -176,7 +176,7 @@ Apply the [working agreements](implementation.md#working-agreements) throughout.
 - **Docs:** [Assess security and privacy independently](implementation.md#15-assess-security-and-privacy-independently)
 
 - [ ] 15.1 Bind `agents/security-reviewer.md` and `commands/review-security/isolated.md` to the shared isolated process. Verify the generated Codex agent.
-- [ ] 15.2 Check actual outgoing evidence, no-edit requests and independent conversations. Retain a supported finding beside denied evidence without claiming corroboration.
+- [ ] 15.2 Check actual outgoing evidence, no-edit requests and independent conversations. Retain a supported finding beside denied evidence without claiming corroboration. Verify one reviewer’s success cannot silently cover an unresolved acceptance gap.
 
 ## Task 16. Pass the actual implementation into review
 
@@ -186,8 +186,9 @@ Apply the [working agreements](implementation.md#working-agreements) throughout.
 - **Can run in parallel with:** —
 - **Docs:** [Pass the actual implementation into review](implementation.md#16-pass-the-actual-implementation-into-review)
 
-- [ ] 16.1 Carry the task’s actual paths, selectors and permitted contents through `skills/implement/` and `skills/_shared/review-scope-protocol.md`. Keep direct defaults unchanged.
+- [ ] 16.1 Carry original names and selectors through `skills/implement/SKILL.md` and `skills/_shared/review-scope-protocol.md`. Reconcile the patch, routed files and materialized candidates. Keep direct defaults unchanged.
 - [ ] 16.2 Exercise staged registration, untracked skill, bookkeeping and an unrelated edit in both modes. Check routing and reviewer contents, including a second review after recording a verdict.
+- [ ] 16.3 Update `skills/review-spec/review-isolated.md` and `agents/spec-reviewer.md` to apply `review-evidence.md` and use checked document paths and factual task scope. Check that rereads and prior findings cannot reintroduce the first verdict.
 
 ## Task 17. Select and refresh task reviews
 
@@ -198,7 +199,7 @@ Apply the [working agreements](implementation.md#working-agreements) throughout.
 - **Docs:** [Select and refresh task reviews](implementation.md#17-select-and-refresh-task-reviews)
 
 - [ ] 17.1 Update `skills/implement/SKILL.md` outputs and review checkpoints for conditional, sequential selection and explicit workflow preference reuse.
-- [ ] 17.2 Revise `functional-trivial-document-change` assertion 10.5. Check an uncertain refactor, a privacy-sensitive change, user overrides, preference lifetime and review refresh after a correction.
+- [ ] 17.2 Revise `functional-trivial-document-change` assertion 10.5. Check an uncertain refactor, a privacy-sensitive change, user overrides, preference lifetime and review refresh after a correction. Confirm an incomplete mandatory review leaves the step open.
 
 ## Task 18. Execute final verification once
 
@@ -210,7 +211,8 @@ Apply the [working agreements](implementation.md#working-agreements) throughout.
 
 - [ ] 18.1 Mark final verification and generate six separate steps in `skills/design/{idea-process.md,example-tasks.md}`.
 - [ ] 18.2 Add feature-base recording, legacy recognition and the final path in `skills/implement/{SKILL.md,plan-mode.md}`. Have Completion consume the verified results.
-- [ ] 18.3 Check direct commits, pending work, clean-worktree review, a missing legacy base and resume. Inspect the filtered final task evidence for prior verdicts. Verify no duplicate task review, test or documentation cycle.
+- [ ] 18.3 Check direct commits, pending work, a clean worktree, legacy plans with or without a final task and resume after a fix. Verify no duplicate test, documentation or ordinary review cycle.
+- [ ] 18.4 Check standard and isolated spec scope with the final task in progress. Update `skills/review-spec/review-process.md` to honor the explicit implementation scope without changing standalone behavior.
 
 ## Task 19. Publish the migration guidance
 
@@ -220,7 +222,7 @@ Apply the [working agreements](implementation.md#working-agreements) throughout.
 - **Can run in parallel with:** —
 - **Docs:** [Publish the migration guidance](implementation.md#19-publish-the-migration-guidance)
 
-- [ ] 19.1 Update user and contributor guides and `instructions/behavior.md` to document the changed quality guarantee, optional phases and distinct caller responsibilities.
+- [ ] 19.1 Replace the combined-review promise in the root and plugin READMEs, user guide and `instructions/behavior.md`. Check phase registrations, inventory counts, plugin-only limits and references from architecture review.
 - [ ] 19.2 Check both hosts’ invocation examples and generated instructions. Confirm there is no special rule for generic prompts.
 
 ## Task 20. Final verification
@@ -237,8 +239,8 @@ Apply the [working agreements](implementation.md#working-agreements) throughout.
 - [ ] 20.3 Run the candidate `/kk:review-code` on the complete feature with Agent Skills, Python, Go and shell context. Check quality and generated parity.
 - [ ] 20.4 Run the candidate `/kk:review-behavior` across the feature. Check caller selection, baselines, retry preservation and failure handling.
 - [ ] 20.5 Run the candidate `/kk:review-security` across the feature. Check both transports, privacy, isolation and no-edit boundaries.
-- [ ] 20.6 Run `/kk:review-spec` against all feature documents. Record conformance and outstanding material gaps.
-- [ ] 20.7 Resolve blockers, repeat affected checks and record durable follow-up with ownership. After acceptance, move the feature to `docs/feat/done/` and fix active references. Keep the verified split together for release.
+- [ ] 20.6 Run the candidate `/kk:review-spec` against the design, implementation plan and factual task record. Verify all completed implementation tasks, excluding this in-progress checklist. Record conformance and outstanding material gaps.
+- [ ] 20.7 Resolve blockers, repeat affected checks and record durable follow-up with ownership. After acceptance, move the feature to `docs/feat/done/` and verify active links after the move. Keep the verified split together for release.
 
 ## Dependency Graph
 
