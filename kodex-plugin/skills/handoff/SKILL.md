@@ -38,7 +38,7 @@ notes. Preserve context needed for the next decision without imposing a word lim
 
 | Content | Include when relevant |
 | --- | --- |
-| Identity | Task/topic, creation time, repository identity, branch/worktree and relevant revision if known. Label local paths as source-machine paths. |
+| Identity | Authoring session (see below), task/topic, creation time, repository identity, branch/worktree and relevant revision if known. Label local paths as source-machine paths. |
 | Objective and constraints | User intent, corrections, accepted scope and operating constraints. |
 | Decisions and rationale | Accepted choices and reasons; abandoned approaches worth avoiding. Distinguish user decisions from agent proposals. |
 | Progress and evidence | Completed/pending work, repository-relative file references, attributed verification results and uncertainties. Remembered tests are recorded evidence, not newly run verification. |
@@ -50,14 +50,26 @@ Describe uncommitted work as local: a gist transfers neither worktree changes no
 patches, credentials or a Capy database. Essential context must remain usable
 without optional references or source-machine paths.
 
-**Existing Capy references only.** Include a reference only when the available
+**Authoring session.** Always include the host and full current session ID in
+`handoff.md`, even without a Capy archive receipt. In Claude Code, use the
+host-substituted value `${CLAUDE_SESSION_ID}`. In Codex, run
+`printenv CODEX_THREAD_ID` in the native shell. If the host ID is missing or
+unresolved, mark it unavailable and continue. Never copy a placeholder, a run
+ID or an earlier session's ID.
+
+With a known ID, include a short lookup hint for the recipient. If the session
+is archived in an accessible Capy vault, use `capy_vault_brief` with that ID as
+`session` for the opening and latest exchange, or `capy vault show <id>` for
+the transcript and decision details. The ID alone does not establish archival.
+Do not probe the vault during handoff or make retrieval a prerequisite.
+
+**Supporting Capy references.** Include other sources only when the available
 conversation already evidences prior indexing/retrieval or confirmed archival of
-that specific relevant material. Tool availability, a familiar source label, a
-bare current session ID or unrelated indexing is insufficient. Otherwise omit
-Capy references; do not search merely to fill this section. For an eligible
-reference, retain the known source label or archived session identifier, project
-scope, a focused retrieval query/instruction and why it helps. Note destination
-availability limits without copying or recreating the source.
+that specific relevant material. Tool availability, a familiar source label or
+unrelated indexing is insufficient. Do not search to fill this section. For each
+eligible reference, retain the known source label or archived session identifier,
+project scope, a focused retrieval query/instruction and why it helps. Note
+destination availability limits without copying or recreating the source.
 
 **Never initiate indexing or archival during handoff.** This includes indexing,
 fetch-and-index, vault import/reindex/archive, and indirect actions through tools,
