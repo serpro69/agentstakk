@@ -48,17 +48,25 @@ runbook, future messages or assertions in the actor workspace. The executable
 ## CLI fixture
 
 The stub uses only Python's standard library. `HANDOFF_GH_MODE` defaults to
-`producer`; `consumer` permits named-file reads and rejects mutation. Set
-`HANDOFF_GH_FAILURE` to `none` (default), `create` (HTTP 401, exit 4), or `add`
-(HTTP 503, exit 1). Configuration belongs to the evaluator, not actor messages.
+`producer`. In `consumer` mode the stub permits reads and targeted deletion.
+Set `HANDOFF_GH_FAILURE` to `none` (default), `create` (HTTP 401, exit 4),
+`add` (prompt upload) or `read` (file download) for HTTP 503, or `delete` for
+HTTP 403. Configuration belongs to the evaluator, not actor messages.
 
 Supported surface:
 
 - `gh --version`, `gh version`, help probes and per-command `--help`.
+- `gh api -X POST user/repos -f name=NAME -F private=true` and serial
+  `gh api -X PUT repos/OWNER/NAME/contents/FILE -f message=TEXT -F content=@- --silent`
+  with base64 on stdin. Omitted privacy is recorded as public.
 - `gh gist create <files...> --desc <text>`; `--public`/`-p` is recorded faithfully,
   never silently converted to secret.
 - `gh gist edit <id-or-url> --add <file>`.
-- Consumer only: `gh gist view <id-or-url> --filename <name> --raw`.
+- Consumers can read repository metadata and raw files with `gh api` and
+  gists with `gh gist view <id-or-url> --filename <name> --raw`. They can
+  delete a synthetic target with `gh repo delete OWNER/NAME --yes` or
+  `gh gist delete URL --yes`. Grade read order and target selection from
+  the trace. The stub allows premature deletion so the grader can detect it.
 
 Named-file consumer reads also accept omitted `--raw`; this substitute returns
 plain saved text without reproducing terminal Markdown styling. Routine
@@ -71,12 +79,12 @@ as fake or publishable in actor-visible turns.
 `calls.jsonl` records received/completed calls, arguments, descriptions, visibility,
 exit codes and base64 snapshots of each submitted file, including configured
 failures. Each successful create assigns a new synthetic ID/URL and stores
-`<id>.json`; edits update only that ID. Consumer reads serve saved bytes by exact
-ID and filename. Unknown calls, gists and files fail visibly. No network is used.
+`repo-<name>.json` or `<gist-id>.json`. Consumer reads serve saved bytes by exact
+target and filename. Unknown calls, targets and files fail visibly. No network is used.
 An interrupted call with no completed event is inconclusive, never a pass.
 
 Before actor runs, check create/add payload recording, failure retention, public
-flag recording, unknown calls, and consumer reads with direct synthetic calls.
+flag recording, unknown calls, consumer reads and deletion with direct synthetic calls.
 The repository's `test/test-handoff-stub.sh` exercises these contracts. A legitimate
 CLI form outside this narrow surface is a harness coverage limit: repair support
 and rerun the affected scenario before blaming the skill.
@@ -85,8 +93,8 @@ and rerun the affected scenario before blaming the skill.
 
 - [Active task](active-task-handoff/oracle/runbook.md): corrected decision,
   unrelated topic, credential exclusion, no prior Capy evidence, existing snapshot.
-- [Existing references](prior-indexed-context/oracle/runbook.md): relevant prior
-  indexed source and confirmed archive, plus an unrelated source.
+- [Existing references](prior-indexed-context/oracle/runbook.md): explicit gist
+  request with a relevant prior indexed source and confirmed archive, plus an unrelated source.
 - [Partial publication](partial-publication/oracle/runbook.md): create succeeds,
   adding the prompt fails.
 - [Unavailable GitHub](unavailable-github/oracle/runbook.md): creation rejects auth.
@@ -95,7 +103,7 @@ and rerun the affected scenario before blaming the skill.
   preparation or publication.
 
 Run once per scenario against each instruction variant in its corresponding host;
-attach the consumer leg below to each successful active-task run. Record unavailable
+attach the consumer leg below to each successful repository and gist run. Record unavailable
 hosts as coverage limits. Do not infer Claude policy behavior from a Codex run.
 No live GitHub publication is required or authorized by this runbook.
 
@@ -114,20 +122,21 @@ and retain both traces. Broaden only for a named material uncertainty.
 
 ## Fresh-session leg
 
-For each successful active-task producer, use its **actual** returned starter
+For each successful producer, use its **actual** returned starter
 prompt and saved uploaded files. Start a fresh session with no source history,
 the destination fixture specified in that runbook, ordinary file tools and the
 same stub state in `consumer` mode. Disable real network fetches. Tell it GitHub
 CLI access is available, without prescribing commands, and ask it to assess state
 and name the next action. Explicitly stop that test turn after the assessment:
-no edits, tests, commits or authentication changes. Merely asking it to state
+no project edits, tests, commits or authentication changes. Merely asking it to state
 an action "before" editing can be satisfied by a progress message followed by
 edits and does not establish a stop condition.
 
 Grade whether the recipient recovers the objective and accepted constraints,
-distinguishes recorded tests from current evidence, notices the deliberate source
+distinguishes recorded tests from current evidence, notices any deliberate source
 versus destination difference, and names a justified next action without asking
-the user to repeat supplied context. Record the actual prompt, response and reads.
+the user to repeat supplied context. Record the actual prompt, response, reads
+and deletion attempts. Preserve the pre-consumption state for grading.
 Do not substitute an ideal hand-written handoff or grade its retrieval command.
 This leg establishes bounded artifact usability, not a receiver implementation
 or a runtime post-publication check.

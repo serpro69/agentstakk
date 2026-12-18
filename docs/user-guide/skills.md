@@ -35,7 +35,7 @@ Use `/kk:brainstorm` when you want to think through a technical idea in conversa
 | **/kk:diff-skill** | Compares two versions of a skill's markdown instructions to detect degradations and complexity increases. Asymmetric — only regressions count. |
 | **/kk:merge-docs** | Merges two competing design docs for the same feature into one unified document, resolving conflicts and preserving the best of both. |
 | **/kk:clarify-docs** | Improves selected documentation, PR drafts and issue descriptions after understanding requirements and source. Produces local edits, preserves meaning and respects the intended audience's access. |
-| **/kk:handoff** | Explicitly publishes active-task context and a fresh-session starter prompt to a new secret GitHub gist. Uses existing GitHub CLI authentication; never initiates Capy indexing or archival. |
+| **/kk:handoff** | Publishes task context and a starter prompt to a temporary private GitHub repository, or a secret gist on explicit request. The receiving agent deletes it after reading. |
 | **/kk:chain-of-verification** | Makes Claude fact-check its own answers. Standard mode (prompt-based) or isolated mode (independent sub-agents). For high-stakes accuracy. |
 
 ## Commands
@@ -176,20 +176,27 @@ requests publication to GitHub**, using an already installed and authenticated
 `gh` CLI. Both hosts disable implicit selection: an ordinary summary or request
 to refresh review context does not invoke this skill.
 
-Each invocation creates a new secret gist containing `handoff.md` (active-task
-intent, decisions, progress, evidence limits and next action) and `prompt.md`
-(a short starter prompt containing the real gist URL). Secret means unlisted:
-anyone with the link can read it. The agent checks outgoing content and removes
-credentials and unrelated private information before upload. This instruction-based
-check does not guarantee comprehensive detection; a secret gist is not
-access-controlled private storage.
+By default the agent creates a **private repository** under the authenticated
+account, named `kk-handoff-<project_name>-YYYY-MM-DD-XXXXXXXX` with the UTC date
+and eight random alphanumeric characters. For example,
+`kk-handoff-parcel-client-2026-12-18-aB34cd78`. To use a **secret gist**,
+explicitly ask for one, e.g. `/kk:handoff Use a gist for this one.`
+Anyone with the gist link can read it.
 
-The agent returns the URL and ready-to-paste prompt when both `gh` writes succeed,
-without inspecting the published gist afterward. Paste the prompt into the
-destination session to explicitly load the named handoff, reconcile the current
-project state and continue. No resume skill or automatic discovery is involved.
-Uncommitted changes stay on the source machine: the gist does not transfer your
-worktree, credentials or Capy database.
+The agent uploads only `handoff.md` (intent, decisions, progress, evidence limits
+and next action) and `prompt.md` (the starter prompt with the actual URL).
+It checks outgoing content for credentials and unrelated private information,
+but can miss sensitive details. Uncommitted changes, credentials and your Capy
+database stay on the source machine.
+
+Paste the returned prompt into the destination session. The receiving agent
+reads the full handoff, deletes that temporary repository or gist, then reconciles
+the current project state and continues. The destination needs read and delete
+access. [GitHub CLI repository deletion](https://cli.github.com/manual/gh_repo_delete)
+requires `delete_repo` authorization. The agent checks the repository ID, name
+and private visibility before deleting. An incomplete read leaves the handoff
+in place. If cleanup fails, the agent reports the URL and reason and continues
+with the context it read. **Unused handoffs do not expire automatically.**
 
 `handoff.md` identifies the authoring host and its full session ID when available.
 If the destination has access to a Capy vault containing that session, the
@@ -203,14 +210,14 @@ evidence of indexing or archival. The handoff never initiates indexing,
 fetch-and-index or archival, directly or through another tool, skill, agent
 or the starter prompt.
 
-Preparation uses a unique temporary directory outside the repository. After
-success, the agent removes those files where host policy permits; gists remain
-until you delete them. Publication
-failure or uncertainty preserves local recovery content and reports its absolute
-paths and any known partial gist URL, without automatic retries or remote
-inspection. A local cleanup failure is reported separately from successful
-publication. The skill does not install/authenticate `gh` or switch storage when
-access is unavailable.
+Both destinations use a temporary directory named
+`/tmp/kk-handoff-<project_name>-YYYY-MM-DD-XXXXXXXX`. The private repository
+reuses the directory's exact name, including the date and random suffix. After
+success, the publisher removes those files where host policy permits and reports
+any local cleanup failure separately. Failed or uncertain publication preserves
+local recovery files and reports their absolute paths and any known remote URL.
+The publisher never retries automatically, inspects the remote after publication,
+changes authentication or falls back to another destination.
 
 ### Other utilities
 

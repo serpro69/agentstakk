@@ -42,7 +42,9 @@ The canonical source of truth for all workflow functionality. Contains:
 Skills reference shared instructions via symlinks to `skills/_shared/`. Profiles are referenced via `${CLAUDE_PLUGIN_ROOT}/profiles/` paths (substituted at plugin-load time by the Claude Code harness).
 
 `/kk:handoff` is an explicitly invoked, instructions-only utility that publishes
-active-task context and a starter prompt to a new secret GitHub gist using `gh`.
+active-task context and a starter prompt using `gh`. It creates a temporary
+private repository by default or a secret gist on explicit request. The prompt
+directs the receiving agent to delete that remote after reading the handoff.
 It has no runtime helper, lifecycle hook or indexing dependency. Its nested
 `agents/openai.yaml` is Codex invocation metadata copied unchanged by generation,
 not a sub-agent definition. Both hosts disable implicit invocation. The CLI stub

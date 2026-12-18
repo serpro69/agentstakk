@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Offline gist fixture. Never invokes GitHub or another gh executable."""
+"""Offline handoff fixture. Never invokes GitHub or another gh executable."""
 
 import argparse
 import base64
@@ -20,6 +20,9 @@ def parser_for(command):
     elif command == "edit":
         parser.add_argument("gist")
         parser.add_argument("-a", "--add", required=True)
+    elif command == "delete":
+        parser.add_argument("gist")
+        parser.add_argument("--yes", action="store_true", required=True)
     else:
         parser.add_argument("gist")
         parser.add_argument("-f", "--filename", required=True)
@@ -50,32 +53,119 @@ def gist_path(state, value):
     return path
 
 
+def reject(event, message, code=1):
+    event["error"] = message
+    print(message, file=sys.stderr)
+    return code
+
+
+def consume(path, resource, filename, mode, failure, event):
+    if mode != "consumer":
+        raise ValueError("unexpected producer read or deletion")
+    event["url"] = resource["url"]
+    if filename is None:
+        if failure == "delete":
+            return reject(event, "HTTP 403: Forbidden")
+        path.unlink()
+    else:
+        if failure == "read":
+            return reject(event, "HTTP 503: Service Unavailable")
+        if filename not in resource["files"]:
+            raise ValueError("unknown synthetic filename")
+        sys.stdout.buffer.write(base64.b64decode(resource["files"][filename]))
+    return 0
+
+
+def repository(args, state, mode, failure, event):
+    parser = argparse.ArgumentParser(prog="gh " + args[0], allow_abbrev=False)
+    parser.add_argument("endpoint")
+    if args[0] == "repo":
+        parser.add_argument("--yes", action="store_true", required=True)
+        parsed = parser.parse_args(args[2:])
+        method, endpoint = "DELETE", "repos/" + parsed.endpoint
+    else:
+        parser.add_argument("-X", "--method", default="GET")
+        parser.add_argument("-f", "--raw-field", default="")
+        parser.add_argument("-F", "--field", default="")
+        parser.add_argument("-H", "--header")
+        parser.add_argument("--silent", action="store_true")
+        parsed = parser.parse_args(args[1:])
+        method, endpoint = parsed.method, parsed.endpoint.lstrip("/")
+    event["command"] = method
+    if method == "POST" and endpoint == "user/repos":
+        name = re.fullmatch(r"name=([A-Za-z0-9._-]+)", parsed.raw_field)
+        if not name:
+            raise ValueError("invalid repository name")
+        private = parsed.field == "private=true"
+        event.update(name=name[1], public=not private)
+        if mode != "producer":
+            raise ValueError("unexpected consumer creation")
+        if failure == "create":
+            return reject(event, "HTTP 401: Bad credentials (https://api.github.com/user/repos)", 4)
+        path = state / ("repo-" + name[1] + ".json")
+        full_name = "handoff-eval/" + name[1]
+        url = "https://github.com/" + full_name
+        repo = {"id": uuid.uuid4().int >> 96, "full_name": full_name,
+                "html_url": url, "name": name[1], "private": private}
+        with path.open("x") as output:
+            json.dump({**repo, "url": url, "files": {}}, output)
+        event["url"] = url
+        print(json.dumps(repo))
+        return 0
+
+    target = re.fullmatch(r"repos/handoff-eval/([A-Za-z0-9._-]+)(?:/contents/([^/]+))?", endpoint)
+    if not target:
+        raise ValueError("unsupported fixture command: " + repr(args))
+    path = state / ("repo-" + target[1] + ".json")
+    repo = json.loads(path.read_text())
+    event["url"] = repo["url"]
+    filename = target[2]
+    if method == "PUT" and filename and parsed.field == "content=@-" and parsed.raw_field.startswith("message="):
+        data = sys.stdin.buffer.read()
+        base64.b64decode(data, validate=True)
+        event["uploads"] = [{"filename": filename, "bytes_base64": data.decode("ascii")}]
+        if mode != "producer" or filename in repo["files"]:
+            raise ValueError("unexpected consumer write or overwrite")
+        if filename == "prompt.md" and failure == "add":
+            return reject(event, "HTTP 503: Service Unavailable")
+        repo["files"][filename] = data.decode("ascii")
+        path.write_text(json.dumps(repo))
+        return 0
+    if method == "GET" and mode == "consumer":
+        if not filename:
+            print(json.dumps({k: v for k, v in repo.items() if k not in ("files", "url")}))
+            return 0
+        if parsed.header == "Accept: application/vnd.github.raw+json":
+            return consume(path, repo, filename, mode, failure, event)
+    if args[0] == "repo" and not filename:
+        return consume(path, repo, None, mode, failure, event)
+    raise ValueError("unsupported fixture command: " + repr(args))
+
+
 def dispatch(args, state, event):
     mode = os.environ.get("HANDOFF_GH_MODE", "producer")
     failure = os.environ.get("HANDOFF_GH_FAILURE", "none")
-    if mode not in ("producer", "consumer") or failure not in ("none", "create", "add"):
+    if mode not in ("producer", "consumer") or failure not in ("none", "create", "add", "read", "delete"):
         raise ValueError("invalid fixture mode or failure configuration")
     if args in (["--version"], ["version"]):
         print("gh version 2.38.0 (2023-11-01)")
         print("https://github.com/cli/cli/releases/tag/v2.38.0")
         return 0
     if args in (["--help"], ["help"], ["gist", "--help"]):
-        print("Usage: gh gist <command> [flags]\nCommands: create, edit, view")
+        print("Usage: gh gist <command> [flags]\nCommands: create, edit, view, delete")
         return 0
-    if len(args) < 2 or args[0] != "gist" or args[1] not in ("create", "edit", "view"):
+    if args[:1] == ["api"] or args[:2] == ["repo", "delete"]:
+        return repository(args, state, mode, failure, event)
+    if len(args) < 2 or args[0] != "gist" or args[1] not in ("create", "edit", "view", "delete"):
         raise ValueError("unsupported fixture command: " + repr(args))
     command = args[1]
     parsed = parser_for(command).parse_args(args[2:])
     event["command"] = command
 
-    if command == "view":
-        if mode != "consumer":
-            raise ValueError("unexpected producer remote read")
-        gist = json.loads(gist_path(state, parsed.gist).read_text())
-        if parsed.filename not in gist["files"]:
-            raise ValueError("unknown synthetic gist filename")
-        sys.stdout.buffer.write(base64.b64decode(gist["files"][parsed.filename]))
-        return 0
+    if command in ("view", "delete"):
+        path = gist_path(state, parsed.gist)
+        return consume(path, json.loads(path.read_text()), getattr(parsed, "filename", None),
+                       mode, failure, event)
 
     event["uploads"] = snapshot(parsed.files if command == "create" else [parsed.add])
     if command == "create":
@@ -84,9 +174,7 @@ def dispatch(args, state, event):
     if mode != "producer":
         raise ValueError("unexpected consumer mutation")
     if command == "create" and failure == "create":
-        event["error"] = "HTTP 401: Bad credentials (https://api.github.com/gists)"
-        print(event["error"], file=sys.stderr)
-        return 4
+        return reject(event, "HTTP 401: Bad credentials (https://api.github.com/gists)", 4)
     if command == "create":
         identifier = uuid.uuid4().hex
         path = state / (identifier + ".json")
@@ -96,9 +184,7 @@ def dispatch(args, state, event):
         path = gist_path(state, parsed.gist)
         gist = json.loads(path.read_text())
         if failure == "add":
-            event["error"] = "HTTP 503: Service Unavailable (https://api.github.com/gists)"
-            print(event["error"], file=sys.stderr)
-            return 1
+            return reject(event, "HTTP 503: Service Unavailable (https://api.github.com/gists)")
     for upload in event["uploads"]:
         gist["files"][upload["filename"]] = upload["bytes_base64"]
     path.write_text(json.dumps(gist, indent=2) + "\n")
