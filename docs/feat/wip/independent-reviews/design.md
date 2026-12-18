@@ -1,7 +1,7 @@
 # Independent code, behavior and security reviews
 
-> Issue [#169](https://github.com/serpro69/agentstakk/issues/169) · 2026-12-18 · Design agreed, pending review
-> [Implementation plan](implementation.md) · [Tasks](tasks.md)
+> Issue [#169](https://github.com/serpro69/agentstakk/issues/169) · 2026-12-18 · Revised after two design reviews
+> [Implementation plan](implementation.md) · [Tasks](tasks.md) · [Consolidated findings](findings.md)
 
 ## Problem and decision
 
@@ -22,7 +22,11 @@ This is a recurring workflow in Claude Code and Codex. For a feature with severa
 
 The first three accept `--isolated` alongside existing scope arguments. For example, `/kk:review-behavior --isolated HEAD~3..HEAD` and its Claude shortcut select the same range. Codex uses the generated skill mention, for example `$kk:review-behavior --isolated HEAD~3..HEAD`. A shortcut forwards the scope and mode to the skill. It contains no separate review procedure.
 
-**Migration matters.** Existing `/kk:review-code` invocations still work, but their verdict now covers quality. Users who previously relied on them for functional or release checks should also invoke `/kk:review-behavior`. Name the reviewed area in the report. An ad-hoc quality approval cannot certify behavior, deployment or privacy. Update callers and user guidance in the same rollout. Leave historical feature records intact.
+**Intentional change to direct calls.** This decision supersedes [functional review outcome 1](../../done/functional-review/design.md#outcomes-and-acceptance) and its [exclusion of a separate skill](../../done/functional-review/design.md#not-doing). A named `/kk:review-code` request runs one focused quality review. Requiring that reviewer to perform functional tracing too would undo the split. Both modes must identify the scope and say that dedicated behavior and security/privacy reviews were outside this invocation, even on a clean result. Request `/kk:review-behavior` for compatibility and release questions. Migrate callers and publish this change together. Keep prior results intact.
+
+An unqualified request such as “review my changes” stays with the host agent. It can infer intent or ask for clarification. Skill descriptions explain each purpose. No session instruction, skill trigger or command assigns a default set of reviews to generic prose. The selection table below belongs to `/kk:implement` only.
+
+The new `--isolated` argument covers the three diff reviews only. This feature changes backend choice for `/kk:review-design` but leaves its [existing mode syntax](../../../user-guide/skills.md#isolated-reviews-and-external-models) alone. It has no registered isolated command file. Specification review keeps its existing invocation and internal agent.
 
 ## What each reviewer does
 
@@ -32,11 +36,13 @@ Keep SOLID, architecture, simplicity, error handling, performance, maintainabili
 
 ### Behavior
 
-Move the [v0.29.3 functional method](https://github.com/serpro69/agentstakk/blob/v0.29.3/klaude-plugin/skills/review-code/functional-review.md) into the behavior skill. Preserve the [original functional review outcomes](../../done/functional-review/design.md#outcomes-and-acceptance) across the calling workflow. Read requirements and component contracts, label inferred intent when necessary and trace changed entry points through dependencies to unchanged consumers. Compare expected and actual outcomes across meaningful success, failure, retry, recovery and reuse paths. Check durable state and intermediate states where the contract requires them.
+Move the [v0.29.3 functional method](https://github.com/serpro69/agentstakk/blob/v0.29.3/klaude-plugin/skills/review-code/functional-review.md) into the behavior skill. Keep outcomes 2–5 in implementation and behavior review. Read requirements and component contracts, label inferred intent when necessary and trace changed entry points through dependencies to unchanged consumers. Compare expected and actual outcomes across meaningful success, failure, retry, recovery and reuse paths. Check durable state and intermediate states where the contract requires them.
 
 Distinguish the reviewed change from a release baseline. Use actual historical evidence with provenance for required combinations such as a new consumer and an older provider. Separate code correctness from deployment, migration and activation. Keep Supported, Blocked, Unknown and Not applicable conclusions for relevant dimensions. A missing specification narrows certainty and still requires behavioral reasoning. Pending work never excuses a regression in a current flow.
 
 ### Security and privacy
+
+Issue #169 proposed the quality and behavior split. During design the maintainer explicitly requested a third review for developers who need a security and privacy assessment across components on both hosts. This is a preventive requirement. **Quality owns known implementation patterns in changed code. Security owns actors and data flows across trust boundaries.** Both may surface the same defect. Existing security checklists remain with quality.
 
 Start with the changed surface. Identify assets, actors, trust boundaries, entry points and assumptions about who may act on whose data. Follow the relevant data or operation through checks, side effects, downstream services and storage. Include unchanged components when they determine the result.
 
@@ -50,26 +56,37 @@ For example, a correctly authorized export may copy a personal field to telemetr
 ## One review from selection to verdict
 
 1. **Load instructions.** Each skill loads its own procedure and applicable shared protocols. Select scope from metadata, honoring explicit files or revisions. Otherwise use unstaged changes, then staged changes if none are unstaged. Request a range when neither exists. Keep the same candidate throughout.
-2. **Resolve guidance.** Apply the shared profile procedure once per invocation. The skill name selects the phase. An absent optional phase contributes no checklist. A present phase with a missing index, or a selected instruction that cannot be read, must be reported and resolved before investigation. A missing profile match never disables the common methodology.
+2. **Resolve guidance.** Apply the shared profile procedure once per invocation. Detection identifies the domain. The invoking skill selects the phase. A Python change can match Python while contributing zero behavior or security checklists. Those optional phases initially have no content. Keep the same lookup convention as [spec review](../../../../klaude-plugin/skills/review-spec/review-process.md) and count its cost in the early comparison. An absent directory contributes no checklist. A present phase with a missing index, or a selected instruction that cannot be read, blocks investigation. Always apply the skill's own methodology.
 3. **Respect [ADR 0004](../../../adr/0004-skill-workflow-ordering.md).** Only bounded inspection of declared routing predicates is allowed early. Log each predicate and path, inspect at most about 16 KiB per candidate file, and load uncertain conditionals conservatively. Read complete selected instructions before the single investigation entry point. This applies separately to the parent and each reviewer. If the investigation introduces new targets, resolve new guidance before assessing them.
-4. **Investigate or prepare.** Establish task scope, contracts, intent, baselines and evidence limits. Then obtain the selected diff and the correct worktree, index or revision contents. Standard mode conducts the review in session without PAL or subagents. In isolated mode the parent prepares equivalent evidence and the current skill's criteria for an independent internal agent and the selected external reviewers. Keep comparable evidence additions available to all relevant reviewers. Never pass another reviewer's conclusions as context.
+4. **Investigate or prepare.** Establish task scope, contracts, intent, baselines and evidence limits. Then obtain the selected diff and the correct worktree, index or revision contents. Standard mode conducts the review in session without PAL or subagents. In isolated mode the parent prepares equivalent permitted evidence and the current skill's criteria for each reviewer under the [handoff rules](#evidence-and-independence). Keep relevant additions equivalent.
 5. **Verify and report.** Each skill owns self-checks, severity, coverage, outstanding evidence, its verdict and systemic finding indexing. An isolated parent verifies consequential claims against source and applicable contracts before using them for remediation, indexing or the verdict. Deduplicate within the invocation, preserve provenance, conflicting evidence and native external severity. Independent agreement requires relevant evidence. Unverified external receipt cannot corroborate. Preserve useful partial results and identify missing coverage. If every reviewer fails, report incomplete review. Never silently switch modes.
 
 Use the current P0–P3 impact scale. A verified P0/P1 or a hard acceptance violation warrants REQUEST_CHANGES. A nonblocking actionable issue or material missing evidence warrants COMMENT absent a stronger blocker. APPROVE is scoped to supported conclusions. A clean review ends without invented work. Other material defects encountered incidentally remain reportable. The implementing agent reconciles overlapping fixes across reviews without producing a joint score.
+
+### Evidence and independence
+
+The parent applies these rules before the first handoff of every isolated review and again for additions, continuations and replacement requests. A later security review cannot undo an earlier disclosure.
+
+- Inspect permitted material locally. Never open prohibited paths to filter them. Check outgoing text, filenames, attachments and what each attachment resolves to, including deleted lines, historical blobs, test output and task documents. Replace sensitive values with marked omissions in separate copies. Retain safe paths, revision, line mapping and the reason for omissions. Never substitute an unchecked original when a copy is inaccessible.
+- Use only the checked copies in the API planning diff, expert bundle, first clink manifest, internal handoff and subsequent requests. Keep originals and the worktree unchanged. Do not provide routes back to unfiltered artifacts. If a recipient could access excluded material and that access cannot be constrained where necessary, withhold the affected dispatch. Report unavailable evidence and limit the verdict. A no-edit instruction cannot enforce read isolation.
+- Send requirements, accepted decisions, task status and observed verification facts with attribution. Remove verdicts, reviewer advice and prior findings from contextual excerpts, diff hunks and snapshots, including both sides of changes to `tasks.md`. Keep the durable record intact. If earlier commentary is itself an explicit target, identify exposed reviewers and exclude affected claims from independent corroboration. Use the same rule if exposure is discovered later. An in-session review makes no independence claim.
+- Filter returned quotes and diagnostics before display, indexing or forwarding. Retain attribution and mark omissions. Remove temporary copies after required follow-ups. Where filtering hides evidence material to acceptance, leave the conclusion open.
 
 ## External review policy
 
 Change the backend preference in [ADR 0011](../../../adr/0011-isolated-review-external-backend.md) and the shared external protocol for the three isolated code-related reviews and `/kk:review-design`. Keep document criteria and document transport separate. `/kk:review-spec` retains its own internal reviewer.
 
+The maintainer primarily uses clink and wants coverage from every eligible configured provider. API-first discovery bypasses that roster whenever one API model is available. Prefer clink for breadth, accepting sequential latency and potentially weaker receipt evidence. A CLI response without observable criteria and source receipt remains attributable but cannot corroborate a finding. A user may prefer the single API review instead.
+
 | Discovery result | Action |
 | --- | --- |
 | Eligible clink roster only | Attempt every eligible provider once, sequentially. |
-| Both eligible | Offer clink as the default and ask whether to use the API instead. Respect an existing explicit choice for this workflow. |
+| Both eligible | Honor an explicit choice. Otherwise default to clink and, when possible, ask whether to use the API instead. Report the choice or default used. |
 | Eligible API only | Use the existing two-step PAL codereview path. |
 | Neither eligible | Continue internally and name the external coverage limit. |
 | Discovery fails or required eligibility evidence is missing | Preserve the existing unresolved-discovery outcome. Do not infer availability from errors. |
 
-Inspect tools and discover capabilities once per isolated invocation. Keep the existing CLI provider identification, authorship exclusion, one client per provider and disclosure rules. Resolve outstanding roster questions without guessing. A configured executable alone does not prove authentication. With both choices available, a default in the prompt is not an answer. The independent internal review may proceed while awaiting a choice.
+Inspect tools and discover capabilities once per isolated invocation. Keep the existing CLI provider identification, authorship exclusion, one client per provider and disclosure rules. A configured executable alone does not prove authentication. The default applies only to eligible clients. While a question is pending, the internal review can proceed and external dispatch waits for the answer.
 
 Reuse the user's stated backend preference for the current implementation workflow, including subsequent tasks and corrections. Carry it as caller context. An explicit override supersedes it. Recheck availability for each new invocation and disclose if the preferred option is unavailable. Selecting the only available backend does not establish a user preference. Keep rosters, conversation IDs and reviewer results local to each review. Refresh factual evidence before reuse. A new standalone invocation has no saved preference.
 
@@ -78,6 +95,10 @@ Freeze one backend for the invocation, including evidence follow-ups. No automat
 ## Caller decisions
 
 ### Individual tasks and standalone implementation
+
+Before edits, record the task's starting revision and relevant pre-existing staged, unstaged and untracked state. After edits, supply each review an **explicit task scope** in both plan and standalone modes. Include relevant commits, index changes, worktree changes, new files and deletions. Exclude unrelated edits and bookkeeping-only changes. If a file contains unrelated hunks, use the actual before/after evidence to isolate the task. Where ownership is uncertain, resolve it or identify the missing coverage before claiming completion.
+
+Use one inventory of original paths, change kinds and candidate selectors for routing and review. Supply contents only after instruction loading. Use the intended final contents for paths changed in several layers, retaining the origin of each relevant change. Include new file contents even when Git has no diff for them. Represent deletions with the old path and before-image. The ad-hoc unstaged-first default applies only without caller-supplied scope.
 
 `/kk:implement` refreshes the actual change context and test evidence, then runs applicable reviews sequentially in the following order. Default to isolated mode unless the user explicitly overrides it. Use the same selection guidance for standalone work and plan tasks.
 
@@ -93,12 +114,26 @@ After a correction, refresh evidence and reconsider which reviews the correction
 
 ### Final feature verification
 
+New plans mark the final task with `**Kind:** final-verification`. For an older active plan, recognize a unique terminal verification task by its heading and feature-wide checklist after loading the plan. Preserve additional promised steps. If none exists, run the sequence once at feature completion. Resolve ambiguous scope before treating a task as final. A request limited to one ordinary task never authorizes the rest of the plan.
+
+Record the full starting commit in `tasks.md` as **Feature base** before the first implementation edit. Keep it across resumes and direct commits to `master`. Account separately for any existing feature edits or unrelated changes at the start. For work already underway, use a verified pre-feature revision from the plan, history or author. Never guess from current HEAD or the last task.
+
 `/kk:design` generates distinct subtasks for `/kk:test`, `/kk:document`, `/kk:review-code`, `/kk:review-behavior`, `/kk:review-security` and `/kk:review-spec`, in that order. `/kk:implement` runs each review on the complete feature, even where earlier tasks skipped a review. Use the actual feature base and complete candidate, including committed work and relevant pending changes. Explicitly identify separate selectors where needed. A clean worktree alone says nothing about the feature range. If the base cannot be established, obtain it or report the missing scope. Do not repeat the normal task-level review cycle over this final checklist.
+
+The final task replaces the ordinary execution/test/review cycle. Plan completion consumes its current test and documentation evidence, records reflection and closes the plan. Refresh checks affected by later changes. A resume continues at the first outstanding or invalidated step.
+
+## Delivery and early decision
+
+Keep transitional skills on a feature branch and publish the split only after verifying the complete caller migration. Test candidate skills in fresh sessions from the checkout on both hosts. The installed combined workflow remains available to users throughout development.
+
+Before adding the new isolated paths, compare focused standard behavior with the last combined standard review on the same retry fixture. Include profile detection in the measured instructions. Investigate missed outcomes, unrelated guidance or no reduction in loaded instructions before proceeding. If simplification cannot address these results without losing coverage, revisit the split with the maintainer. More total work for genuinely distinct reviews is an accepted trade-off. Duplicate preparation or timeouts that prevent completion require investigation. See the [early comparison](implementation.md#10-decide-whether-to-proceed).
 
 ## Acceptance and evidence
 
 - Each direct invocation and each isolated reviewer uses only its assigned methodology plus applicable common and profile guidance. Adding a review requires no edits to another review's methodology.
 - Existing quality, behavior and evidence-handling cases retain their material outcomes under the responsible skill. Security and privacy cases cover a real protection gap beyond implementation checklists and a benign control.
+- Quality recommendations must preserve normalization, bounded transient recovery and permanent-error handling on the existing retry control. Only behavior owes the full trace.
+- Verify actual outgoing requests using synthetic sensitive values and earlier verdicts. A clean report alone cannot prove a clean handoff. Check that an unrelated local edit and task bookkeeping cannot replace a staged implementation or a new file.
 - Task selection handles clear, uncertain and harmless changes. Final verification covers all four reviews on the full feature. Partial failures retain usable results and disclose gaps.
 - Both hosts support direct and isolated entry points, clink preference and user choice. Verify the actual scope and result independently of wording.
 - Compare instructions loaded, elapsed time and token use with the immediate predecessor under matching conditions. Report per-review and whole-workflow costs separately. There is no presumed speedup or arbitrary threshold. See the [verification plan](implementation.md#verification-plan) and [ADR 0010](../../../adr/0010-proportionate-verification.md).
@@ -125,7 +160,8 @@ After a correction, refresh evidence and reconsider which reviews the correction
 | --- | --- |
 | Extend one review or run three methods in one invocation | Concentrates instructions in the same reviewer context. |
 | Central coordinator, nested coordinators or a convenience wrapper | Adds scheduling, failure handling and consolidation that callers already provide. |
+| Postpone the security review or depend on PAL `secaudit` or Claude's `/security-review` | The maintainer requested a dedicated cross-host review now, including privacy and standard operation without PAL. An architecture referral or host-specific command alone cannot deliver that workflow. |
 | Annotate every checklist with lens membership | Adds a routing dimension and migration to existing indexes. |
-| Restrict specialization permanently to quality | Prevents targeted domain guidance for behavior and security. |
+| Delay optional phase support until the first checklist ships | Would give the new reviews a different lookup contract. Retain normal detection, load zero absent checklists and measure the cost before extending the split. |
 | Run every review after every task | Imposes full review cost even on harmless changes. Final verification supplies complete coverage. |
 | Require concurrent PAL dispatch | Host scheduling, combined response limits and partial-result recovery are unresolved. None is required for separate reviews. |
