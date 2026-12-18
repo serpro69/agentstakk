@@ -26,7 +26,11 @@ Use status, diff statistics and filenames only to resolve scope. Honor an explic
 
 ## Step 3: Detect Profiles and Route All Checklists
 
-Run the shared detection procedure on scoped filenames. Read each entry in its **Known profiles** list and record the returned rule paths; do not discover names by listing directories or infer unread rules from profile names. An obvious extension match does not end enumeration. Resolve the plugin root from the loaded skill location (parent of `skills/`); construct absolute instruction paths rather than forwarding unresolved root tokens. For every active profile, read `profiles/<profile>/review-code/index.md` and select always-load, matching conditional and conservatively selected entries. Evaluate metadata predicates first; use only the bounded routing exception for content predicates. Do not defer conditionals until investigation.
+Run the shared detection procedure on scoped filenames. Read each entry in its **Known profiles** list and record the returned rule paths; do not discover names by listing directories or infer unread rules from profile names. An obvious extension match does not end enumeration. Resolve the plugin root from the loaded skill location (parent of `skills/`); construct absolute instruction paths rather than forwarding unresolved root tokens.
+
+For each active profile, read `profiles/<profile>/review-code/index.md` when the phase exists. If the installed profile directory has no `review-code` entry, including links, record the active match with zero checklists in the checkpoint and continue routing the others. Stop if absence is uncertain, a link dangles, the phase is unreadable or a present phase lacks a valid index.
+
+Select always-load, matching conditional and conservatively selected entries. Evaluate metadata predicates first; use only the bounded routing exception for content predicates. Do not defer conditionals until investigation.
 
 Batch the Known-profile reads together when supported, then reconcile expected versus returned rule paths before resolving profiles. An unread rule keeps routing incomplete; do not substitute a remembered extension rule for its returned contents.
 
@@ -93,7 +97,8 @@ Review the selected changes using your full workflow. Load instructions before e
 {absolute paths to shared change context, functional method, scope/knowledge protocols}
 
 ## Active Profiles and Resolved Checklists
-{flat (profile, absolute checklist path, triggered_by) records; conservative selections; or empty list}
+{all active profiles and their detection signals, including profiles with no review-code phase}
+{selected (profile, absolute checklist path, triggered_by) records and conservative selections, or an empty list}
 
 ## Change Context and Spec Context
 {factual record with provenance, assumptions, attributed execution results and spec paths;

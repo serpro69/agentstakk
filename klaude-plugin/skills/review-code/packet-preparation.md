@@ -15,9 +15,10 @@ their parent.
    documents and requirements are investigated only after checklist loading;
    their discovery does not open the preparation gate. Apply the
    loaded detection rules, preserving each match/non-match/ENOENT outcome.
-   For active profiles, run `profiles --profile NAME` (repeat `--profile` as
-   needed), then Read all returned parts to load their indexes. Resolve their
-   conditionals using only the allowed bounded predicate inspection.
+   Run `profiles --profile NAME` for all active profiles in one call, repeating
+   `--profile` as needed. Read every returned index part. A `phase absent`
+   routing outcome keeps the profile active with zero checklist decisions.
+   Resolve the other profiles' conditionals using only bounded predicate inspection.
 3. Run `checklists` with each active `--profile NAME`, a `--load
    NAME/checklist.md` for every selected entry, and a `--skip
    'NAME/checklist.md=concrete unmatched predicate'` for each unselected
@@ -29,8 +30,9 @@ their parent.
    and completed packet parts. Only completed returned text counts. Then enter
    the process's investigation phase.
 
-For no active profiles, record that result and no selected checklists; the
-common instructions still apply. Packet creation and hashes establish packaging,
+Distinguish no active profiles from active profiles with no `review-code/`
+phase in the checkpoint. Both can yield zero packet parts. The common
+instructions still apply. Packet creation and hashes establish packaging,
 not reading or behavioral compliance. Use tool results to establish ordering.
 Keep packet files available through the review/evidence capture; they contain
 no reviewed source and live in newly allocated temporary directories.
@@ -38,8 +40,8 @@ no reviewed source and live in newly allocated temporary directories.
 **Direct-read fallback:** if Python/helper execution is unavailable or the
 helper cannot package an instruction/index faithfully, retain that limitation and read the
 process and its shared/common instructions, every Known-profile detection file,
-active indexes and every selected checklist directly. Use the same scope,
+available phase indexes and every selected checklist directly. Use the same scope,
 predicate and completion rules. A valid complete packet Read supplies the
 original source contents for those reads; do not reread identical files merely
-because they arrived together. Missing required instructions still block
-investigation, with only the shared detection procedure's defined fallbacks.
+because they arrived together. Follow the process's phase check. A failed
+index read alone cannot establish phase absence.

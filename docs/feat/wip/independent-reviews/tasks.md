@@ -30,14 +30,22 @@ Apply the [working agreements](implementation.md#working-agreements) throughout.
 
 ## Task 2. Review an active profile with no quality phase
 
-- **Status:** pending
+- **Status:** done
 - **Depends on:** —
 - **Size:** M
 - **Can run in parallel with:** Task 1, Task 3, Task 4, Task 5
 - **Docs:** [Review an active profile with no quality phase](implementation.md#2-review-an-active-profile-with-no-quality-phase)
 
-- [ ] 2.1 Handle an absent quality phase in `select_sources`, `checklist_entries`, direct reads, the packet guide and profile resolver.
-- [ ] 2.2 Exercise `PROJECT`, a mixed profile, an unreadable selection and a broken index in `test/review_instructions_test.py`. Run `bash test/test-review-instructions.sh`.
+- [x] 2.1 Handle an absent quality phase in `select_sources`, `checklist_entries`, direct reads, the packet guide and profile resolver.
+- [x] 2.2 Exercise `PROJECT`, a mixed profile, an unreadable selection and a broken index in `test/review_instructions_test.py`. Run `bash test/test-review-instructions.sh`.
+
+### Execution context
+
+- 2026-12-18 · Started from a clean `ab3ac552` after Task 1. The `PROJECT` filename activates `k8s-operator`, which ships detection and design guidance only. Both packet stages required its quality index at that revision. [Step 2](implementation.md#2-review-an-active-profile-with-no-quality-phase) permits zero decisions for that profile when the phase itself is absent.
+- 2026-12-18 · Before the fix, the new operator-only and mixed tests failed with `FileNotFoundError`. After the fix, `bash test/test-review-instructions.sh` passed all 13 tests on Python 3.12.11. `make generate-kodex`, `make plugin-graph` and `bash test/test-review-eval-staging.sh` also passed.
+- 2026-12-18 · Compared filtered temporary installs of `ab3ac552` and the unstaged candidate. Both Claude and Codex helpers changed from missing-index errors to zero operator checklists and retained all four Python checklists in a mixed run. Fresh Codex actors read `agentstakk-local/kk/0.29.4/skills/review-code/SKILL.md` from each temporary cache on the staged `PROJECT` fixture. The base stopped before investigation. The candidate retained the match and completed the common review.
+- 2026-12-18 · The internal reviewer identified two gaps. The isolated handoff now carries active matches separately from checklist paths, and the harness resumes the resolver after a directory check. In a component replay using the installed Claude agent files, the resolver requested a listing under simulated read-only limits and the reviewer reported `k8s-operator` with no checklists. Verified installed methods and agent definitions against the checkout. Native host invocation remains unverified.
+- 2026-12-18 · Repeated generation, graph and both review suites after the corrections. The v0.29.4 internal reviewer approved the revised Task 2 patch. PAL discovery did not return, so there was no external review. No open findings.
 
 ## Task 3. Select the backend once
 

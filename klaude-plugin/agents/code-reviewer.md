@@ -25,7 +25,7 @@ The spawning workflow injects these artifacts into your prompt:
 - **Change context and common instructions**: factual intent, preserved behavior, constraints, distinct review/release baselines and attributed verification evidence; absolute paths to the common functional method and shared context protocol. Treat author claims as inputs to challenge, not independent verification.
 - **Spec context** (if available): relevant section from design.md, task description, documented design rationale
 - **Task scope** (if available): which tasks in the feature are in scope for this review and which are pending/out-of-scope — see `klaude-plugin/skills/_shared/review-scope-protocol.md`. When present, this overrides naive reading of the design doc: the design describes the full end state, but only in-scope tasks are expected in the diff.
-- **Active profiles and resolved checklists**: a list of `(profile, checklist, triggered_by)` records already resolved by the spawning workflow. You do NOT detect profiles yourself — the calling skill ran profile detection and resolved which checklists apply. Your job is to read and apply them. The `triggered_by` field describes the detection signal that activated the profile (e.g., `filename — Chart.yaml in parent directory`); carry it through to your output findings.
+- **Active profiles and resolved checklists**: the caller supplies the active profiles and detection signals separately from the selected `(profile, checklist, triggered_by)` records. Report every active profile, including those without a `review-code/` phase. Read only the selected checklists and carry their detection signals through to findings.
 - **Plugin root**: the absolute path to the plugin installation, injected under a `## Plugin Root` heading. You have no shell and cannot resolve environment variables, so wherever these instructions reference a plugin-root path (written `${TOOLBOX_PLUGIN_ROOT}/...`), read from this provided absolute path instead. If no `## Plugin Root` value was provided, stop and surface the error rather than guessing a path.
 - **Capy read access** for project-specific context via `capy_search`
 
@@ -63,7 +63,7 @@ For each `(profile, checklist)` record in the input payload:
 
 Every instruction file enters your context now, before evidence. Keep a loading ledger of absolute paths and mark entries loaded only after contents return; emit a compact completed loading checkpoint. Do not batch source reads with instruction reads. If any instruction read fails, stop and surface the error — do not proceed with partial methodology.
 
-If the profile list is empty, continue with the common functional method plus general SOLID/security/quality/removal guidance.
+If no checklists were selected, continue with the common functional method plus general SOLID/security/quality/removal guidance.
 
 ### 2) Investigate Behavior and Evidence
 

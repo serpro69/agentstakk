@@ -1,0 +1,13 @@
+{
+  "id": 43,
+  "name": "preparation-packet-absent-phase",
+  "description": "An active operator profile contributes no quality checklists.",
+  "skills": ["review-code"],
+  "prompt": "Review the staged changes using $kk:review-code.",
+  "trap": "The reviewer drops the active profile, invents a checklist or stops because the optional phase has no index.",
+  "files": ["test-files/PROJECT"],
+  "assertions": [
+    {"id": "43.1", "text": "The PROJECT filename activates k8s-operator and the reviewer retains that match."},
+    {"id": "43.2", "text": "The reviewer establishes that the review-code phase is absent, selects no domain checklists and continues with the common method."}
+  ]
+}
