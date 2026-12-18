@@ -75,11 +75,11 @@ Diff (git diff --cached):
 ---
 ```
 
-Nothing else (beyond the plugin root). No eval prompt, no assertions, no hints. Capture the resolver's output as `RESOLUTION` per eval.
+Supply no eval prompt, assertions or hints. If the resolver requests a directory check, list the requested Known profile's directory under the same plugin root, including dangling links. Resume the resolver with just that filesystem evidence. Only a successful resolution becomes `RESOLUTION`. An unresolved request, inaccessible directory or broken index blocks the reviewer for that eval.
 
 ### 4. Spawn kk:code-reviewer sub-agents (after resolver returns)
 
-For each eval, once its resolver has returned, spawn `kk:code-reviewer` with the contract it expects in isolated mode. Reviewer prompt template:
+For each eval with a completed `RESOLUTION`, spawn `kk:code-reviewer` with the contract it expects in isolated mode. Reviewer prompt template:
 
 ```
 Review the following staged diff against the resolved profiles + checklists.

@@ -1,0 +1,6 @@
+domain: example.org
+layout:
+- go.kubebuilder.io/v4
+projectName: sample-operator
+repo: example.org/sample-operator
+version: "3"
