@@ -98,63 +98,105 @@ as verified; the skills do not guarantee autonomous recovery in every session.
 
 ## Isolated reviews and external models
 
-`/kk:review-code:isolated` and `/kk:review-design:isolated` run one internal
-sub-agent (`code-reviewer` or `design-reviewer`) plus external review through
-[PAL](mcp-servers.md#pal). Standard mode never calls PAL.
+Standard code and design reviews stay in the current session without PAL.
+Isolated mode requests an internal `code-reviewer` or `design-reviewer` and,
+when available, external reviewers through [PAL](mcp-servers.md#pal). On Codex,
+the machine installation supplies the named agents. A plugin-only installation
+omits them.
 
-**Discovery-only selection.** Once per review, before any external call, the
-skill checks PAL's tools and `listmodels`. With an eligible API model it runs
-the existing `pal codereview` flow. Without one, and with `clink` available, it
-runs one `pal clink` CLI review per eligible provider. If discovery fails or the
-PAL build does not expose CLI metadata, there is no external review and the
-report says so. The decision is frozen for that review: an API failure is
-reported as a failure and never switches to clink.
+| Review | Claude Code skill notation | Codex skill notation |
+| --- | --- | --- |
+| Last three commits | `/kk:review-code --isolated HEAD~3..HEAD` | `$kk:review-code --isolated HEAD~3..HEAD` |
+| Only the task list for `invoices` | `/kk:review-design:isolated invoices tasks` | `$kk:review-design:isolated invoices tasks` |
 
-**Roster.** Candidates are PAL's configured CLI clients whose executable was
-found. The provider that authored the change (or, for design review, the
-documents) is excluded, one client per provider is attempted once, and a failed
-client is disclosed rather than retried or replaced. Provider identity is
-**declared** (in the request, the project's `CLAUDE.md`/`AGENTS.md`, or client
-configuration you name), **observed** when a shipped client's configured or returned model shows another
-vendor, **assumed from shipped manifest** for PAL's shipped
-names (`claude` → Anthropic, `codex` → OpenAI, `agy` → Google; the report labels
-these and notes a declaration overrides them), or **undeclared** for any other
-name, which triggers one question before dispatch. `gemini` is retired and never
-a candidate. Cost scales with the roster: three shipped clients and a
-Claude-authored change give two CLI reviews.
+Claude Code also accepts `/kk:review-code:isolated HEAD~3..HEAD` as a shortcut.
+For design review, invoke `/kk:review-design` or `$kk:review-design` and ask
+for isolated mode. The `:isolated` suffix in the design example names that mode.
+There is no separate design command. Omit the scope to review all three
+documents, or select `design`, `implementation` or `tasks`.
 
-**Models and permissions stay yours.** On the API branch the skill selects the
-most capable available model from PAL's catalog; on the clink branch it names no
-model, and each CLI review uses the model configured in the CLI or its PAL client
-manifest. Every request carries `allow_edits=false` and a no-edit prompt, which
-is a behavior contract, not an enforced sandbox; some CLIs keep their native
-permissions, and the report says so. CLIs must be able to read the plugin
-installation and the temp directory `mktemp` uses (`$TMPDIR`, otherwise `/tmp`),
-where criteria and evidence live; a
-denied read is reported as lost coverage, never bypassed. Per-CLI setup is in
-[MCP Servers → Pal](mcp-servers.md#pal).
+### Choosing an external reviewer
 
-**What the report claims.** Each external reviewer is classified as requested,
-attempted, executed and adequately evidenced. Only observable read evidence
-counts as receipt; of the verified clients only Claude returns one, so `codex`
-and `agy` findings are kept with receipt unverified and cannot corroborate. A
-finding is corroborated only when two independent reviewers support it: an
-external reviewer counts only with observable receipt, the internal sub-agent
-counts through its source-tied report, and a corroboration resting on an assumed
-provider is labeled. In code review the main agent also checks every P0/P1
-finding, and any other finding it uses for a fix or the verdict, against the
-reviewed source and reports the result as a **Parent check**. Agreement between
-reviewers does not replace that check: a contradicted claim is kept with its
-attribution but is not labeled corroborated and does not drive a fix, and one
-source-supported finding can block on its own. Findings left unchecked are
-labeled and counted, and do not change the verdict. Isolated design review is invoked as described in the
-`/kk:review-design` skill (`/kk:review-design:isolated [feature] [scope]`); it is a
-skill mode, not a separate command file. If every reviewer fails, the skill reports that isolated review did not
-complete and suggests standard mode instead of running it.
+**Clink is the default when both backends qualify.** Clink asks one CLI per
+eligible provider, one at a time. This gives you more perspectives when several
+providers qualify, but the wait adds up and some clients provide no evidence
+of which files they read. If you want one external review, say “Use the PAL
+API for this review.” PAL’s two-step `codereview` can be faster and may give
+clearer evidence of which files reached the model.
 
-**Minimum PAL.** The clink path needs a PAL build whose `listmodels` returns
-`cli_clients` in every mode (commit `c73dab7d`, 2026-10-23, or a release that
-contains it). Restart PAL after changing provider or CLI configuration.
+Each isolated review checks PAL’s tools and calls `listmodels` once. If PAL
+offers `clink`, the skill needs its `cli_clients` metadata even when an API
+model is available. A verified empty roster still allows an eligible API review.
+
+| Available options | External review |
+| --- | --- |
+| Both | Your explicit choice wins. Otherwise the skill defaults to clink and offers the API once when it can ask. |
+| Clink only | All eligible providers get one attempt each. |
+| API only | One API review, with a planning step and an expert response. |
+| Neither | The internal reviewer proceeds and the report discloses the lack of external coverage. |
+| Discovery failed or required information is missing | The skill reports unresolved discovery and continues internally without an external request. |
+
+The internal reviewer can proceed while a question is pending. External review
+waits for your reply. The report explains the choice and any unavailable
+preference. The backend stays fixed through follow-ups. A failure, including a
+failed API continuation, triggers no automatic retry or switch. If a CLI fails,
+the remaining eligible clients still get their turn.
+
+**How long your choice lasts.** When `/kk:implement` passes your explicit
+preference to a later task or correction in the same workflow, the review
+reuses it unless you override it. Restate your choice if the caller lacks
+that context. Automatic choices set no preference, even when only one option
+qualifies. Each review checks availability again and starts fresh reviewer
+conversations. A standalone review starts without a saved choice.
+
+### Who reviews the change
+
+Clink considers configured clients whose executables PAL found at startup.
+It excludes the provider that authored the code or documents. For example,
+with all three shipped clients available, a Claude-authored change goes to
+`codex` and `agy`. The `gemini` client is retired.
+
+You can declare a provider in the request, in `CLAUDE.md` or `AGENTS.md`, or
+in client configuration you identify. A declaration takes priority. For shipped
+clients the skill otherwise uses an observed model vendor or labels the default
+as assumed (`claude` → Anthropic, `codex` → OpenAI, `agy` → Google). The skill
+checks the roster even if you request the API. It asks about unresolved
+authorship, custom clients and duplicate providers together before dispatch.
+It excludes and reports any clients still unresolved.
+
+The skill selects the most capable eligible reasoning model for API review.
+Each CLI or its PAL client manifest sets the model for clink. The skill sets
+`allow_edits=false` on clink requests and forbids edits in the prompt. Clients
+can retain their native permissions. The skill reports denied reads as lost coverage. See
+[PAL setup and minimum version](mcp-servers.md#pal) for client access to the
+plugin and temporary review files.
+
+### Reading the report
+
+A completed call can still have **unverified receipt**. The report distinguishes
+requested, attempted, executed and adequately evidenced reviews. External
+reviewers need observable evidence that they received both the review criteria
+and the selected source or documents. Look for CLI read traces or API file
+context. A list of files in the reviewer’s answer alone proves neither.
+Findings without verified receipt keep their attribution and cannot corroborate
+another reviewer’s findings.
+
+For example, a Claude-authored change excludes `claude` from the default
+roster. In plugin tests neither `codex` nor `agy` returned a read trace.
+Even when both agreed, neither could corroborate the other’s finding.
+
+A **corroborated** finding needs evidence from at least two independent
+reviewers. In code review, any required **Parent check** must also support
+the finding. The internal reviewer must tie its finding to the source.
+The report labels assumed provider identities.
+
+The main agent checks every P0/P1 code finding and any finding used for a fix
+or verdict against the selected source. It retains contradicted claims with
+attribution and counts unchecked claims separately. Neither can drive a fix
+or verdict. One verified issue can block approval on its own.
+
+If every reviewer fails, the report says the review is incomplete and suggests
+standard mode. Switching modes requires a separate request.
 
 ## Utility Skills
 

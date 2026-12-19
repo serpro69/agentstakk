@@ -88,14 +88,24 @@ Apply the [working agreements](implementation.md#working-agreements) throughout.
 
 ## Task 5. Explain the backend change
 
-- **Status:** pending
+- **Status:** done
 - **Depends on:** Task 3
 - **Size:** M
 - **Can run in parallel with:** Task 2, Task 4
 - **Docs:** [Explain the backend change](implementation.md#5-explain-the-backend-change)
 
-- [ ] 5.1 Update both plugin READMEs and `docs/user-guide/{skills,mcp-servers}.md` for the preference, lifetime and receipt trade-off.
-- [ ] 5.2 Compare both hosts’ examples and design-review mode syntax with the workflows. Document the release dependency on Task 6 without publishing an intermediate policy.
+- [x] 5.1 Update both plugin READMEs and `docs/user-guide/{skills,mcp-servers}.md` for the preference, lifetime and receipt trade-off.
+- [x] 5.2 Compare both hosts’ examples and design-review mode syntax with the workflows. Document the release dependency on Task 6 without publishing an intermediate policy.
+
+### Execution context
+
+- 2026-12-19 · Started from clean `9a3f26a4` on `independent-reviews`. Both plugin READMEs and the skills and MCP guides still described API-first selection. [Step 5](implementation.md#5-explain-the-backend-change) follows the shared discovery protocol and [ADR 0011](../../../adr/0011-isolated-review-external-backend.md). Code review accepts the flag from Task 4. Design review retains its existing isolated mode.
+- 2026-12-19 · Release dependency under the [working agreements](implementation.md#working-agreements). Keep Tasks 1, 3 and 5 together on the feature branch until the Task 6 implementer verifies the handoff protections on actual outgoing requests and referenced files. Do not publish the broader default or this guidance separately. Task 17 checks how the implementation caller carries a preference between reviews.
+- 2026-12-19 · Compared both host examples in the READMEs and rendered skills guide with the installed code and design entries. The flag and Claude shortcut select the same code review. The design example selects only `tasks.md` through the existing mode. Checked both callers against the shared protocol, including mixed availability, an empty roster, missing CLI metadata, runtime failure and unverified receipt.
+- 2026-12-19 · Passed `make generate-kodex`, `make plugin-graph`, strict `make docs-build` with project requirements and scoped `git diff --check`. Compared the base and candidate with filtered temporary installs. Both hosts’ `agentstakk-local/kk/0.29.4` caches matched the updated READMEs and unchanged procedures. The installed reviewer definitions matched their sources.
+- 2026-12-19 · Repeated the checks after clarifying the required parent check, missing read traces, design mode notation and preference reuse when the caller supplies it. The shared protocol resolves the CLI roster even for an explicit API choice. Kept that rule and explained why the skill may still ask about providers. Fresh design probes stopped at Claude login and Codex guard trust. For native coverage, the Task 20 implementer should confirm in authenticated, trusted sessions that isolated design review of `invoices tasks` selects only the task list on each host.
+- 2026-12-19 · Inherited wording in both review skills’ **Requires** bullets describes CLI metadata as needed “for the clink path”. This slice updates the linked guides. During the Task 19 guidance pass, the implementer should clarify the summaries and check both generated entries against the shared rule that callable clink requires metadata even when an API model qualifies.
+- 2026-12-19 · The v0.29.4 internal reviewer and Claude via clink approved the revised four guides. PAL omitted Claude’s read trace. No open Task 5 findings.
 
 ## Task 6. Protect every handoff
 

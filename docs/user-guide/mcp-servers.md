@@ -5,7 +5,7 @@ The kk installer leaves MCP setup to you. Configure shared services such as Cont
 You don't need all servers to get started. Add them incrementally:
 
 1. **[Context7](https://context7.com/)** (needs API key) — up-to-date library documentation and code examples
-2. **[Pal](https://github.com/serpro69/pal-mcp-server)** (API key optional) — multi-model AI integration for code review, debugging, planning, and security audit; without an API key, isolated reviews use your installed CLIs through `clink`
+2. **[Pal](https://github.com/serpro69/pal-mcp-server)** (API key optional) — multi-model AI integration for code review, debugging, planning and security audit. Isolated reviews prefer eligible CLI clients through `clink` even when an API model is available.
 3. **[Capy](https://github.com/serpro69/capy)** (optional, configured per project) — persistent knowledge base across sessions. Install with `brew install serpro69/tap/capy`.
 
 | Server | Purpose |
@@ -112,14 +112,45 @@ Fetches current documentation for any library, framework, or SDK. Used by the **
 
 ### Pal
 
-Multi-model AI integration. Powers the external reviewers of **/kk:review-code:isolated** and **/kk:review-design:isolated** — your change gets a second, independent review from an external model (another vendor's where the roster allows) in addition to the internal reviewer. Also provides: `debug`, `planner`, `secaudit`, `testgen`, and more.
+PAL supplies external reviewers for [isolated code and design reviews](skills.md#isolated-reviews-and-external-models).
+Standard mode makes no PAL calls. PAL also offers tools such as `debug`,
+`planner`, `secaudit` and `testgen` depending on configuration.
 
-The isolated review skills choose their external backend once per review from what Pal advertises (see [Isolated reviews and external models](skills.md#isolated-reviews-and-external-models)):
+**Clink is the default even with an API key** when both backends qualify.
+Each isolated review checks PAL’s tools and calls `listmodels` once.
 
-- **API model configured** (for example a Gemini key as above) → `pal codereview`.
-- **No API model** → `pal clink`, one review per installed CLI from a vendor other than the author's. Pal ships client manifests for `claude`, `codex`, `agy` and `gemini`; the plugin treats the first three as default providers and never uses `gemini`. This needs a Pal build whose `listmodels` returns CLI metadata in every mode: commit `c73dab7d` (2026-10-23) or a release containing it. The `uvx --from git+…` launch above installs current `main`.
+- **Clink** needs the `clink` tool and at least one eligible CLI. PAL checks
+  executables at startup. Login remains unverified until the client runs.
+  The skill excludes the authoring provider and tries one client per remaining
+  provider in sequence. It recognizes `claude`, `codex` and `agy` by default
+  and skips the retired `gemini` client.
+- **API review** needs the `codereview` tool and an eligible model in the
+  catalog. It uses one model for the planning and expert steps.
 
-Pal observes CLI executables at startup and caches its client registry: restart it after changing providers or client manifests.
+When both qualify, say “Use the PAL API for this review” to select one API
+review. Without an explicit choice the skill offers that option when it can
+ask and waits for your reply before sending anything externally. Clink can
+cover more providers, but sequential calls take time and some clients return
+no read trace. On either backend, findings without evidence that the reviewer
+received both the criteria and the review target remain attributed and cannot
+corroborate another review.
+
+If only one backend qualifies, the skill uses it and reports any unavailable
+preference. If neither qualifies, it reports the gap and continues internally.
+The backend stays fixed through follow-ups, with no automatic retries or
+switches on failure. Later tasks and corrections in the same workflow reuse
+your latest explicit choice when `/kk:implement` passes it along. You can
+override it. Automatic selections set no preference. A standalone review
+starts fresh.
+
+**Minimum PAL.** Use commit `c73dab7d` (2026-10-23) or a release containing it.
+The `uvx --from git+…` examples above use the repository’s default branch.
+Restart PAL after changing providers or client manifests.
+
+When PAL advertises `clink`, look for `cli_clients` in `listmodels` even with
+an API provider configured. A verified empty roster permits an eligible API
+review. Missing metadata or failed discovery leaves the choice unresolved,
+so the skill reports the limitation and sends no external review request.
 
 **CLI read access.** Clink runs each CLI in your project root, but review criteria live in the plugin installation and the review bundle in the directory `mktemp` uses (`$TMPDIR` when set, otherwise `/tmp`; on macOS usually `/var/folders/...`). Denied reads are reported as lost coverage, never bypassed, so grant them once:
 

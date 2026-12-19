@@ -51,28 +51,36 @@ This still protects secrets. Invalid configuration is reported through `systemMe
 
 ## Isolated reviews with external models
 
-`/kk:review-code:isolated` and `/kk:review-design:isolated` add reviewers that never saw the authoring conversation: one internal sub-agent (`code-reviewer` or `design-reviewer`) plus external review through the [PAL MCP server](https://github.com/serpro69/pal-mcp-server). Standard `/kk:review-code` and `/kk:review-design` do not call PAL.
+Use `/kk:review-code --isolated HEAD~3..HEAD` or the shortcut `/kk:review-code:isolated HEAD~3..HEAD` to review the last three commits. For design documents, request the isolated mode of `/kk:review-design`. The skill uses the notation `/kk:review-design:isolated invoices tasks` to review only the task list for `invoices`. There is no separate design command.
+
+Isolated mode pairs an internal `code-reviewer` or `design-reviewer` with external reviewers through the [PAL MCP server](https://github.com/serpro69/pal-mcp-server). Standard mode stays in the current session without PAL.
 
 ### How the external backend is chosen
 
-Once per review, after the criteria and evidence are prepared and before any external call, the skill inspects PAL's advertised tools and calls `listmodels`:
+**Clink is the default when both options qualify.** It asks one CLI per eligible provider, in sequence. Each client adds to the wait, and some return no evidence of which files they read. For a single two-step `pal codereview` that may provide clearer evidence, say “Use the PAL API for this review.”
 
-| PAL state at discovery | External review |
+Each isolated review checks PAL’s tools and calls `listmodels` once. It looks for `codereview` with an eligible API model and `clink` with at least one eligible CLI client. The skill checks the CLI roster even when you request the API, so it may still ask about authorship or client mappings.
+
+| Discovery result | What happens |
 | --- | --- |
-| `codereview` available and an eligible API model configured | One `pal codereview` review (the existing two-step flow with PAL's model policy) |
-| No eligible API model (or `codereview` not advertised) and `clink` available with CLI metadata | One `pal clink` CLI review per eligible provider (roster below) |
-| No eligible API model and `clink` unavailable, or an empty roster | Internal review only, with an explicit external coverage limit |
-| Discovery fails, is ambiguous or lacks CLI metadata | No external review; the report states the coverage limit |
+| Both qualify | The skill honors your choice. Without one it defaults to clink and, when possible, asks once whether you prefer the API. |
+| Only one qualifies | The skill uses it and reports if your preferred backend was unavailable. |
+| Neither qualifies | The review continues internally and reports the lack of external coverage. |
+| Discovery fails or required information is missing | The report marks discovery unresolved. No external request goes out. |
 
-The decision is frozen for that review. A failed API review is reported as a failure and never switches to clink; run the review again to re-discover.
+The internal reviewer can start while you decide. External requests wait for your answer. The report explains which backend ran and why. Choosing the API leaves the CLI clients unused. The selected backend handles all follow-ups. A failed review is reported without automatic retry or a switch to the other backend.
+
+When `/kk:implement` passes your explicit choice to a later task or correction in the same workflow, the review reuses it unless you override it. Restate your choice if the caller lacks that context. A default or sole option sets no preference. Each review rechecks availability, and standalone reviews start fresh.
 
 ### Minimum PAL
 
-The clink path needs a PAL build whose `listmodels` returns `cli_clients` metadata in every mode: PAL commit `c73dab7d` ("Expose CLI availability in API-mode discovery", 2026-10-23) or a release containing it. Unmodified PAL 1.4.2 exposes that metadata only in provider-free mode, so with an API provider configured but no eligible model the skill reports discovery as unresolved. PAL observes CLI executables at startup: restart it after changing provider or CLI configuration.
+Use PAL commit `c73dab7d` (2026-10-23) or a release containing it. When PAL advertises `clink`, the skill needs `cli_clients` from `listmodels` **even if the API qualifies**. Missing metadata leaves discovery unresolved. A verified empty roster allows an eligible API review. Unmodified PAL 1.4.2 returns CLI metadata only in provider-free mode. Restart PAL after changing providers or CLI configuration so it can check executables again.
 
 ### Roster, providers and cost
 
-Candidates are PAL's configured CLI clients whose executable was found. The provider that authored the reviewed change (for document review, the provider that produced the documents) is excluded; one client per remaining provider is attempted exactly once; a failed client is disclosed, not retried or replaced. Each CLI review of a real change takes minutes (this plugin's own final review took 3–8 minutes per client); PAL allows up to 30 minutes per client, and your host's MCP tool timeout must permit it (Claude Code completed 8-minute calls in this feature's verification; Codex's `tool_timeout_sec` is unverified for calls that long). Cost scales with the roster: with the three shipped clients and a Claude-authored change, two CLI reviews run (`codex` and `agy`).
+The skill considers clients whose executables PAL found at startup. Login remains unverified until a request runs. For clink, the skill excludes the provider that authored the code or documents and tries one client per remaining provider once. If one client fails, the others still run. With all three shipped clients available and a Claude-authored change, that means two reviews (`codex` and `agy`).
+
+Allow time for each client. The plugin’s own final review took 3–8 minutes per CLI. PAL allows up to 30 minutes per client, and the host’s MCP tool timeout must accommodate the call. Claude Code completed 8-minute calls in that test. Codex’s `tool_timeout_sec` was unverified for calls that long.
 
 Provider identity is resolved in this order and its source is printed next to each reviewer:
 
@@ -97,7 +105,7 @@ The skill always requests PAL's `default` role; a client's model and arguments c
 
 ### Models
 
-On the API branch the skill selects the most capable available model from PAL's catalog, as before. On the clink branch it never names a model: each CLI review uses the model configured in that CLI or its PAL client manifest. The report shows the configured model when known and the returned model when the CLI reports one (`codex` and `agy` return none).
+For API review the skill selects the most capable eligible model with reasoning support. For clink, each CLI or its PAL client manifest selects the model. The report distinguishes the configured model, when known, from the model the client actually reports.
 
 ### What each CLI must be able to read
 
@@ -109,9 +117,17 @@ Clink launches each CLI with your project root as working directory, but the rev
 
 ### No-edit contract and receipt limits
 
-Every request is sent with `allow_edits=false`, and the prompt forbids edits, tests and commands that write files. This is a behavior contract, not an enforced sandbox: some clients (`agy` among them) keep their native permissions. The report records that limit and the skill never changes your permissions.
+The skill sets `allow_edits=false` on every clink request and forbids edits, tests and commands that write files. Some clients, including `agy`, retain their native permissions. The request itself cannot enforce a sandbox. The skill reports this limit and leaves your permissions unchanged.
 
-Each external reviewer is classified as requested, attempted, executed and adequately evidenced. Receipt of the criteria and source counts only when the CLI returns observable read evidence; of the verified clients only Claude returns a read trace, so `codex` and `agy` findings are kept with receipt unverified and cannot corroborate. A finding is **corroborated** only when two independent reviewers support it: an external reviewer counts only with observable receipt, the internal sub-agent counts through its source-tied report (its reads are never returned to the parent), and a corroboration resting on an assumed provider says so. With a Claude-authored change and the shipped clients no clink finding can be corroborated today: `claude` is excluded and `codex`/`agy` return no trace, so their findings stay attributed but uncorroborated. In code review the main agent also checks every P0/P1 finding, and any other finding it uses for a fix or the verdict, against the reviewed source and reports the result as a **Parent check**. Agreement between reviewers does not replace that check: a contradicted claim is kept with its attribution but is not labeled corroborated and does not drive a fix, and one source-supported finding can block on its own. Findings left unchecked are labeled and counted, and do not change the verdict. If every reviewer fails, the skill reports that isolated review did not complete and suggests standard mode instead of running it.
+The report distinguishes a request, an attempt, a completed call and a review with adequate evidence. **Receipt** requires observable evidence that the reviewer received both the criteria and the code or documents under review. The API may return file-context or embedding details. A CLI may return a read trace. Without that evidence, the reviewer’s findings remain attributed but cannot corroborate another finding.
+
+For example, on a Claude-authored change the default roster excludes `claude`. In plugin tests the remaining clients, `codex` and `agy`, returned no read traces. Even if both agreed, their findings could not count as corroborated. Check each report because PAL can omit traces for any client.
+
+**Corroboration** requires at least two independent reviewers with supporting evidence. In code review, any required **Parent check** must also support the finding. The internal reviewer must tie its finding to the source. The report labels any assumed provider identities.
+
+The main agent checks every P0/P1 code finding and any finding used for a fix or verdict against the selected source. It counts unchecked claims and keeps contradicted claims with attribution. Neither can drive a fix or verdict. One verified issue can block approval even without agreement.
+
+If every reviewer fails, the skill reports an incomplete review and suggests standard mode. It never changes modes automatically.
 
 Isolated design review applies the same selection with document framing: every reviewer applies the shared design-review criteria, implementation the documents describe is planned work rather than missing code, and the default all-documents scope and explicit `design` / `implementation` / `tasks` subsets match standard mode.
 
