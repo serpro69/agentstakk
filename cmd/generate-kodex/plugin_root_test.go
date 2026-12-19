@@ -78,8 +78,13 @@ func TestGenerateInstalledPluginRootGuidance(t *testing.T) {
 			},
 		},
 		{
-			name: "code review delegation",
+			name: "isolated code review caller",
 			path: "skills/review-code/review-isolated.md",
+			want: []string{"kk:code-reviewer", "(shared-isolated-diff-review.md)"},
+		},
+		{
+			name: "code review delegation",
+			path: "skills/review-code/shared-isolated-diff-review.md",
 			want: []string{"Expand plugin-relative checklist paths to absolute paths", "## Plugin Root"},
 		},
 		{
