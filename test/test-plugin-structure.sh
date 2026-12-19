@@ -165,6 +165,23 @@ for protocol in external-review-invocation review-evidence; do
   done
 done
 
+log_test "Standard diff review uses the shared procedure on both hosts"
+for skill in review-code; do
+  shared=shared-diff-review-process.md
+  procedure="$REPO_ROOT/klaude-plugin/skills/$skill/$shared"
+  assert_file_exists "$procedure" "Shared diff review resolves for $skill"
+  if [[ -L "$procedure" ]]; then
+    assert_equals "../_shared/diff-review-process.md" "$(readlink "$procedure")" \
+      "Standard diff review target for $skill"
+  else
+    log_fail "Not a symlink: $procedure"
+  fi
+  if ! cmp -s "$REPO_ROOT/kodex-plugin/skills/_shared/diff-review-process.md" \
+      "$REPO_ROOT/kodex-plugin/skills/$skill/$shared"; then
+    log_fail "Missing or stale Codex diff review for $skill"
+  fi
+done
+
 # Functional-review packaging: only register consumers that already exist.
 CHANGE_CONTEXT_CONSUMERS=(review-code implement)
 

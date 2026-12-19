@@ -14,6 +14,7 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[3]
 COMMON = (
     "skills/review-code/packet-preparation.md",
+    "skills/review-code/shared-diff-review-process.md",
     "skills/review-code/review-process.md",
     "skills/review-code/shared-capy-knowledge-protocol.md",
     "skills/review-code/shared-profile-detection.md",
