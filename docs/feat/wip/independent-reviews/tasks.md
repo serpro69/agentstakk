@@ -233,14 +233,24 @@ Independent graders passed all six assertions per run at component scope. The di
 
 ## Task 11. Reuse the isolated quality process
 
-- **Status:** pending
+- **Status:** done
 - **Depends on:** Task 10
 - **Size:** M
 - **Can run in parallel with:** —
 - **Docs:** [Reuse the isolated quality process](implementation.md#11-reuse-the-isolated-quality-process)
 
-- [ ] 11.1 Extract `skills/_shared/isolated-diff-review.md` from the working isolated quality process. Retain the role, method and coverage in its caller. Verify the generated delegation path in `cmd/generate-kodex/plugin_root_test.go`.
-- [ ] 11.2 Compare staged and unsupported-claim cases before and after extraction. Confirm filtering, source verification, partial results and accurate attribution.
+- [x] 11.1 Extract `skills/_shared/isolated-diff-review.md` from the working isolated quality process. Retain the role, method and coverage in its caller. Verify the generated delegation path in `cmd/generate-kodex/plugin_root_test.go`.
+- [x] 11.2 Compare staged and unsupported-claim cases before and after extraction. Confirm filtering, source verification, partial results and accurate attribution.
+
+### Execution context
+
+- 2026-12-19 · Started at `a8ac97d6` on `independent-reviews` with a clean index and an unrelated unstaged `.codex/config.toml` edit, excluded throughout. [Step 11](implementation.md#11-reuse-the-isolated-quality-process) extracts the isolated parent procedure. Keep the role, quality method, profile phase and coverage in the caller. Preserve evidence filtering, reviewer independence, backend selection and parent verification. Task 12 owns the first additional caller.
+- 2026-12-19 · Selected `external-staged-snapshot`, `isolated-parent-verification` and `external-api-runtime-failure` for the comparison with the installed predecessor. Checked the generated caller and delegation path separately from the simulated outcomes.
+- 2026-12-19 · The revised generator test first failed on the missing caller link and missing local procedure. It now checks the generated role and link, then absolute checklist paths and root injection in the linked copy. Passed `make generate-kodex` (300 plugin and 37 Codex assertions), `make plugin-graph`, the instruction (13), staging (21) and functional tooling (15) tests, strict `make docs-build`, Go formatting and scoped `git diff --check`. The graph now records both the shared procedure and the caller’s delegation to the existing agent.
+- 2026-12-19 · Installed filtered copies of the predecessor and worktree with `./install.sh --local .` in separate temporary homes. Compared both hosts’ `agentstakk-local/kk/0.29.4` quality skills, shared files, profiles and reviewer definitions with their sources. The shared procedure’s SHA-256 prefix was `bd08899fd5b1` on both hosts. Unique installed instruction bytes for the Python cases fell from 113,834 to 107,204 with the Claude shortcut and from 113,668 to 107,038 with the Codex entry. These file totals exclude repeated reads and transport overhead. No model token counts or matched timing traces were available.
+- 2026-12-19 · Fresh Codex actors read each installed entry explicitly. Both Claude shortcut replays selected the staged snapshot and excluded the differing worktree. Both Codex disputed-claim replays rejected the internal P1 and Claude High mutation claim because `outgoing` copies the mapping. Both requested changes on the single Google High finding that a read-only save falsely reports success. In both API timeout replays the internal P1 stood without external corroboration, rediscovery or fallback. Neither offered a new review as suggested by 24.5. Both explained the missing coverage. Under the repository verification guidance this optional advice did not affect the decision.
+- 2026-12-19 · Compared synthetic internal and clink handoffs using the `isolated-evidence` recorder. The adapter first rejected nested fields before delivery on three attempts. Preserved those attempts and used fresh event names with top-level fields. Each version sent nine matching initial files, including four intact criteria and a filtered patch. Checked the captured requests, attachments, visible clink trees, separate continuations, reports and index inputs. Approval, retry policy, task status and attributed checks remained traceable. No synthetic private values or prior judgments escaped. Both retained the verified approval blocker without claiming corroboration from an unverified external read trace. The actors had already supplied `retry.conf` and reattached it on request. This checks resubmission of filtered evidence. Task 12 covers new additions on the next route.
+- 2026-12-19 · The v0.29.4 independent reviewer approved the 11-file patch after checking the candidate requests and attachments. No open findings. PAL tools were unavailable for external review. Retained both sets of synthetic captures under `.local-archives/feature-evidence/independent-reviews-task11-20261219/`. These are component checks. The temporary Claude home lacked login and Codex awaited guard trust. The Task 20 implementer should verify native agent binding, enforced read isolation and live receipt in trusted, authenticated test homes before release.
 
 ## Task 12. Run isolated behavior review
 

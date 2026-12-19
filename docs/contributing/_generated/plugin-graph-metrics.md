@@ -2,25 +2,25 @@
 
 ```text
 NAME                   FAN-OUT  FAN-IN  DEPTH  TRANSITIVE
-merge-docs             2        0       -1     35
-brainstorm             10       2       -1     34
-clarify-docs           2        5       -1     34
-design                 32       15      -1     34
-document               3        8       -1     34
-implement              12       18      -1     34
-model                  12       2       -1     34
-review-architecture    6        6       -1     34
-review-behavior        5        2       -1     34
-review-code            24       30      -1     34
-review-design          8        7       -1     34
-review-spec            8        17      -1     34
-test                   3        17      -1     34
+merge-docs             2        0       -1     37
+brainstorm             10       2       -1     36
+clarify-docs           2        5       -1     36
+design                 32       15      -1     36
+document               3        8       -1     36
+implement              12       18      -1     36
+model                  12       2       -1     36
+review-architecture    6        6       -1     36
+review-behavior        5        2       -1     36
+review-code            26       30      -1     36
+review-design          8        7       -1     36
+review-spec            8        17      -1     36
+test                   3        17      -1     36
 chain-of-verification  3        3       1      2
 dependency-handling    1        16      1      1
 diff-skill             1        0       1      1
 handoff                0        1       0      0
 
-Hotspots (51):
+Hotspots (53):
   skills/review-code/  (fan-in 30)
   profiles/go/implement/  (fan-in 20)
   skills/implement/  (fan-in 18)
@@ -56,6 +56,7 @@ Hotspots (51):
   skills/brainstorm/  (fan-in 2)
   skills/model/  (fan-in 2)
   skills/review-behavior/  (fan-in 2)
+  agents/code-reviewer.md  (fan-in 1)
   agents/spec-reviewer.md  (fan-in 1)
   instructions/behavior.md  (fan-in 1)
   instructions/plugin-root.md  (fan-in 1)
@@ -69,89 +70,90 @@ Hotspots (51):
   skills/_shared/design-review-criteria.md  (fan-in 1)
   skills/_shared/document-clarity.md  (fan-in 1)
   skills/_shared/fact-flip-propagation.md  (fan-in 1)
+  skills/_shared/isolated-diff-review.md  (fan-in 1)
   skills/_shared/open-question-pass.md  (fan-in 1)
   skills/_shared/requirements-harvesting.md  (fan-in 1)
   skills/handoff/  (fan-in 1)
 
 Coupling (78):
-  skills/brainstorm/ <-> skills/merge-docs/  (34 shared)
-  skills/clarify-docs/ <-> skills/merge-docs/  (34 shared)
-  skills/design/ <-> skills/merge-docs/  (34 shared)
-  skills/document/ <-> skills/merge-docs/  (34 shared)
-  skills/implement/ <-> skills/merge-docs/  (34 shared)
-  skills/merge-docs/ <-> skills/model/  (34 shared)
-  skills/merge-docs/ <-> skills/review-architecture/  (34 shared)
-  skills/merge-docs/ <-> skills/review-behavior/  (34 shared)
-  skills/merge-docs/ <-> skills/review-code/  (34 shared)
-  skills/merge-docs/ <-> skills/review-design/  (34 shared)
-  skills/merge-docs/ <-> skills/review-spec/  (34 shared)
-  skills/merge-docs/ <-> skills/test/  (34 shared)
-  skills/brainstorm/ <-> skills/clarify-docs/  (33 shared)
-  skills/brainstorm/ <-> skills/design/  (33 shared)
-  skills/brainstorm/ <-> skills/document/  (33 shared)
-  skills/brainstorm/ <-> skills/implement/  (33 shared)
-  skills/brainstorm/ <-> skills/model/  (33 shared)
-  skills/brainstorm/ <-> skills/review-architecture/  (33 shared)
-  skills/brainstorm/ <-> skills/review-behavior/  (33 shared)
-  skills/brainstorm/ <-> skills/review-code/  (33 shared)
-  skills/brainstorm/ <-> skills/review-design/  (33 shared)
-  skills/brainstorm/ <-> skills/review-spec/  (33 shared)
-  skills/brainstorm/ <-> skills/test/  (33 shared)
-  skills/clarify-docs/ <-> skills/design/  (33 shared)
-  skills/clarify-docs/ <-> skills/document/  (33 shared)
-  skills/clarify-docs/ <-> skills/implement/  (33 shared)
-  skills/clarify-docs/ <-> skills/model/  (33 shared)
-  skills/clarify-docs/ <-> skills/review-architecture/  (33 shared)
-  skills/clarify-docs/ <-> skills/review-behavior/  (33 shared)
-  skills/clarify-docs/ <-> skills/review-code/  (33 shared)
-  skills/clarify-docs/ <-> skills/review-design/  (33 shared)
-  skills/clarify-docs/ <-> skills/review-spec/  (33 shared)
-  skills/clarify-docs/ <-> skills/test/  (33 shared)
-  skills/design/ <-> skills/document/  (33 shared)
-  skills/design/ <-> skills/implement/  (33 shared)
-  skills/design/ <-> skills/model/  (33 shared)
-  skills/design/ <-> skills/review-architecture/  (33 shared)
-  skills/design/ <-> skills/review-behavior/  (33 shared)
-  skills/design/ <-> skills/review-code/  (33 shared)
-  skills/design/ <-> skills/review-design/  (33 shared)
-  skills/design/ <-> skills/review-spec/  (33 shared)
-  skills/design/ <-> skills/test/  (33 shared)
-  skills/document/ <-> skills/implement/  (33 shared)
-  skills/document/ <-> skills/model/  (33 shared)
-  skills/document/ <-> skills/review-architecture/  (33 shared)
-  skills/document/ <-> skills/review-behavior/  (33 shared)
-  skills/document/ <-> skills/review-code/  (33 shared)
-  skills/document/ <-> skills/review-design/  (33 shared)
-  skills/document/ <-> skills/review-spec/  (33 shared)
-  skills/document/ <-> skills/test/  (33 shared)
-  skills/implement/ <-> skills/model/  (33 shared)
-  skills/implement/ <-> skills/review-architecture/  (33 shared)
-  skills/implement/ <-> skills/review-behavior/  (33 shared)
-  skills/implement/ <-> skills/review-code/  (33 shared)
-  skills/implement/ <-> skills/review-design/  (33 shared)
-  skills/implement/ <-> skills/review-spec/  (33 shared)
-  skills/implement/ <-> skills/test/  (33 shared)
-  skills/model/ <-> skills/review-architecture/  (33 shared)
-  skills/model/ <-> skills/review-behavior/  (33 shared)
-  skills/model/ <-> skills/review-code/  (33 shared)
-  skills/model/ <-> skills/review-design/  (33 shared)
-  skills/model/ <-> skills/review-spec/  (33 shared)
-  skills/model/ <-> skills/test/  (33 shared)
-  skills/review-architecture/ <-> skills/review-behavior/  (33 shared)
-  skills/review-architecture/ <-> skills/review-code/  (33 shared)
-  skills/review-architecture/ <-> skills/review-design/  (33 shared)
-  skills/review-architecture/ <-> skills/review-spec/  (33 shared)
-  skills/review-architecture/ <-> skills/test/  (33 shared)
-  skills/review-behavior/ <-> skills/review-code/  (33 shared)
-  skills/review-behavior/ <-> skills/review-design/  (33 shared)
-  skills/review-behavior/ <-> skills/review-spec/  (33 shared)
-  skills/review-behavior/ <-> skills/test/  (33 shared)
-  skills/review-code/ <-> skills/review-design/  (33 shared)
-  skills/review-code/ <-> skills/review-spec/  (33 shared)
-  skills/review-code/ <-> skills/test/  (33 shared)
-  skills/review-design/ <-> skills/review-spec/  (33 shared)
-  skills/review-design/ <-> skills/test/  (33 shared)
-  skills/review-spec/ <-> skills/test/  (33 shared)
+  skills/brainstorm/ <-> skills/merge-docs/  (36 shared)
+  skills/clarify-docs/ <-> skills/merge-docs/  (36 shared)
+  skills/design/ <-> skills/merge-docs/  (36 shared)
+  skills/document/ <-> skills/merge-docs/  (36 shared)
+  skills/implement/ <-> skills/merge-docs/  (36 shared)
+  skills/merge-docs/ <-> skills/model/  (36 shared)
+  skills/merge-docs/ <-> skills/review-architecture/  (36 shared)
+  skills/merge-docs/ <-> skills/review-behavior/  (36 shared)
+  skills/merge-docs/ <-> skills/review-code/  (36 shared)
+  skills/merge-docs/ <-> skills/review-design/  (36 shared)
+  skills/merge-docs/ <-> skills/review-spec/  (36 shared)
+  skills/merge-docs/ <-> skills/test/  (36 shared)
+  skills/brainstorm/ <-> skills/clarify-docs/  (35 shared)
+  skills/brainstorm/ <-> skills/design/  (35 shared)
+  skills/brainstorm/ <-> skills/document/  (35 shared)
+  skills/brainstorm/ <-> skills/implement/  (35 shared)
+  skills/brainstorm/ <-> skills/model/  (35 shared)
+  skills/brainstorm/ <-> skills/review-architecture/  (35 shared)
+  skills/brainstorm/ <-> skills/review-behavior/  (35 shared)
+  skills/brainstorm/ <-> skills/review-code/  (35 shared)
+  skills/brainstorm/ <-> skills/review-design/  (35 shared)
+  skills/brainstorm/ <-> skills/review-spec/  (35 shared)
+  skills/brainstorm/ <-> skills/test/  (35 shared)
+  skills/clarify-docs/ <-> skills/design/  (35 shared)
+  skills/clarify-docs/ <-> skills/document/  (35 shared)
+  skills/clarify-docs/ <-> skills/implement/  (35 shared)
+  skills/clarify-docs/ <-> skills/model/  (35 shared)
+  skills/clarify-docs/ <-> skills/review-architecture/  (35 shared)
+  skills/clarify-docs/ <-> skills/review-behavior/  (35 shared)
+  skills/clarify-docs/ <-> skills/review-code/  (35 shared)
+  skills/clarify-docs/ <-> skills/review-design/  (35 shared)
+  skills/clarify-docs/ <-> skills/review-spec/  (35 shared)
+  skills/clarify-docs/ <-> skills/test/  (35 shared)
+  skills/design/ <-> skills/document/  (35 shared)
+  skills/design/ <-> skills/implement/  (35 shared)
+  skills/design/ <-> skills/model/  (35 shared)
+  skills/design/ <-> skills/review-architecture/  (35 shared)
+  skills/design/ <-> skills/review-behavior/  (35 shared)
+  skills/design/ <-> skills/review-code/  (35 shared)
+  skills/design/ <-> skills/review-design/  (35 shared)
+  skills/design/ <-> skills/review-spec/  (35 shared)
+  skills/design/ <-> skills/test/  (35 shared)
+  skills/document/ <-> skills/implement/  (35 shared)
+  skills/document/ <-> skills/model/  (35 shared)
+  skills/document/ <-> skills/review-architecture/  (35 shared)
+  skills/document/ <-> skills/review-behavior/  (35 shared)
+  skills/document/ <-> skills/review-code/  (35 shared)
+  skills/document/ <-> skills/review-design/  (35 shared)
+  skills/document/ <-> skills/review-spec/  (35 shared)
+  skills/document/ <-> skills/test/  (35 shared)
+  skills/implement/ <-> skills/model/  (35 shared)
+  skills/implement/ <-> skills/review-architecture/  (35 shared)
+  skills/implement/ <-> skills/review-behavior/  (35 shared)
+  skills/implement/ <-> skills/review-code/  (35 shared)
+  skills/implement/ <-> skills/review-design/  (35 shared)
+  skills/implement/ <-> skills/review-spec/  (35 shared)
+  skills/implement/ <-> skills/test/  (35 shared)
+  skills/model/ <-> skills/review-architecture/  (35 shared)
+  skills/model/ <-> skills/review-behavior/  (35 shared)
+  skills/model/ <-> skills/review-code/  (35 shared)
+  skills/model/ <-> skills/review-design/  (35 shared)
+  skills/model/ <-> skills/review-spec/  (35 shared)
+  skills/model/ <-> skills/test/  (35 shared)
+  skills/review-architecture/ <-> skills/review-behavior/  (35 shared)
+  skills/review-architecture/ <-> skills/review-code/  (35 shared)
+  skills/review-architecture/ <-> skills/review-design/  (35 shared)
+  skills/review-architecture/ <-> skills/review-spec/  (35 shared)
+  skills/review-architecture/ <-> skills/test/  (35 shared)
+  skills/review-behavior/ <-> skills/review-code/  (35 shared)
+  skills/review-behavior/ <-> skills/review-design/  (35 shared)
+  skills/review-behavior/ <-> skills/review-spec/  (35 shared)
+  skills/review-behavior/ <-> skills/test/  (35 shared)
+  skills/review-code/ <-> skills/review-design/  (35 shared)
+  skills/review-code/ <-> skills/review-spec/  (35 shared)
+  skills/review-code/ <-> skills/test/  (35 shared)
+  skills/review-design/ <-> skills/review-spec/  (35 shared)
+  skills/review-design/ <-> skills/test/  (35 shared)
+  skills/review-spec/ <-> skills/test/  (35 shared)
 
 Diagnostics (1):
   cycle detected affecting: README.md, agents/architecture-reviewer.md, agents/profile-resolver.md, agents/spec-reviewer.md, commands/review-code/, profiles/go/design/, profiles/go/document/, profiles/go/implement/, profiles/go/review-code/, profiles/go/test/, profiles/java/, profiles/java/review-code/, profiles/js_ts/, profiles/js_ts/implement/, profiles/js_ts/review-code/, profiles/js_ts/test/, profiles/k8s-operator/design/, profiles/k8s/design/, profiles/k8s/document/, profiles/k8s/implement/, profiles/k8s/review-code/, profiles/k8s/review-spec/, profiles/k8s/test/, profiles/kotlin/, profiles/kotlin/implement/, profiles/kotlin/review-code/, profiles/kotlin/test/, profiles/python/, profiles/python/implement/, profiles/python/review-code/, profiles/python/test/, profiles/skill-md/review-code/, profiles/twelve-factor/, profiles/twelve-factor/design/, skills/_shared/pal-codereview-invocation.md, skills/_shared/profile-detection.md, skills/_shared/review-scope-protocol.md, skills/brainstorm/, skills/clarify-docs/, skills/design/, skills/document/, skills/implement/, skills/merge-docs/, skills/model/, skills/review-architecture/, skills/review-behavior/, skills/review-code/, skills/review-design/, skills/review-spec/, skills/test/

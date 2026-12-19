@@ -143,11 +143,15 @@ for skill in review-design; do
   fi
 done
 
-log_test "Isolated code and design reviews load both shared handoff protocols"
-for protocol in external-review-invocation review-evidence; do
+log_test "Isolated reviews load their shared procedure and handoff protocols"
+for protocol in external-review-invocation review-evidence isolated-diff-review; do
   source_file="$REPO_ROOT/klaude-plugin/skills/_shared/$protocol.md"
   assert_file_exists "$source_file" "Shared $protocol exists"
-  for skill in review-code review-design; do
+  consumers=(review-code)
+  if [[ "$protocol" != isolated-diff-review ]]; then
+    consumers+=(review-design)
+  fi
+  for skill in "${consumers[@]}"; do
     skill_dir="$REPO_ROOT/klaude-plugin/skills/$skill"
     shared="shared-$protocol.md"
     if [[ -L "$skill_dir/$shared" ]]; then

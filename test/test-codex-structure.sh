@@ -41,6 +41,10 @@ for skill in review-code review-behavior; do
   assert_file_exists "$REPO_ROOT/kodex-plugin/skills/$skill/SKILL.md" "Codex entry for $skill"
 done
 
+log_test "Isolated code review ships its local procedure in the Codex plugin"
+assert_file_exists "$REPO_ROOT/kodex-plugin/skills/review-code/shared-isolated-diff-review.md" \
+  "Codex isolated code review procedure"
+
 log_test "The standalone guard is installable beside the skills plugin"
 jq -e '[.plugins[] | select(.name == "kk-guard")] | length == 1 and
   .[0].source == {source:"local",path:"./kodex-guard"} and .[0].policy.installation == "AVAILABLE"' \
