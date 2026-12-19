@@ -9,7 +9,7 @@ description: |
 
 ## Overview
 
-Review whether the current changes achieve their intended behavior, preserve affected contracts and meet applicable delivery constraints. Apply SOLID, architecture, security, quality and removal guidance alongside that reasoning. Default to review-only output unless the user asks to implement changes.
+Review implementation quality, architecture, security and reliability. Standard mode also traces intended behavior, compatibility and delivery constraints. Isolated mode focuses on quality. Default to review-only output unless the user asks to implement changes.
 
 ## Invocation
 
@@ -25,7 +25,8 @@ In either mode, remove sensitive values from reports and indexing inputs, includ
 Before declaring the review complete, verify all outputs are delivered:
 
 - [ ] Review report presented to user
-- [ ] Intent, scope/baselines, inspected behavior, applicable compatibility conclusions and evidence limits reported
+- [ ] Intent, selected base and candidate, inspected scope and evidence limits reported
+- [ ] Standard mode includes behavior and compatibility conclusions. Isolated mode identifies quality coverage and the omitted dedicated behavior and security/privacy reviews.
 - [ ] P0/P1 systemic findings indexed as `kk:review-findings` (skip if no qualifying findings)
 - [ ] Required next steps handled, or clean review closed without proposing new work
 
@@ -33,7 +34,7 @@ Indexing is owned by this skill — callers (e.g., `/kk:implement`) do NOT dupli
 
 ## Isolated Mode
 
-The isolated workflow delegates to an independent `code-reviewer` and uses the shared external-review protocol to select the external backend once per review. The parent checks consequential findings against the reviewed source, attributes each finding and highlights corroborated findings.
+The isolated workflow gives the independent `code-reviewer` and external reviewers the same [quality method](quality-review.md) and selected checklists. It selects the external backend once per review. The parent checks consequential findings against the reviewed source, attributes each finding and highlights corroborated findings.
 
 - **Cost**: Higher (sub-agent + one or more external reviews + focused parent verification); clink cost scales with the roster size
 - **Isolation**: Use fresh reviewer conversations. Report any exposure to earlier judgments and exclude affected claims from corroboration.

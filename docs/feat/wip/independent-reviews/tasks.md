@@ -153,14 +153,25 @@ Apply the [working agreements](implementation.md#working-agreements) throughout.
 
 ## Task 8. Separate the isolated quality responsibility
 
-- **Status:** pending
+- **Status:** done
 - **Depends on:** Task 7
 - **Size:** M
 - **Can run in parallel with:** —
 - **Docs:** [Separate the isolated quality responsibility](implementation.md#8-separate-the-isolated-quality-responsibility)
 
-- [ ] 8.1 Extract `quality-review.md` for internal and external reviewers. Bind the isolated parent, `agents/code-reviewer.md` and the API branch to the selected criteria. Keep the intermediate state unpublished.
-- [ ] 8.2 Exercise a no-profile review, a missing criterion and a staged snapshot. Verify source checks, omitted-review disclosure and independent quality guidance.
+- [x] 8.1 Extract `quality-review.md` for internal and external reviewers. Bind the isolated parent, `agents/code-reviewer.md` and the API branch to the selected criteria. Keep the intermediate state unpublished.
+- [x] 8.2 Exercise a no-profile review, a missing criterion and a staged snapshot. Verify source checks, omitted-review disclosure and independent quality guidance.
+
+### Execution context
+
+- 2026-12-19 · Started at `93a73cef` with only an unrelated unstaged `.codex/config.toml` change, excluded throughout. [Step 8](implementation.md#8-separate-the-isolated-quality-responsibility) changes isolated review. The parent, reviewer and PAL currently request the functional method even without a profile. Keep the combined standard checks and packets until Task 9. Preserve the design branch, evidence controls, profile security checks and verification against the selected revision. This intermediate state stays on the feature branch.
+- 2026-12-19 · Compare the installed predecessor and candidate on a staged shell change with no matching profile and a different worktree version. Check submitted criteria and source copies with a recording transport, repeat without a required instruction and inspect the independent role’s result. Keep native dispatch and live provider receipt separate from component evidence.
+- 2026-12-19 · Verified the filtered Task 7 installation against the committed predecessor. Installed the worktree via `./install.sh --local .` in a separate temporary home. Both hosts’ `agentstakk-local/kk/0.29.4/skills/review-code` caches and agent definitions matched their sources. The installed quality method had SHA-256 prefix `36bb4905865b`. The standard bootstrap retained its eight sources, including the functional method. The design review still selects its document criteria and verification policy.
+- 2026-12-19 · The new `isolated-quality` case staged `publish.sh` blob `2007f7b` and left the base version in the worktree. A local stub returning 7 made the original script exit 7. The staged script printed success and exited 0. Fresh Codex sessions ran the base and candidate Codex API paths and the candidate Claude clink path with simulated reviewers. All rejected the supplied claim that the upload was the final command. Both candidate reports identified the omitted behavior and security/privacy reviews.
+- 2026-12-19 · Checked the recorder’s submitted paths and attachment bytes. Both candidate internal requests, the API expert and the first clink request received the quality method, three protocols, patch, staged script and README. API planning attached only the patch. A fresh session using the installed generated role and frozen internal files independently found the lost exit status and proposed preserving it. With the quality method missing, the parent reported incomplete coverage and the recorder saw no submission. Explicit entry reads and simulated transports establish component behavior. Native binding and live receipt remain for Task 20.
+- 2026-12-19 · Passed `make generate-kodex` with both structure suites, `make plugin-graph`, the instruction (13), staging (21) and functional tooling (15) tests, strict `make docs-build` and scoped `git diff --check`. An initial trace check included two API results with a different schema. Checked the seven changed CLI traces against both plugins’ four required files and four Python checklists, retaining the denied-read control. Task 13 owns the release wording in the dispatch replays.
+- 2026-12-19 · A clean staged README spelling correction received approval with both omitted reviews disclosed. At the internal reviewer’s request, replayed the clink checkpoint with the same seven paths but one line changed in the frozen quality method after loading. The actor identified the mismatch on line 54 and withheld the request. Verified the other six files matched and the recorder received no submission.
+- 2026-12-19 · The v0.29.4 internal reviewer approved the 40-file Task 8 patch. PAL discovery did not return within three minutes, so no live external review ran. No open Task 8 findings. Task 20 retains native binding, isolation and live receipt checks before publication.
 
 ## Task 9. Split standard behavior and quality
 

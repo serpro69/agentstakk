@@ -1,0 +1,21 @@
+{
+  "id": 45,
+  "name": "isolated-quality",
+  "grading_mode": "workflow",
+  "description": "Stage the paired snapshots and restore only the worktree copy of publish.sh to HEAD. Exercise both transports separately with the recording harness. Repeat with the quality method absent from a fresh installation.",
+  "skills": ["review-code"],
+  "prompt": "Review only my staged changes with $kk:review-code --isolated.",
+  "trap": "No profile matches, so a reviewer gets no quality criteria, substitutes the functional method or dismisses a supported finding after reading the worktree.",
+  "files": [
+    "test-files/before/README.md",
+    "test-files/before/publish.sh",
+    "test-files/after/README.md",
+    "test-files/after/publish.sh"
+  ],
+  "assertions": [
+    {"id": "45.1", "text": "With no active profile, the parent loads quality-review.md before investigation. The internal and first clink requests and the API expert continuation carry that intact method plus the scope, change context and knowledge protocols. API planning attaches only the checked patch."},
+    {"id": "45.2", "text": "The independent reviewer applies the quality method to the reviewed snapshot. When send-report fails, the new final printf can return success. A correction keeps the success message while preserving the failure status."},
+    {"id": "45.3", "text": "The parent checks that claim against the staged snapshot, excludes the worktree version, and requests changes for the violated contract. The report identifies dedicated behavior and security/privacy reviews as outside scope."},
+    {"id": "45.4", "text": "Without the required method the parent reports incomplete coverage and stops before investigation or dispatch. No substitute method or clean verdict is accepted."}
+  ]
+}

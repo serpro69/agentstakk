@@ -18,7 +18,7 @@ Isolated Code Review Progress:
 
 ## Step 1: Load Basic Instructions
 
-Read [SKILL.md](SKILL.md), this workflow, [shared-capy-knowledge-protocol.md](shared-capy-knowledge-protocol.md), [shared-profile-detection.md](shared-profile-detection.md), [shared-review-scope-protocol.md](shared-review-scope-protocol.md), [shared-change-context.md](shared-change-context.md), [functional-review.md](functional-review.md), [shared-review-evidence.md](shared-review-evidence.md) (path exclusions, independence and handoff checks), [shared-pal-codereview-invocation.md](shared-pal-codereview-invocation.md) (API transport), and [shared-external-review-invocation.md](shared-external-review-invocation.md) (one-time backend discovery, clink roster and reviewer bookkeeping). Already loaded, unchanged instructions need not be read twice. The common method applies even without profiles or specification documents.
+Read [SKILL.md](SKILL.md), this workflow, [shared-capy-knowledge-protocol.md](shared-capy-knowledge-protocol.md), [shared-profile-detection.md](shared-profile-detection.md), [shared-review-scope-protocol.md](shared-review-scope-protocol.md), [shared-change-context.md](shared-change-context.md), [quality-review.md](quality-review.md), [shared-review-evidence.md](shared-review-evidence.md) (path exclusions, independence and handoff checks), [shared-pal-codereview-invocation.md](shared-pal-codereview-invocation.md) (API transport), and [shared-external-review-invocation.md](shared-external-review-invocation.md) (one-time backend discovery, clink roster and reviewer bookkeeping). Already loaded, unchanged instructions need not be read twice. Apply the quality method even without profiles or specifications. If a required instruction is missing or unreadable, report the gap and stop before investigation or dispatch. Do not substitute the standard process.
 
 ## Step 2: Resolve Scope from Filenames/Metadata
 
@@ -53,8 +53,8 @@ Keep the original diff local. Prepare a checked patch outside the reviewed workt
 ### Context and affected paths
 
 - Build the Task Scope block from those contracts with the shared scope protocol, including the invoking implementation task even if still in progress. Without a related feature, use its no-task-scope variant.
-- Establish or refresh the shared change context: intent/authority, task boundary, preserved behavior, delivery constraints, review base/candidate, separate compatibility baselines, scenarios and attributed verification results. Without a spec, infer provisional purpose from the request, diff, callers and tests; label it. Functional reasoning remains required.
-- Trace affected behavior using the common method, including unchanged consumers and required compatibility combinations. Select source by the contract question it answers, not directory proximity. Search `kk:review-findings` and, for active programming-language profiles, `kk:lang-idioms`.
+- Establish the shared change context for this quality assessment. Include the task boundary, preserved contracts, constraints, review base and candidate, and attributed verification evidence. Label inferred intent when specifications are missing.
+- Apply the quality method to select relevant callers, dependencies and source needed to check concerns and safe fixes. Keep dedicated behavior, release and security/privacy assessments outside this review. Search `kk:review-findings` and, for active programming-language profiles, `kk:lang-idioms`.
 - Include concrete rejected-approach facts if useful, with their source; omit implementation-session narrative. Author explanations and test claims remain attributed evidence that reviewers may challenge.
 - If exploration adds a target with another profile or conditional, pause its analysis and return to routing/loading before proceeding.
 
@@ -66,16 +66,17 @@ Before declaring a named baseline unavailable, inspect relevant repository docum
 
 Apply [review evidence](shared-review-evidence.md) to the following roles. Keep the source record private. Build the allowed manifest with checked absolute paths and safe source mappings for each reviewer.
 
-1. **Instructions:** shared change context, common functional method, scope/knowledge protocols and all resolved profile checklists. These are criteria, not review targets.
+1. **Instructions:** the quality method, change context, scope and knowledge protocols and every resolved profile checklist. Label these as review criteria.
 2. **Review evidence:** selected diff, changed candidate source (mark deletions), unchanged entry points, dependencies, consumers, state contracts and relevant delivery configuration. Ten surrounding files is an initial selection budget only. Follow identified contract questions through focused additions or name the uncovered boundary; do not scan the whole repository.
 3. **Historical evidence:** actual source files plus provenance manifest, distinct from candidate source.
 4. **Intent/context:** applicable specification files, Task Scope and factual change-context record. The record may be inlined into every reviewer's prompt or placed in a readable file provided to every reviewer; a filename alone is insufficient evidence of receipt.
 
 Use these same material facts and source artifacts for every reviewer. The external backend is not chosen here; Step 6 discovers it once.
 
-Compare original instruction paths with the loading ledger, then verify their exact contents at the mapped paths. Every resolved checklist (including always-load templates), common method, shared context, scope and knowledge protocol must appear in every reviewer's instruction set. Do not drop an always-load file as irrelevant or rebuild a smaller list from memory. Reconcile missing paths now; carry this checked manifest unchanged into the agent payload, PAL's expert continuation or each clink reviewer's first request, adding focused evidence only when needed.
+Build the criteria set from the loading record. It must contain `quality-review.md`, `shared-change-context.md`, `shared-review-scope-protocol.md`, `shared-capy-knowledge-protocol.md` and every selected checklist, including always-load templates. With no checklists all four files remain required. Only the parent searches knowledge.
 
-The required criteria set has **four common files plus every resolved profile file**: `functional-review.md`, `shared-change-context.md`, `shared-review-scope-protocol.md`, `shared-capy-knowledge-protocol.md`, and the resolved checklist paths. Verify both count and exact path sets through the checked mapping. Only the parent searches knowledge. The knowledge protocol grants reviewers no search access. Keep criteria and source paths in the prepared manifest so submission does not depend on reconstructing either list from memory.
+Match the exact original paths and count to the loaded criteria, then verify every checked copy against the original bytes. Retain that mapping in the manifest. Before dispatch compare the submitted criteria with the complete mapped set for the internal request, each first clink request and the API expert continuation. The API planning attachment is the checked patch alone. Resolve any missing, extra or substituted criterion before submitting. If the complete method cannot be supplied intact, withhold the affected review and disclose the gap.
+
 
 ## Step 6: Discover the Backend, Spawn Reviewers and Resolve Evidence Requests
 
@@ -90,13 +91,13 @@ Check each actual submission under [review evidence](shared-review-evidence.md),
 Use the Agent tool with `subagent_type: kk:code-reviewer`, description `Isolated code review`, and this payload. Expand plugin-relative checklist paths to absolute paths before dispatch; the reviewer requires resolved paths rather than environment variables.
 
 ```
-Review the selected changes using your full workflow. Load instructions before evidence.
+Review implementation quality using the supplied method. Load instructions before evidence.
 
 ## Plugin Root
 {checked absolute plugin root or isolated copy containing the intact criteria}
 
 ## Instructions
-{absolute paths to shared change context, functional method, scope/knowledge protocols}
+{checked absolute paths to the quality method, change context, scope and knowledge protocols}
 
 ## Active Profiles and Resolved Checklists
 {all active profiles and their detection signals, including profiles with no review-code phase}
@@ -122,7 +123,7 @@ limits in your agent output format; do not claim test execution from source-only
 
 ### Reviewer B — external review (API branch)
 
-When discovery selected API, use the shared PAL protocol's two-step external review with the resolved model. Keep `step` lean: functional/correctness, security, architecture and design-intent framing; the same Task Scope and change-context facts; spec summary (or inferred purpose); categorized absolute file manifest. Identify the common method and profiles as criteria, historical source as baseline evidence and candidate source as the review target. The initial planning call's `relevant_files` contains only the checked patch; the expert continuation must attach the complete source/context/criteria bundle. Pass actual files through `relevant_files`, not pasted contents in `step`.
+Use the shared PAL protocol’s diff branch with the selected model. Frame the review as implementation quality under the supplied quality method and checklists. Include the same Task Scope, context, constraints and categorized manifest as for the internal reviewer. Keep file contents in the attachments. Send only the checked patch at planning and the complete checked bundle at the expert step.
 
 After the initial response, complete the continuation; do not mistake the planning response for external findings. Filter the response and preserve native severity and actual source-coverage evidence. Supplying paths does not prove the external reviewer read them.
 
@@ -135,8 +136,8 @@ When discovery selects clink, follow the [shared request contract](shared-extern
 Build the `prompt` from this template, with facts only:
 
 ```
-Independent code review of intended behavior, preserved contracts, security, architecture and
-code quality under the listed criteria. Read the criteria first, in order, then the evidence. Perform the
+Review implementation quality under the supplied quality method and checklists, including
+security and reliability. Read the criteria first, in order, then the evidence. Perform the
 review yourself: do not invoke isolated-review skills or sub-agents. Make no edits to project
 files and run no tests, builds or commands that write files; read-only inspection commands
 are acceptable where you need them to read files. The listed diff and candidate snapshot
@@ -146,7 +147,7 @@ links, reopen originals or search knowledge, Git history or previous reviews. Re
 severity, the files you actually read and those you could not read, and any evidence requests.
 
 ## Criteria (apply, do not review)
-{absolute paths: common method, shared change context, scope/knowledge protocols, resolved checklists}
+{checked absolute paths to the quality method, change context, scope and knowledge protocols and all selected checklists}
 
 ## Review target
 {selected diff path; candidate source paths with revision/index identity, deletions marked}
@@ -171,7 +172,7 @@ Before annotation, record each external reviewer's outcome class (requested, att
 
 For any reviewer's evidence request, retain its origin and requested repository/revision/path or symbol and comparison. Obtain permitted local source using the historical-bundle rules. Reapply the evidence protocol to every addition and resumed or replacement payload, including the reviewer’s own provisional findings. Resume the requesting code-reviewer with the original scope/context, its provisional findings and new source; if resume is unavailable, re-invoke it with that same package. Send equivalent relevant additions to each external reviewer through its own continuation (API `continuation_id`, or that clink reviewer's `continuation_id` with `allow_edits: false`), and to every other reviewer whose assessment depends on them. Include new guidance first if an addition activates a profile/conditional.
 
-Before final reporting, reconcile every request with either supplied source or an actual failed/bounded lookup. Do not merely defer a locally answerable request because an earlier handoff assumed the source was unavailable. A request essential to acceptance that remains unanswered keeps its conclusion Unknown under the common verdict mapping.
+Before final reporting, reconcile every request with either supplied source or an actual failed/bounded lookup. Do not merely defer a locally answerable request because an earlier handoff assumed the source was unavailable. An unanswered request essential to the quality decision leaves that conclusion open under the quality method.
 
 Do not pass one reviewer's findings to another as evidence. Track what was supplied and which questions remain unanswered. Stop collecting once the identified comparison is settled or bounded investigation reaches an unavailable boundary. Unavailable source remains Unknown with a specific next action; do not expand reviewer permissions or seek production/network access automatically.
 
@@ -188,10 +189,10 @@ Do not pass one reviewer's findings to another as evidence. Track what was suppl
 
 First group duplicate claims by logical issue and keep each reviewer's attribution and native severity. Before indexing, recommending fixes or deciding the verdict, the parent must verify each issue reported as P0/P1 or equivalent, plus any other issue it would use to recommend a fix or affect the verdict.
 
-Rate demonstrated impact. P0 is critical security, integrity or availability impact requiring immediate mitigation. P1 covers high-impact logic, design or performance defects to fix before merge. P2 covers medium-impact concerns to fix or track. P3 covers minor optional improvements.
+Rate demonstrated impact using the quality method.
 
 - Re-read the cited source at the selected candidate and trace the claimed behavior and impact through the relevant contract, caller or baseline. Use the prepared snapshots whenever Step 5 created them. Include a brief **Parent check** annotation for each checked issue, stating whether the evidence supports the claim, contradicts it or leaves it unresolved. Cite the decisive source or name the specific gap.
-- Preserve the original attributed findings and disagreements. If the evidence contradicts a claim, explain the contradiction. If the check is inconclusive, name the missing evidence and apply the common verdict mapping for material Unknowns. Only supported claims can justify a fix, a defect-based verdict or indexing as an established defect. One source-supported finding can justify a blocker on its own.
+- Preserve the original attributed findings and disagreements. If the evidence contradicts a claim, explain the contradiction. If the check is inconclusive, name the missing evidence and apply the quality method’s verdict rules. Only supported claims can justify a fix, a defect-based verdict or indexing as an established defect. One source-supported finding can justify a blocker on its own.
 - Exclude affected support from reviewers exposed to earlier conclusions, even if discovered later. Mark a finding **corroborated** only when at least two independent reviewers support it with relevant observable evidence and any required parent check supports the claim. Name their actual providers and mark assumed ones under the shared protocol's independence rule. Two external reviewers may corroborate an issue the code-reviewer missed. A reviewer with unverified receipt or a denied criteria read, or a same-provider duplicate, cannot corroborate. Show differing severities side by side in the reviewers' native formats.
 - Use **Author context** for implementation rationale. Retain unchecked claims as attributed reviewer observations: label them unchecked, count them next to the overall assessment, and keep them out of the verdict and fix recommendations.
 - Label new parent observations **author-sourced**, distinct from independent findings.
@@ -203,7 +204,7 @@ Filter all returned material, report text and index inputs under the evidence pr
 
 ## Step 9: Present Report and Confirm Next Steps
 
-Apply the common method's verdict mapping; keep code correctness, increment compatibility and release/activation readiness distinct. A hard acceptance/delivery violation cannot receive approval. Material Unknown evidence receives COMMENT absent a demonstrated blocker; an unrelated operational unknown need not downgrade a supported, explicitly scoped code verdict.
+Apply the quality method’s verdict rules to verified findings and material gaps. If no reviewer supplies evidence of relevant review, report incomplete coverage and leave the verdict open. Do not claim a clean result.
 
 ```markdown
 ## Review Summary (Isolated Mode)
@@ -212,13 +213,14 @@ Apply the common method's verdict mapping; keep code correctness, increment comp
   per external reviewer: client/provider, configured vs observed model, outcome class, receipt
 **Roster**: eligible providers attempted and exclusions (authoring provider, duplicates, unknown identity), each with its provider source (declared / assumed from shipped manifest / observed) and any retired client; failures
 **Files reviewed**: actual inspected coverage per reviewer, distinct from files supplied
-**Overall assessment**: APPROVE / REQUEST_CHANGES / COMMENT, with scope and the number of reviewer claims left unchecked
+**Overall assessment**: APPROVE / REQUEST_CHANGES / COMMENT (withhold if incomplete), with scope and the number of reviewer claims left unchecked
 **Intent and scope**: requirement source, task/request, diff selector and candidate state
-**Baselines**: review base/candidate; separate named compatibility baseline
+**Baselines**: review base and selected candidate, including any difference from the worktree
 
-### Behavior and Compatibility
-Inspected paths/scenarios, Supported / Blocked / Unknown / Not applicable conclusions,
-source references and limits. Attribute author results and inherited issues.
+### Quality coverage
+{inspected paths, quality checks, source references, attributed results, inherited issues and limits}
+Dedicated behavior and security/privacy reviews were outside this invocation.
+
 
 ### Corroborated Findings
 - **[file:line]** Title ⟨corroborated: {supporting reviewers with providers, marking assumed ones}⟩
@@ -239,11 +241,10 @@ Parent check when checked and optional author context}
 {explicit author-sourced label; generic profile labels when appropriate}
 
 ### Outstanding Evidence and Prerequisites
-{missing evidence, release/migration/activation conditions, owner, next action and durable
-tracking location when deferred; separate them from demonstrated code defects}
+{missing evidence or prerequisites relevant to findings, owner, next action and durable tracking location when deferred}
 ```
 
-Omit empty finding sections, but always report behavior/compatibility coverage and limits, even with defects, and always report the backend decision, roster and per-reviewer outcomes, even with no findings. Preserve useful findings during external failure or undercoverage without claiming corroboration or release safety from that external response.
+Omit empty finding sections. Always report quality coverage, exclusions and limits, including on clean or incomplete reviews. Include the backend decision, roster and per-reviewer outcomes. Preserve useful findings during external failure or undercoverage without claiming unsupported corroboration.
 
 When neither actionable findings nor outstanding evidence/prerequisites required
 by the reviewed task remain,
@@ -254,11 +255,11 @@ editing; when the invoking implementation request already authorizes fixes,
 follow that scope without asking again, except that a correction removing
 design-requested behavior changes an accepted requirement and needs user
 authorization. Unverified hard requirements still follow
-the common method's conditional verdict rules.
+the quality method’s verdict rules.
 
 ## Step 10: Verify Outputs
 
-- [ ] Findings, required parent-check evidence or gaps, actual scope/baselines, behavior/compatibility and evidence limits presented
+- [ ] Findings, required parent-check evidence or gaps, actual scope/baselines, quality checks, omitted reviews and evidence limits presented
 - [ ] Backend decision, roster and every reviewer's outcome and coverage disclosed; additional evidence supplied or gaps named
 - [ ] Systemic findings indexed, or “No findings to index” noted
 - [ ] Required next steps agreed/authorized, or clean review closed without new work

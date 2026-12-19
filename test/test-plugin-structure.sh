@@ -572,6 +572,8 @@ assert_file_exists "$REPO_ROOT/kodex-plugin/skills/_shared/change-context.md" \
   "Generated change-context source exists"
 assert_file_exists "$REPO_ROOT/kodex-plugin/skills/review-code/functional-review.md" \
   "Generated functional-review method exists"
+assert_file_exists "$REPO_ROOT/kodex-plugin/skills/review-code/quality-review.md" \
+  "Generated quality-review method exists"
 for skill in "${CHANGE_CONTEXT_CONSUMERS[@]}"; do
   if cmp -s "$REPO_ROOT/kodex-plugin/skills/_shared/change-context.md" \
     "$REPO_ROOT/kodex-plugin/skills/$skill/shared-change-context.md"; then
