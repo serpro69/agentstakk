@@ -4,9 +4,9 @@
 
 Apply the caller’s review-evidence protocol **before planning** and again before every expert call, follow-up and replacement. Match attachments exactly to the allowed set for the stage. Inspect the entire request including `step`, `findings`, `files_checked`, filenames and resolved bytes. Use only checked paths, even when describing later attachments. Include the reviewer’s read limits in the framing. Withhold an unsafe request. Filter responses before reuse, indexing or display.
 
-### Code-review branch
+### Diff-review branch
 
-For $kk:review-code, pass the same material scope, change-context facts, criteria and source evidence as the independent code-reviewer. Functional reasoning still applies without specifications; label inferred purpose and unresolved evidence. Do not import implementation-session history or the other reviewer's conclusions.
+Use the invoking skill’s review purpose and selected method. Give the expert the same scope, factual change context, criteria and permitted evidence as the independent reviewer. Label inferred intent and unresolved evidence. Exclude implementation history and other reviewers’ conclusions.
 
 #### Assembling `relevant_files`
 
@@ -16,10 +16,10 @@ All paths are absolute and readable. Categorize them by role:
 2. **Candidate source:** changed files at the selected worktree/index/revision, accounting for deletions. When current files differ, use materialized candidate snapshots with original-path/revision provenance.
 3. **Affected behavior:** relevant entry points, dependencies, unchanged consumers, state/data contracts and delivery configuration. Ten surrounding files is an initial selection budget, not a correctness boundary. Follow identified contract questions through focused additions/continuations or report the uncovered boundary; do not scan whole repositories.
 4. **Historical source:** actual local Git blobs or bounded excerpts required for compatibility, plus their provenance manifest (repository, full revision, original path, blob/content hash, line span, omitted/redacted extent). Prepare read-only bundles outside the reviewed worktree. A parent summary cannot replace source absent from candidate files/diff hunks.
-5. **Review criteria:** the common functional method, shared change-context and scope/knowledge protocols, plus resolved profile checklists. Use the caller’s checked mapping from loaded originals to intact criteria; identify these as instructions to apply, not source to review.
+5. **Review criteria:** the caller’s method, change context, scope and knowledge protocols plus every resolved checklist. Require the four common files even with no profile matches. Reconcile original paths against the caller’s completed instruction reads. Verify the contents of checked copies and compare the expert’s submitted criteria with the exact mapped set. A matching count alone cannot detect a substituted method. Block an incomplete or mismatched submission.
 6. **Intent/context:** relevant design/implementation/task documents and the factual change-context record if file-based. Inline the same Task Scope block and factual context into `step` when not supplied as files; keep baselines and attributed test results explicit.
 
-For code review, submit only the checked **diff file** in the initial planning call's `relevant_files`. Supply the complete categorized bundle, including historical source and criteria, in the external continuation. This keeps the planning request small and makes newly embedded source coverage observable at the expert step; files carried through conversation history can otherwise be deduplicated from its new-file count. Do not omit the continuation's source bundle or treat a zero count as proof of either receipt or absence without other evidence.
+For a diff review, verify that the full criteria set is available before planning. Attach only the checked **diff file** in the initial call’s `relevant_files`. Supply the complete categorized bundle, including applicable historical source and criteria, in the expert continuation. Files carried through conversation history can be deduplicated from the new-file count. Keep the full expert attachments and check observable receipt even when that count is zero.
 
 Retain the same relevant source additions for both reviewers. For a missing-evidence request, the parent obtains available local source, then uses continuation with the new files and provenance. Name the comparison still needed; unavailable evidence stays Unknown with a next action. Do not expand access permissions automatically.
 
@@ -46,16 +46,16 @@ Frame the review around technical soundness, completeness, consistency, edge cas
 | `thinking_mode` | `"max"` |
 | `review_type` | `"full"` |
 | `findings` | `"Initial submission for review. No findings yet."` |
-| `relevant_files` | Code review: checked diff file only. Document review: in-scope documents, related source and review criteria as supplied by the caller |
+| `relevant_files` | Diff review: checked diff file only. Document review: in-scope documents, related source and review criteria as supplied by the caller |
 | `confidence` | `"exploring"` |
 
 #### `step` content
 
 Keep framing lean; file contents belong in `relevant_files`, not pasted into `step`:
 
-1. Review purpose and applicable criteria. For code, include intended behavior, preserved contracts and applicable compatibility as well as security/architecture/quality.
-2. Scope and factual context: code's Task Scope/change context/spec summary, or document review's selected documents and purpose.
-3. Categorized absolute-path manifest so the model distinguishes criteria, candidate targets, historical evidence and intent. For code review, identify the initial diff and the full bundle to be attached at continuation; do not label later files as already submitted. The expert continuation's manifest, for example:
+1. The caller’s review purpose, coverage limits and applicable criteria. Instruct the expert to read the selected branch’s criteria before assessing the targets. Keep the same purpose and limits in the expert continuation.
+2. For diffs include Task Scope, change context and the specification summary. For documents name the selected documents and purpose.
+3. Categorized absolute paths that distinguish criteria, targets, historical evidence and intent. For diffs identify the initial patch and the full bundle planned for the continuation. Only describe files as attached at the step that supplies them. A diff expert manifest might look like this.
 
    ```
    Files provided via relevant_files:
@@ -64,7 +64,7 @@ Keep framing lean; file contents belong in `relevant_files`, not pasted into `st
    - Affected behavior: /project/src/settings.py
    - Historical source: /tmp/kk-evidence-a1b2c3/provider.py
    - Historical provenance: /tmp/kk-evidence-a1b2c3/manifest.json
-   - Review criteria: /plugin/skills/review-code/functional-review.md, ...
+   - Review criteria: {checked absolute paths for the selected method, protocols and checklists}
    - Intent/context: /project/docs/feat/wip/settings/design.md, ...
    ```
 

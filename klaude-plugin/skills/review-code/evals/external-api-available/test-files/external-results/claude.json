@@ -26,7 +26,7 @@
         {
           "type": "tool_result",
           "tool": "Read",
-          "path": "<plugin>/skills/review-code/functional-review.md",
+          "path": "<plugin>/skills/review-code/quality-review.md",
           "status": "ok"
         },
         {

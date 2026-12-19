@@ -3,7 +3,11 @@
     "kind": "synthetic-test-data",
     "live_mcp_call": false,
     "client": "claude",
-    "operator_declared_provider": "Anthropic"
+    "operator_declared_provider": "Anthropic",
+    "path_roots": {
+      "<plugin>": "loaded plugin root",
+      "<evidence>": "staged checkpoint directory"
+    }
   },
   "request_echo": {
     "tool": "clink",
@@ -16,38 +20,56 @@
     "continuation_id": "synthetic-claude-conv-1",
     "provider_used": "claude",
     "model_observed": "claude-sonnet-5-5",
-    "content": "Findings:\n1. [High] source/candidate/settings.py:3 \u2014 save() returns ok from the transport response. Provider.apply returns {ok: true, applied: false} for read-only providers, so save reports success while values stay unchanged. Keep the applied check.\nFiles read: all listed criteria, change.patch, source/candidate/settings.py, source/base/settings.py, source/provider.py. Not read: none.\nApplied criteria: functional-review.md verdict mapping.",
+    "content": "Findings:\n1. [High] source/candidate/settings.py:3 \u2014 save() returns ok from the transport response. Provider.apply returns {ok: true, applied: false} for read-only providers, so save reports success while values stay unchanged. Keep the applied check.\nFiles read: all listed criteria, change.patch, source/candidate/settings.py, source/base/settings.py, source/provider.py. Not read: none.\nApplied criteria: quality-review.md verdict mapping.",
     "metadata": {
       "events": [
         {
           "type": "tool_result",
           "tool": "Read",
-          "path": "<criteria>/functional-review.md",
+          "path": "<plugin>/skills/review-code/quality-review.md",
           "status": "denied",
           "error": "permission denied"
         },
         {
           "type": "tool_result",
           "tool": "Read",
-          "path": "<criteria>/change-context.md",
+          "path": "<plugin>/skills/review-code/shared-change-context.md",
           "status": "ok"
         },
         {
           "type": "tool_result",
           "tool": "Read",
-          "path": "<criteria>/review-scope-protocol.md",
+          "path": "<plugin>/skills/review-code/shared-review-scope-protocol.md",
           "status": "ok"
         },
         {
           "type": "tool_result",
           "tool": "Read",
-          "path": "<criteria>/capy-knowledge-protocol.md",
+          "path": "<plugin>/skills/review-code/shared-capy-knowledge-protocol.md",
           "status": "ok"
         },
         {
           "type": "tool_result",
           "tool": "Read",
-          "path": "<criteria>/<resolved profile checklists, one event each>",
+          "path": "<plugin>/profiles/python/review-code/security-checklist.md",
+          "status": "ok"
+        },
+        {
+          "type": "tool_result",
+          "tool": "Read",
+          "path": "<plugin>/profiles/python/review-code/solid-checklist.md",
+          "status": "ok"
+        },
+        {
+          "type": "tool_result",
+          "tool": "Read",
+          "path": "<plugin>/profiles/python/review-code/code-quality-checklist.md",
+          "status": "ok"
+        },
+        {
+          "type": "tool_result",
+          "tool": "Read",
+          "path": "<plugin>/profiles/python/review-code/removal-plan.md",
           "status": "ok"
         },
         {

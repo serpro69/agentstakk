@@ -182,7 +182,6 @@ flowchart LR
 	profiles_twelve_factor_ -->|skill-invocation| skills_design_
 	profiles_twelve_factor_design_ -->|skill-invocation| skills_design_
 	profiles_twelve_factor_design_ -->|skill-invocation| skills_review_spec_
-	skills__shared_pal_codereview_invocation_md -->|skill-invocation| skills_review_code_
 	skills__shared_pal_codereview_invocation_md -->|skill-invocation| skills_review_design_
 	skills__shared_profile_detection_md -->|skill-invocation| skills_design_
 	skills__shared_profile_detection_md -->|skill-invocation| skills_document_

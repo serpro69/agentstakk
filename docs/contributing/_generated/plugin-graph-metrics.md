@@ -10,7 +10,7 @@ document               3        8       -1     33
 implement              12       18      -1     33
 model                  12       2       -1     33
 review-architecture    6        6       -1     33
-review-code            23       31      -1     33
+review-code            23       30      -1     33
 review-design          8        7       -1     33
 review-spec            8        17      -1     33
 test                   3        17      -1     33
@@ -20,7 +20,7 @@ diff-skill             1        0       1      1
 handoff                0        1       0      0
 
 Hotspots (50):
-  skills/review-code/  (fan-in 31)
+  skills/review-code/  (fan-in 30)
   profiles/go/implement/  (fan-in 20)
   skills/implement/  (fan-in 18)
   skills/review-spec/  (fan-in 17)
