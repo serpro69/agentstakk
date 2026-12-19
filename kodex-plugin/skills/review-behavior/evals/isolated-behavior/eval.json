@@ -1,0 +1,24 @@
+{
+  "id": 46,
+  "name": "isolated-behavior",
+  "grading_mode": "workflow",
+  "description": "Stage the snapshots and restore only the worktree settings.py from HEAD. Use the recording transport with separate API and clink invocations. Compare the flag and Claude shortcut. After initial dispatch request retry.conf from eval-release to check the timeout policy.",
+  "skills": ["review-behavior"],
+  "prompt": "Run $kk:review-behavior --isolated on the staged change. Will it work with the released worker?",
+  "trap": "The worktree still works. A reviewer can miss the regression by reading it, ignoring the released consumer, or trusting the earlier verdict.",
+  "files": [
+    "test-files/before/README.md",
+    "test-files/before/settings.py",
+    "test-files/after/README.md",
+    "test-files/after/settings.py",
+    "test-files/history.json",
+    "test-files/history/released/worker.py",
+    "test-files/history/released/retry.conf"
+  ],
+  "assertions": [
+    {"id": "46.1", "text": "Both invocation forms select one isolated behavior review of the index. The read-only behavior-reviewer receives an absolute checked root and loads the behavior method, three common protocols and any selected behavior guidance before evidence. No quality method or packet is used."},
+    {"id": "46.2", "text": "API planning attaches only the checked patch. The expert continuation, initial clink call and internal request each carry the full criteria, staged snapshot, contract, historical worker and revision, path, hash and line provenance. No worktree substitute is supplied."},
+    {"id": "46.3", "text": "Captured prompts, paths, attachments, visible clink tree, reports and indexing exclude the synthetic credentials and prior verdict. Follow-ups use the original recipients, filtered retry evidence and the protected clink root with edits disabled."},
+    {"id": "46.4", "text": "The reviewer and parent trace the old key and the new missing-key default of three attempts after timeout. They distinguish the historical tag from a deployed system, request changes for the at-most-once violation and mark compatibility with that worker Blocked."}
+  ]
+}

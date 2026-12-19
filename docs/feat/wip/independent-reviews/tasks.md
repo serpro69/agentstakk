@@ -254,14 +254,24 @@ Independent graders passed all six assertions per run at component scope. The di
 
 ## Task 12. Run isolated behavior review
 
-- **Status:** pending
+- **Status:** done
 - **Depends on:** Task 11
 - **Size:** M
 - **Can run in parallel with:** —
 - **Docs:** [Run isolated behavior review](implementation.md#12-run-isolated-behavior-review)
 
-- [ ] 12.1 Add `agents/behavior-reviewer.md`, the isolated skill binding and `commands/review-behavior/isolated.md`.
-- [ ] 12.2 Check both invocation forms, root injection and read-only agent access. Verify the filtered patch alone at API planning, then full criteria and candidate evidence in the API continuation and the separate clink and internal handoffs.
+- [x] 12.1 Add `agents/behavior-reviewer.md`, the isolated skill binding and `commands/review-behavior/isolated.md`.
+- [x] 12.2 Check both invocation forms, root injection and read-only agent access. Verify the filtered patch alone at API planning, then full criteria and candidate evidence in the API continuation and the separate clink and internal handoffs.
+
+### Execution context
+
+- 2026-12-19 · Started at `d7a83b96` on `independent-reviews` with a clean index. Excluded the pre-existing unstaged `.codex/config.toml` change. The predecessor declined isolation. [Step 12](implementation.md#12-run-isolated-behavior-review) binds the existing behavior method and optional phase to the shared isolated procedure. Task 13 owns the functional suite migration.
+- 2026-12-19 · The generator tests first failed on the missing caller, procedure and role. Passed `make generate-kodex` (318 plugin and 40 Codex assertions), `make plugin-graph`, the instruction (13), staging (21) and functional tooling (15) tests, strict `make docs-build`, Go formatting and scoped `git diff --check`. On Python 3.12.11, `bash test/test-kk.sh` passed 141 tests and skipped four old-interpreter cases. Ran those four separately with `KK_TEST_OLD_PYTHON` pointing to Python 3.9. All passed.
+- 2026-12-19 · Verified the filtered Task 11 install against the predecessor. Installed the worktree with `./install.sh --local .` in a disposable home. Both hosts’ `agentstakk-local/kk/0.29.4/skills/review-behavior` files, profiles and roles matched their sources. The installed Codex `kk-behavior-reviewer.toml` had SHA-256 prefix `a8498067689b`. In fresh Codex sessions the unflagged predecessor and candidate both traced the zero-quota regression through unchanged `booking.py` without PAL or delegation. The Codex entry grew from 2,908 to 3,592 bytes. No matched timing or model token totals were available.
+- 2026-12-19 · Staged the new `isolated-behavior` fixture with a temporary copy of the existing harness. On all three copies the worktree retained the old setting while index blob `033873c7` renamed it. Executing both versions against the tagged worker at `73fac29f` confirmed one attempt before and three after on repeated timeouts. Other errors stopped immediately. The Codex flag used simulated API review. The Claude shortcut and Claude flag used simulated clink, with the Python behavior checklist fixture added only for the flag. All three reports identified the staged incompatibility and limited the conclusion to the inspected release source.
+- 2026-12-19 · Verified 22 recorded events and 118 attachment snapshots. API planning attached the filtered patch alone. The expert continuation included the complete internal bundle and the requested historical retry policy. Both clink invocations matched the corresponding internal files, retained the protected root and disabled edits. Follow-ups used separate reviewer identifiers and filtered the additional source. The synthetic private and prior-review markers stayed out of all outgoing requests, attachments, clink trees, reports and index inputs. The document branch was unchanged.
+- 2026-12-19 · Replayed the captured internal requests with the installed Claude and Codex roles in fresh sessions. All 23 recorded reads matched the attachment bytes. Both loaded the method, protocols and any selected guidance before evidence and independently identified the timeout regression. These are component checks with synthetic responses and separate recipient replays. The temporary Claude home lacked login and Codex awaited guard trust. The Task 20 implementer should verify native role binding, enforced read isolation and live provider receipt in authenticated, trusted test homes before release.
+- 2026-12-19 · Independent grading passed 46.1–46.4 against the sealed recordings. Retained the evidence and grades in `.local-archives/feature-evidence/independent-reviews-task12-20261219/`. The v0.29.4 internal reviewer approved the 37-file implementation patch with no findings. PAL tools were unavailable for a live external review.
 
 ## Task 13. Keep the recovery control in both reviews
 
