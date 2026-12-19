@@ -15,7 +15,7 @@ Isolated Design Review Progress:
 
 ## Step 1: Load Instructions
 
-Read [SKILL.md](SKILL.md), this workflow, [shared-capy-knowledge-protocol.md](shared-capy-knowledge-protocol.md), [shared-verification-policy.md](shared-verification-policy.md), [shared-design-review-criteria.md](shared-design-review-criteria.md) (the checks every reviewer applies), [shared-pal-codereview-invocation.md](shared-pal-codereview-invocation.md) (API transport; use its document-review branch) and [shared-external-review-invocation.md](shared-external-review-invocation.md) (one-time backend discovery, clink roster and reviewer bookkeeping). Already loaded, unchanged instructions need not be read twice.
+Read [SKILL.md](SKILL.md), this workflow, [shared-capy-knowledge-protocol.md](shared-capy-knowledge-protocol.md), [shared-verification-policy.md](shared-verification-policy.md), [shared-design-review-criteria.md](shared-design-review-criteria.md) (the checks every reviewer applies), [shared-review-evidence.md](shared-review-evidence.md) (path exclusions, independence and handoff checks), [shared-pal-codereview-invocation.md](shared-pal-codereview-invocation.md) (API transport; use its document-review branch) and [shared-external-review-invocation.md](shared-external-review-invocation.md) (one-time backend discovery, clink roster and reviewer bookkeeping). Already loaded, unchanged instructions need not be read twice.
 
 Resolve the absolute paths of the two criteria files, the design-review criteria and the verification policy, from this skill's directory, and the plugin root (parent of `skills/`). Every reviewer receives those two files as methodology, not as review targets; the internal reviewer additionally receives the plugin root.
 
@@ -34,17 +34,17 @@ Parse the invocation arguments:
 | `implementation` | `implementation.md` only                       |
 | `tasks`          | `tasks.md` only                                |
 
-Use a directory listing to decide which in-scope documents exist. A requested document that is missing is disclosed to the user and to every reviewer as a coverage limit; proceed with the available documents. If no in-scope document exists, stop and report that instead of reviewing something else. Do not read documents in this step.
+Use a directory listing to decide which in-scope documents exist. Check permitted names and resolved targets under the evidence protocol before any read. Disclose withheld documents separately from missing ones. A requested document that is missing is disclosed to the user and to every reviewer as a coverage limit; proceed with the available documents. If no in-scope document exists, stop and report that instead of reviewing something else. Do not read documents in this step.
 
 ## Step 3: Read Documents and Prepare the Manifest
 
-This is the single entry point for subject-matter reading. Read the in-scope documents from the feature directory. Then assemble one categorized manifest, with absolute paths, that every reviewer receives:
+This is the single entry point for subject-matter reading. Read the permitted in-scope documents. The parent alone searches `kk:arch-decisions` and `kk:review-findings` for relevant context. Apply [review evidence](shared-review-evidence.md) to the documents, referenced source and knowledge results. Keep the original selection private and prepare an allowed manifest with absolute paths and safe source mappings.
 
-1. **Documents** — the in-scope documents that exist. These are the review targets.
+1. **Documents** — checked copies of the permitted documents in scope. These are the review targets.
 2. **Related source** — existing files the documents reference as current code (to be modified, depended on or cross-checked), when they exist on disk. Files the documents describe as to-be-created are listed by name as **planned**, not as related source and not as missing evidence.
 3. **Review criteria** — the design-review criteria and the verification policy, identified as methodology to apply, not documents under review.
 
-Record the requested-but-missing documents and the planned files alongside the manifest. Use the same manifest and the same factual framing for every reviewer; the external backend is not chosen here.
+Reconcile both intact criteria with the loaded originals. If no safe target remains, stop and explain the missing coverage. Record the requested-but-missing documents and the planned files alongside the manifest. Use the same manifest and the same factual framing for every reviewer; the external backend is not chosen here.
 
 ## Step 4: Discover the Backend, Spawn Reviewers and Resolve Evidence Requests
 
@@ -52,7 +52,7 @@ Record the requested-but-missing documents and the planned files alongside the m
 
 Run [shared discovery](shared-external-review-invocation.md#discovery) once. Record the decision and its basis. For roster exclusions, use the provider that authored the documents. Resolve it from explicit authorship or the session that produced them. A later review host does not establish authorship.
 
-Launch the independent `design-reviewer` while awaiting any answers. Otherwise launch it alongside the first selected external request when supported. No reviewer receives the design conversation history or another reviewer's conclusions.
+Check each actual submission under [review evidence](shared-review-evidence.md), including internal dispatch, both API stages and every continuation or replacement. Withhold unsafe requests and disclose the affected coverage. Launch the independent `design-reviewer` when safe while awaiting any answers. Otherwise launch it alongside the first selected external request when supported. No reviewer receives the design conversation history or another reviewer's conclusions.
 
 ### Reviewer A — design-reviewer
 
@@ -62,14 +62,14 @@ Use the Agent tool with `subagent_type: kk:design-reviewer`, description `Isolat
 You are reviewing the design documents for the "{feature_name}" feature. Apply your full review workflow: load the review criteria before any document.
 
 ## Plugin Root
-{resolved absolute plugin root}
+{checked absolute plugin root or isolated copy containing the intact criteria}
 
 ## Review Criteria
 - Design-review criteria: {absolute path to shared-design-review-criteria.md}
 - Verification policy: {absolute path to shared-verification-policy.md}
 
-## Feature Directory
-{absolute path to /docs/feat/wip/[feature]/}
+## Allowed evidence
+{checked coordinates, omissions, missing comparisons, attributed facts and any prior exposure}
 
 ## Documents to Review
 - Design: {absolute path to design.md} (or "Not in scope" / "Requested but missing")
@@ -79,7 +79,8 @@ You are reviewing the design documents for the "{feature_name}" feature. Apply y
 ## Related Source
 {absolute paths of existing referenced files, or none; planned files named as planned}
 
-Read the documents yourself using the Read tool. Produce your findings in the output format specified in your agent definition.
+Read only the listed files. Never follow other links, reopen originals or search knowledge,
+Git history or previous reviews. Request missing evidence through the parent. Produce your findings in the output format specified in your agent definition.
 ```
 
 ### Reviewer B — external review (API branch)
@@ -90,7 +91,7 @@ When discovery selected API, use the shared PAL protocol's two-step external rev
 2. Scope: the feature name, the requested scope and any requested document that is missing.
 3. The categorized manifest from Step 3 as **Documents**, **Related source** and **Review criteria**, with planned files named as planned.
 
-Pass the manifest through `relevant_files` on the initial call and again on the expert continuation; do not paste document contents into `step`. Immediately before the continuation, verify its `relevant_files` contains every manifest path; a missing path blocks submission until added. Complete the continuation; the initial response is not external findings. Preserve native output and the returned source-coverage evidence; supplying paths does not prove the external reviewer read them.
+Pass the manifest through `relevant_files` on the initial call and again on the expert continuation; do not paste document contents into `step`. Verify both attachment sets match the allowed manifest exactly. Complete the continuation; the initial response is not external findings. Filter the response and preserve native severity and the returned source-coverage evidence; supplying paths does not prove the external reviewer read them.
 
 ### Reviewers B… — external review (clink branch)
 
@@ -105,7 +106,8 @@ does not exist yet as a missing implementation. Read the criteria first, in orde
 documents, then any related source. Perform the review yourself: do not invoke review skills
 or sub-agents. Make no edits to any file and run no commands that write files; read-only
 inspection commands are acceptable where you need them to read files. Review only the listed
-documents; do not substitute other files from the working directory. Return findings with
+documents. Read only listed files. Never follow other links, reopen originals or search
+knowledge, Git history or previous reviews. Return findings with
 document and section, your native severity, the files you actually read and those you could
 not read, and any evidence requests.
 
@@ -122,7 +124,7 @@ not read, and any evidence requests.
 {feature name; requested scope; review purpose}
 ```
 
-Record configured and observed model identity separately from the response. Preserve native output; do not remap severity.
+Record configured and observed model identity separately from the response. Filter returned material before use and preserve native severity.
 
 ### Outcome records and receipt
 
@@ -130,7 +132,7 @@ Before annotation, record each external reviewer's outcome class (requested, att
 
 ### Additional evidence and continuation
 
-For any reviewer's evidence request (a referenced source file, a document section, a missing requested document that has since appeared), obtain what is available locally and send equivalent relevant additions to each affected reviewer without sharing any reviewer's conclusions: resume the design-reviewer with its original scope and provisional findings, and use each external reviewer's own continuation (API `continuation_id`, or that clink reviewer's `continuation_id` with `allow_edits: false`). Unavailable material stays an explicit coverage limit with a next action; do not expand reviewer permissions.
+For any reviewer's evidence request (a referenced source file, a document section, a missing requested document that has since appeared), obtain permitted material locally. Recheck every addition, provisional response, resumed context and replacement under the evidence protocol. Send equivalent relevant additions to each affected reviewer without sharing any reviewer's conclusions: resume the design-reviewer with its original scope and provisional findings, and use each external reviewer's own continuation (API `continuation_id`, or that clink reviewer's `continuation_id` with `allow_edits: false`). Unavailable material stays an explicit coverage limit with a next action; do not expand reviewer permissions.
 
 ### Failure and coverage limits
 
@@ -145,7 +147,7 @@ For any reviewer's evidence request (a referenced source file, a document sectio
 
 The main agent supplies context, not replacement reviewer judgments. Do not assign dispositions such as Confirmed/Disputed; the user is the final arbiter.
 
-- **Duplicate merging.** Merge the same logical issue (same document section, same concern) across reviewers once and list every supporting reviewer. Mark it **corroborated** only when at least two independent reviewers support it with relevant observable evidence; name their actual providers and mark assumed ones, under the shared protocol's independence rule. Two external reviewers may corroborate an issue the design-reviewer missed; a reviewer that is not adequately evidenced (unverified receipt, or a denied criteria read) or a same-provider duplicate cannot corroborate. Severity stays as the design-reviewer assessed it; external reviewers keep their native format and implied urgency side by side. Do not map native output to P0–P3, and a majority is not a verdict.
+- **Duplicate merging.** Merge the same logical issue (same document section, same concern) across reviewers once and list every supporting reviewer. Exclude affected support from reviewers exposed to earlier conclusions, even if discovered later. Mark it **corroborated** only when at least two independent reviewers support it with relevant observable evidence; name their actual providers and mark assumed ones, under the shared protocol's independence rule. Two external reviewers may corroborate an issue the design-reviewer missed; a reviewer that is not adequately evidenced (unverified receipt, or a denied criteria read) or a same-provider duplicate cannot corroborate. Severity stays as the design-reviewer assessed it; external reviewers keep their native format and implied urgency side by side. Do not map native output to P0–P3, and a majority is not a verdict.
 - **Planned work.** An external finding that treats planned implementation as missing code is kept with its attribution and annotated as planned work; it is not promoted to a corroborated defect.
 - **Author context.** Where the design session adds relevant information, add a clearly labeled **Author context** annotation: "We chose X because Y" is context; "This finding is invalid" is not.
 - **Author-sourced findings.** Label new observations made during this close re-reading **author-sourced**, distinct from independent findings.
@@ -153,7 +155,7 @@ The main agent supplies context, not replacement reviewer judgments. Do not assi
 
 ## Step 6: Index Findings
 
-Index confirmed `TECH_RISK` findings that reveal non-obvious architectural constraints as `kk:arch-decisions`, and confirmed P0/P1 findings that suggest a systemic or structural design pattern as `kk:review-findings`, from any attributed source. Index on first encounter; do not index one-off issues. When none qualify, state "No findings to index."
+Filter all returned material, report text and index inputs under the evidence protocol. Keep omissions and unresolved comparisons visible. Index confirmed `TECH_RISK` findings that reveal non-obvious architectural constraints as `kk:arch-decisions`, and confirmed P0/P1 findings that suggest a systemic or structural design pattern as `kk:review-findings`, from any attributed source. Index on first encounter; do not index one-off issues. When none qualify, state "No findings to index."
 
 ## Step 7: Present Report and Confirm Next Steps
 
@@ -232,3 +234,4 @@ Please choose an option or provide specific instructions.
 - [ ] Findings annotated without replacing reviewer judgment; corroboration evidence-backed only
 - [ ] Qualifying findings indexed, or "No findings to index" noted
 - [ ] Next steps offered; no document edited before the user confirms
+- [ ] Temporary copies and private mappings cleaned up after follow-ups under the evidence protocol

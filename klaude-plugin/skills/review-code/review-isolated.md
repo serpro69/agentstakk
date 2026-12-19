@@ -18,11 +18,11 @@ Isolated Code Review Progress:
 
 ## Step 1: Load Basic Instructions
 
-Read [SKILL.md](SKILL.md), this workflow, [shared-capy-knowledge-protocol.md](shared-capy-knowledge-protocol.md), [shared-profile-detection.md](shared-profile-detection.md), [shared-review-scope-protocol.md](shared-review-scope-protocol.md), [shared-change-context.md](shared-change-context.md), [functional-review.md](functional-review.md), [shared-pal-codereview-invocation.md](shared-pal-codereview-invocation.md) (API transport), and [shared-external-review-invocation.md](shared-external-review-invocation.md) (one-time backend discovery, clink roster and reviewer bookkeeping). Already loaded, unchanged instructions need not be read twice. The common method applies even without profiles or specification documents.
+Read [SKILL.md](SKILL.md), this workflow, [shared-capy-knowledge-protocol.md](shared-capy-knowledge-protocol.md), [shared-profile-detection.md](shared-profile-detection.md), [shared-review-scope-protocol.md](shared-review-scope-protocol.md), [shared-change-context.md](shared-change-context.md), [functional-review.md](functional-review.md), [shared-review-evidence.md](shared-review-evidence.md) (path exclusions, independence and handoff checks), [shared-pal-codereview-invocation.md](shared-pal-codereview-invocation.md) (API transport), and [shared-external-review-invocation.md](shared-external-review-invocation.md) (one-time backend discovery, clink roster and reviewer bookkeeping). Already loaded, unchanged instructions need not be read twice. The common method applies even without profiles or specification documents.
 
 ## Step 2: Resolve Scope from Filenames/Metadata
 
-Use status, diff statistics and filenames only to resolve scope. Honor an explicit range/file selection; otherwise choose unstaged changes, falling back to staged when none are unstaged. Keep that selector throughout preparation; do not silently combine scopes. If neither has changes, report that and request a range. A feature-directory listing may locate specifications; reading them belongs to investigation. Metadata scope does not open the investigation gate: the next actions are detection-rule reads, profile indexes and their checklists, never the diff or feature documents.
+Use status and filenames only. Check old and new names under the evidence protocol before diff statistics, routing reads or any content access. Record exclusions safely and carry only the permitted selection forward. Honor an explicit range/file selection; otherwise choose unstaged changes, falling back to staged when none are unstaged. Keep that selector throughout preparation; do not silently combine scopes. If neither has changes, report that and request a range. A feature-directory listing may locate specifications; reading them belongs to investigation. Metadata scope does not open the investigation gate: the next actions are detection-rule reads, profile indexes and their checklists, never the diff or feature documents.
 
 ## Step 3: Detect Profiles and Route All Checklists
 
@@ -44,9 +44,9 @@ Read every selected file: an index or requested path is not returned instruction
 
 ## Step 5: Investigate and Prepare Evidence
 
-This is the single entry point for subject-matter investigation. Locate and read available component README/contract documentation and relevant design/task contracts first; establish explicit intent and preserved invariants, labeling inference when no contract exists. Then read the selected full diff and changed files at the reviewed candidate, accounting for deletions. For staged review use index blobs; for a commit range use the selected candidate revision. Materialize those candidate sources outside the worktree when its current files differ; never pass unrelated worktree bytes as reviewed source. Large diffs (>500 lines) may be batched by module; report any context limit.
+This is the single entry point for subject-matter investigation. Locate and read available component README/contract documentation and relevant design/task contracts first; establish explicit intent and preserved invariants, labeling inference when no contract exists. Then read the full permitted diff and changed files at the reviewed candidate, accounting for deletions. For staged review use index blobs; for a commit range use the selected candidate revision. Materialize those candidate sources outside the worktree when its current files differ; never pass unrelated worktree bytes as reviewed source. Large diffs (>500 lines) may be batched by module; report any context limit.
 
-Write the selected diff to a temporary file outside the reviewed worktree, using `mktemp` and the same selector. Keep evidence until every reviewer and any follow-ups finish.
+Keep the original diff local. Prepare a checked patch outside the reviewed worktree using the same permitted selector, including deletions. Keep evidence through follow-ups.
 
 ### Context and affected paths
 
@@ -62,7 +62,7 @@ When a comparison depends on source absent from candidate files or diff hunks, o
 
 Before declaring a named baseline unavailable, inspect relevant repository documentation for its location and attempt to resolve the stated local ref/tag and source path in Git. If only a symbol/component is named, use a bounded history/tree lookup to locate it. Record the attempted ref/path and result. A separate-repository description or absence from the checkout does not prove absence from local history. Review-base mocks establish test assumptions, not the named provider's implementation; do not substitute them for available historical source.
 
-Prepare one categorized manifest for every reviewer, with absolute paths:
+Apply [review evidence](shared-review-evidence.md) to the following roles. Keep the source record private. Build the allowed manifest with checked absolute paths and safe source mappings for each reviewer.
 
 1. **Instructions:** shared change context, common functional method, scope/knowledge protocols and all resolved profile checklists. These are criteria, not review targets.
 2. **Review evidence:** selected diff, changed candidate source (mark deletions), unchanged entry points, dependencies, consumers, state contracts and relevant delivery configuration. Ten surrounding files is an initial selection budget only. Follow identified contract questions through focused additions or name the uncovered boundary; do not scan the whole repository.
@@ -71,9 +71,9 @@ Prepare one categorized manifest for every reviewer, with absolute paths:
 
 Use these same material facts and source artifacts for every reviewer. The external backend is not chosen here; Step 6 discovers it once.
 
-Before dispatch, compare the manifest's instruction paths with the loading ledger. Every resolved checklist (including always-load templates), common method, shared context, scope and knowledge protocol must appear in every reviewer's instruction set. Do not drop an always-load file as irrelevant or rebuild a smaller list from memory. Reconcile missing paths now; carry this checked manifest unchanged into the agent payload, PAL's expert continuation or each clink reviewer's first request, adding focused evidence only when needed.
+Compare original instruction paths with the loading ledger, then verify their exact contents at the mapped paths. Every resolved checklist (including always-load templates), common method, shared context, scope and knowledge protocol must appear in every reviewer's instruction set. Do not drop an always-load file as irrelevant or rebuild a smaller list from memory. Reconcile missing paths now; carry this checked manifest unchanged into the agent payload, PAL's expert continuation or each clink reviewer's first request, adding focused evidence only when needed.
 
-The required criteria set has **four common files plus every resolved profile file**: `functional-review.md`, `shared-change-context.md`, `shared-review-scope-protocol.md`, `shared-capy-knowledge-protocol.md`, and the resolved checklist paths. Verify both the count and exact resolved paths, using a set comparison through available tools when possible. The knowledge protocol remains included even when an external reviewer cannot use Capy; that protocol specifies the unavailable-tool fallback. Keep criteria and source paths in the prepared manifest so submission does not depend on reconstructing either list from memory.
+The required criteria set has **four common files plus every resolved profile file**: `functional-review.md`, `shared-change-context.md`, `shared-review-scope-protocol.md`, `shared-capy-knowledge-protocol.md`, and the resolved checklist paths. Verify both count and exact path sets through the checked mapping. Only the parent searches knowledge. The knowledge protocol grants reviewers no search access. Keep criteria and source paths in the prepared manifest so submission does not depend on reconstructing either list from memory.
 
 ## Step 6: Discover the Backend, Spawn Reviewers and Resolve Evidence Requests
 
@@ -81,7 +81,7 @@ The required criteria set has **four common files plus every resolved profile fi
 
 Run [shared discovery](shared-external-review-invocation.md#discovery) once. Record the decision and its basis.
 
-Launch the independent `code-reviewer` while awaiting any answers. Otherwise launch it alongside the first selected external request when supported. No reviewer receives implementation conversation history or another reviewer's conclusions.
+Check each actual submission under [review evidence](shared-review-evidence.md), including internal dispatch, both API stages and every continuation or replacement. Withhold unsafe requests and disclose the affected coverage. Launch the independent `code-reviewer` when safe while awaiting any answers. Otherwise launch it alongside the first selected external request when supported. No reviewer receives implementation conversation history or another reviewer's conclusions.
 
 ### Reviewer A — code-reviewer
 
@@ -91,7 +91,7 @@ Use the Agent tool with `subagent_type: kk:code-reviewer`, description `Isolated
 Review the selected changes using your full workflow. Load instructions before evidence.
 
 ## Plugin Root
-{resolved absolute plugin root}
+{checked absolute plugin root or isolated copy containing the intact criteria}
 
 ## Instructions
 {absolute paths to shared change context, functional method, scope/knowledge protocols}
@@ -107,12 +107,12 @@ or explicitly inferred intent when no spec exists}
 {Task Scope block}
 
 ## Evidence Manifest
-{selected diff path, candidate/source paths, historical-source paths and provenance manifest;
-review selector and candidate identity; missing evidence}
+{allowed patch, source and provenance paths, safe source coordinates, selector and candidate identity, omissions, coverage limits and any prior exposure}
 
 ## Rejected Approaches
 {concrete attributed facts only, or none}
 
+Read only the listed paths. Do not follow other links, open originals or search knowledge or history.
 Independently inspect the evidence and challenge inferences. Request specific missing source
 by repository, revision, path/symbol and comparison needed. Report provisional findings and
 limits in your agent output format; do not claim test execution from source-only access.
@@ -120,11 +120,11 @@ limits in your agent output format; do not claim test execution from source-only
 
 ### Reviewer B — external review (API branch)
 
-When discovery selected API, use the shared PAL protocol's two-step external review with the resolved model. Keep `step` lean: functional/correctness, security, architecture and design-intent framing; the same Task Scope and change-context facts; spec summary (or inferred purpose); categorized absolute file manifest. Identify the common method and profiles as criteria, historical source as baseline evidence and candidate source as the review target. The initial planning call's `relevant_files` contains only the selected diff; the expert continuation must attach the complete source/context/criteria bundle. Pass actual files through `relevant_files`, not pasted contents in `step`.
+When discovery selected API, use the shared PAL protocol's two-step external review with the resolved model. Keep `step` lean: functional/correctness, security, architecture and design-intent framing; the same Task Scope and change-context facts; spec summary (or inferred purpose); categorized absolute file manifest. Identify the common method and profiles as criteria, historical source as baseline evidence and candidate source as the review target. The initial planning call's `relevant_files` contains only the checked patch; the expert continuation must attach the complete source/context/criteria bundle. Pass actual files through `relevant_files`, not pasted contents in `step`.
 
-After the initial response, complete the continuation; do not mistake the planning response for external findings. Preserve the native output and actual source-coverage evidence. Supplying paths does not prove the external reviewer read them.
+After the initial response, complete the continuation; do not mistake the planning response for external findings. Filter the response and preserve native severity and actual source-coverage evidence. Supplying paths does not prove the external reviewer read them.
 
-Immediately before the expert call, verify its `relevant_files` contains every path in the checked manifest. The diff-only planning payload is not the expert payload. A nonempty set of missing instruction/evidence paths blocks submission until those paths are added.
+Immediately before the expert call, verify its `relevant_files` matches the complete allowed manifest exactly. The diff-only planning payload is not the expert payload. A nonempty set of missing instruction/evidence paths blocks submission until those paths are added.
 
 ### Reviewers B… — external review (clink branch)
 
@@ -139,7 +139,8 @@ review yourself: do not invoke isolated-review skills or sub-agents. Make no edi
 files and run no tests, builds or commands that write files; read-only inspection commands
 are acceptable where you need them to read files. The listed diff and candidate snapshot
 paths are the review target: do not run your own `git diff` and do not substitute
-working-tree copies for listed candidate files. Return findings with file:line, your native
+working-tree copies for listed candidate files. Read only listed paths. Never follow other
+links, reopen originals or search knowledge, Git history or previous reviews. Return findings with file:line, your native
 severity, the files you actually read and those you could not read, and any evidence requests.
 
 ## Criteria (apply, do not review)
@@ -158,7 +159,7 @@ severity, the files you actually read and those you could not read, and any evid
 {spec paths, Task Scope block, factual change-context record}
 ```
 
-Record configured and observed model identity separately from the response. Preserve native output; do not remap severity.
+Record configured and observed model identity separately from the response. Filter returned material before use and preserve native severity.
 
 ### Outcome records and receipt
 
@@ -166,7 +167,7 @@ Before annotation, record each external reviewer's outcome class (requested, att
 
 ### Additional evidence and continuation
 
-For any reviewer's evidence request, retain its origin and requested repository/revision/path or symbol and comparison. Obtain available local source using the historical-bundle rules. Resume the requesting code-reviewer with the original scope/context, its provisional findings and new source; if resume is unavailable, re-invoke it with that same package. Send equivalent relevant additions to each external reviewer through its own continuation (API `continuation_id`, or that clink reviewer's `continuation_id` with `allow_edits: false`), and to every other reviewer whose assessment depends on them. Include new guidance first if an addition activates a profile/conditional.
+For any reviewer's evidence request, retain its origin and requested repository/revision/path or symbol and comparison. Obtain permitted local source using the historical-bundle rules. Reapply the evidence protocol to every addition and resumed or replacement payload, including the reviewer’s own provisional findings. Resume the requesting code-reviewer with the original scope/context, its provisional findings and new source; if resume is unavailable, re-invoke it with that same package. Send equivalent relevant additions to each external reviewer through its own continuation (API `continuation_id`, or that clink reviewer's `continuation_id` with `allow_edits: false`), and to every other reviewer whose assessment depends on them. Include new guidance first if an addition activates a profile/conditional.
 
 Before final reporting, reconcile every request with either supplied source or an actual failed/bounded lookup. Do not merely defer a locally answerable request because an earlier handoff assumed the source was unavailable. A request essential to acceptance that remains unanswered keeps its conclusion Unknown under the common verdict mapping.
 
@@ -187,14 +188,14 @@ First group duplicate claims by logical issue and keep each reviewer's attributi
 
 - Re-read the cited source at the selected candidate and trace the claimed behavior and impact through the relevant contract, caller or baseline. Use the prepared snapshots whenever Step 5 created them. Include a brief **Parent check** annotation for each checked issue, stating whether the evidence supports the claim, contradicts it or leaves it unresolved. Cite the decisive source or name the specific gap.
 - Preserve the original attributed findings and disagreements. If the evidence contradicts a claim, explain the contradiction. If the check is inconclusive, name the missing evidence and apply the common verdict mapping for material Unknowns. Only supported claims can justify a fix, a defect-based verdict or indexing as an established defect. One source-supported finding can justify a blocker on its own.
-- Mark a finding **corroborated** only when at least two independent reviewers support it with relevant observable evidence and any required parent check supports the claim. Name their actual providers and mark assumed ones under the shared protocol's independence rule. Two external reviewers may corroborate an issue the code-reviewer missed. A reviewer with unverified receipt or a denied criteria read, or a same-provider duplicate, cannot corroborate. Show differing severities side by side in the reviewers' native formats.
+- Exclude affected support from reviewers exposed to earlier conclusions, even if discovered later. Mark a finding **corroborated** only when at least two independent reviewers support it with relevant observable evidence and any required parent check supports the claim. Name their actual providers and mark assumed ones under the shared protocol's independence rule. Two external reviewers may corroborate an issue the code-reviewer missed. A reviewer with unverified receipt or a denied criteria read, or a same-provider duplicate, cannot corroborate. Show differing severities side by side in the reviewers' native formats.
 - Use **Author context** for implementation rationale. Retain unchecked claims as attributed reviewer observations: label them unchecked, count them next to the overall assessment, and keep them out of the verdict and fix recommendations.
 - Label new parent observations **author-sourced**, distinct from independent findings.
 - Use the reviewer's own continuation to clarify ambiguous external findings if needed. Preserve disagreements and provisional findings while awaiting source.
 
 ## Step 8: Index Findings
 
-Index source-supported systemic P0/P1 patterns as `kk:review-findings` on first encounter, from any attributed source, under the shared knowledge protocol. Do not index one-off mistakes. When none qualify, explicitly state “No findings to index.”
+Filter all returned material, report text and index inputs under the evidence protocol. Keep omissions and unresolved comparisons visible. Index source-supported systemic P0/P1 patterns as `kk:review-findings` on first encounter, from any attributed source, under the shared knowledge protocol. Do not index one-off mistakes. When none qualify, explicitly state “No findings to index.”
 
 ## Step 9: Present Report and Confirm Next Steps
 

@@ -142,18 +142,27 @@ for skill in review-design; do
   fi
 done
 
-log_test "External-review protocol is linked from both isolated review skills"
-assert_file_exists "$REPO_ROOT/klaude-plugin/skills/_shared/external-review-invocation.md" \
-  "Shared external-review protocol exists"
-for skill in review-code review-design; do
-  external_link="$REPO_ROOT/klaude-plugin/skills/$skill/shared-external-review-invocation.md"
-  if [[ -L "$external_link" ]]; then
-    assert_equals "../_shared/external-review-invocation.md" "$(readlink "$external_link")" \
-      "External-review protocol target for $skill"
-    assert_file_exists "$external_link" "External-review protocol link resolves for $skill"
-  else
-    log_fail "Not a symlink: $external_link"
-  fi
+log_test "Isolated code and design reviews load both shared handoff protocols"
+for protocol in external-review-invocation review-evidence; do
+  source_file="$REPO_ROOT/klaude-plugin/skills/_shared/$protocol.md"
+  assert_file_exists "$source_file" "Shared $protocol exists"
+  for skill in review-code review-design; do
+    skill_dir="$REPO_ROOT/klaude-plugin/skills/$skill"
+    shared="shared-$protocol.md"
+    if [[ -L "$skill_dir/$shared" ]]; then
+      assert_equals "../_shared/$protocol.md" "$(readlink "$skill_dir/$shared")" \
+        "$protocol target for $skill"
+      assert_file_exists "$skill_dir/$shared" "$protocol link resolves for $skill"
+    else
+      log_fail "Not a symlink: $skill_dir/$shared"
+    fi
+    if ! grep -Fq "($shared)" "$skill_dir/review-isolated.md"; then
+      log_fail "Missing $protocol link in $skill isolated workflow"
+    fi
+    if ! cmp -s "$REPO_ROOT/kodex-plugin/skills/_shared/$protocol.md" "$REPO_ROOT/kodex-plugin/skills/$skill/$shared"; then
+      log_fail "Missing or stale Codex $protocol for $skill"
+    fi
+  done
 done
 
 # Functional-review packaging: only register consumers that already exist.

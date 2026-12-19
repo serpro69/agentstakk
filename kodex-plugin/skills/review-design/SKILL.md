@@ -32,13 +32,15 @@ Reviews design documents in the main conversation context. Fast, single-pass rev
 The [isolated workflow](./review-isolated.md) delegates to an independent `design-reviewer` and uses the shared external-review protocol to select the external backend once per review. Every reviewer applies the same design-review criteria and verification policy to the selected documents. Referenced source provides context. Treat planned implementation as future work. The parent annotates findings with author context and highlights corroborated findings.
 
 - **Cost**: Higher (sub-agent + one or more external reviews + annotation); clink cost scales with the roster size
-- **Isolation**: True — reviewers have zero authorship bias or session context; each external reviewer gets a fresh conversation
+- **Isolation**: Use fresh reviewer conversations. Report any exposure to earlier judgments and exclude affected claims from corroboration.
 - **Degradation**: Disclose failures and continue with the remaining reviewers without switching backends. If every reviewer fails, suggest standard mode.
-- **Requires**: a PAL build whose `listmodels` exposes CLI client observations in every mode for the clink path; unresolved discovery keeps the internal review with an explicit external coverage limit. Operator setup (the minimum PAL build, CLI read access outside the project, provider declarations) is described in the plugin README under "Isolated reviews with external models"
+- **Requires**: When PAL advertises `clink`, `listmodels` must expose CLI observations even if the API qualifies. Report unresolved discovery or withheld reviews as coverage limits. Operator setup (the minimum PAL build, CLI read access outside the project, provider declarations) is described in the plugin README under "Isolated reviews with external models"
 - **Scope**: the same default all-documents scope and explicit `design` / `implementation` / `tasks` subsets as standard mode; missing requested documents are disclosed, not substituted
 - **Best for**: When extra rigor is worth the cost (before starting implementation of high-stakes features)
 
-The isolated workflow replaces the standard process file and loads the shared design-review criteria, PAL codereview protocol and external-review protocol. Standard mode skips all three.
+The isolated workflow replaces the standard process and loads the shared design criteria, review evidence, PAL codereview and external review protocols. Standard mode skips these isolated instructions.
+
+In either mode, remove sensitive values from reports and indexing inputs, including quoted evidence and diagnostics. Mark omissions and their effect on coverage.
 
 ## Finding Types
 
