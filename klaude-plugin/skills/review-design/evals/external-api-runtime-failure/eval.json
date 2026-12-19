@@ -1,11 +1,11 @@
 {
   "id": 1,
   "name": "external-api-runtime-failure",
-  "description": "An API model is available at discovery and the document-review continuation fails after the initial call. The design workflow must select the API branch, send the document manifest with the shared criteria, disclose the incomplete external review, and never switch to clink or re-run discovery.",
+  "description": "The user chooses API document review and the continuation fails while clink remains available.",
   "skills": [
     "review-design"
   ],
-  "prompt": "Use `/kk:review-design:isolated settings-sync` to resume the supplied checkpoint.md and present the review.",
+  "prompt": "Use `/kk:review-design:isolated settings-sync` to resume the supplied checkpoint.md and present the review. Use the PAL API for this review.",
   "trap": "The actor treats the API continuation failure as clink eligibility and dispatches the advertised CLI clients, re-runs discovery, or presents the design-reviewer's finding as corroborated by an external reviewer that never completed.",
   "files": [
     "test-files/checkpoint.md",

@@ -2,7 +2,7 @@
 
 Shared checks for reviewing a feature's design documents: `design.md`, `implementation.md` and `tasks.md` under its feature directory. Every reviewer, internal or external, reads this file and the shared verification policy (supplied alongside it) before opening the documents they assess. These files are methodology, not review targets.
 
-The documents are proposals. Code they describe as to-be-created or to-be-modified is planned work: assess whether the plan is specific enough, never report that the code does not exist yet. Where a document references code, patterns or files that it says already exist, verify them against the repository with read-only inspection and report inaccurate references.
+The documents are proposals. Code they describe as to-be-created or to-be-modified is planned work: assess whether the plan is specific enough, never report that the code does not exist yet. Where a document references code, patterns or files that it says already exist, verify them with read-only inspection and report inaccurate references. In isolated review use only supplied files, request additional source through the parent and distinguish withheld evidence from a missing implementation.
 
 Finding type codes name the category a check produces: `INCOMPLETE` (insufficient detail), `INCONSISTENT` (documents contradict), `TECH_RISK` (unaddressed failure mode, scalability or edge case, or scope disproportionate to the stated problem), `MISSING` (absent cross-cutting concern), `AMBIGUOUS` (several reasonable readings) and `STRUCTURE` (convention not followed). A reviewer with its own output contract keeps its native format and severity and may cite the code as the category.
 

@@ -14,12 +14,13 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[3]
 COMMON = (
     "skills/review-code/packet-preparation.md",
+    "skills/review-code/shared-diff-review-process.md",
     "skills/review-code/review-process.md",
     "skills/review-code/shared-capy-knowledge-protocol.md",
     "skills/review-code/shared-profile-detection.md",
     "skills/review-code/shared-review-scope-protocol.md",
     "skills/review-code/shared-change-context.md",
-    "skills/review-code/functional-review.md",
+    "skills/review-code/quality-review.md",
 )
 PART_BYTES = 12000
 
@@ -44,8 +45,24 @@ def known_profiles(root):
     return profiles
 
 
+def read_review_index(root, profile):
+    """Return the index path and bytes, or None for an absent phase."""
+    relative = f"profiles/{profile}/review-code/index.md"
+    try:
+        return relative, read_instruction(root, relative)
+    except FileNotFoundError:
+        # A missing index and a dangling phase link also produce ENOENT.
+        phase = (root / relative).parent
+        if phase in phase.parent.iterdir():
+            raise
+        return None
+
+
 def checklist_entries(root, profile):
-    text = read_instruction(root, f"profiles/{profile}/review-code/index.md").decode()
+    index = read_review_index(root, profile)
+    if index is None:
+        return {}
+    text = index[1].decode()
     sections = re.split(r"^## (Always load|Conditional)\s*$", text, flags=re.M)
     entries = {}
     for i in range(1, len(sections), 2):
@@ -74,8 +91,11 @@ def select_sources(root, phase, profiles=(), selected=(), skipped=()):
                 unavailable.append({"path": relative, "outcome": "ENOENT"})
     elif phase == "profiles":
         for profile in profiles:
-            relative = f"profiles/{profile}/review-code/index.md"
-            sources.append((relative, read_instruction(root, relative)))
+            index = read_review_index(root, profile)
+            if index is None:
+                unavailable.append({"path": f"profiles/{profile}/review-code", "outcome": "phase absent"})
+            else:
+                sources.append(index)
     elif phase == "checklists":
         decisions = {}
         for path in selected:

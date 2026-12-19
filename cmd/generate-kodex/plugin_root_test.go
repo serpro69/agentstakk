@@ -78,8 +78,23 @@ func TestGenerateInstalledPluginRootGuidance(t *testing.T) {
 			},
 		},
 		{
-			name: "code review delegation",
+			name: "isolated code review caller",
 			path: "skills/review-code/review-isolated.md",
+			want: []string{"kk:code-reviewer", "(shared-isolated-diff-review.md)"},
+		},
+		{
+			name: "code review delegation",
+			path: "skills/review-code/shared-isolated-diff-review.md",
+			want: []string{"Expand plugin-relative checklist paths to absolute paths", "## Plugin Root"},
+		},
+		{
+			name: "isolated behavior review caller",
+			path: "skills/review-behavior/review-isolated.md",
+			want: []string{"kk:behavior-reviewer", "(functional-review.md)", "(shared-isolated-diff-review.md)"},
+		},
+		{
+			name: "behavior review delegation",
+			path: "skills/review-behavior/shared-isolated-diff-review.md",
 			want: []string{"Expand plugin-relative checklist paths to absolute paths", "## Plugin Root"},
 		},
 		{
@@ -106,7 +121,7 @@ func TestGenerateInstalledPluginRootGuidance(t *testing.T) {
 		})
 	}
 
-	for _, name := range []string{"code-reviewer", "architecture-reviewer", "profile-resolver"} {
+	for _, name := range []string{"code-reviewer", "behavior-reviewer", "architecture-reviewer", "profile-resolver"} {
 		t.Run(name, func(t *testing.T) {
 			data, err := os.ReadFile(filepath.Join(m.Agents.TargetDir, name+".toml"))
 			if err != nil {

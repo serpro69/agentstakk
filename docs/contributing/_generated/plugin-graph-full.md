@@ -4,6 +4,7 @@
 flowchart LR
 	README_md["README.md"]
 	agents_architecture_reviewer_md["agents/architecture-reviewer.md"]
+	agents_behavior_reviewer_md["agents/behavior-reviewer.md"]
 	agents_code_reviewer_md["agents/code-reviewer.md"]
 	agents_design_reviewer_md["agents/design-reviewer.md"]
 	agents_eval_grader_md["agents/eval-grader.md"]
@@ -11,6 +12,7 @@ flowchart LR
 	agents_spec_reviewer_md["agents/spec-reviewer.md"]
 	commands_chain_of_verification_["commands/chain-of-verification/"]
 	commands_migrate_from_taskmaster_["commands/migrate-from-taskmaster/"]
+	commands_review_behavior_["commands/review-behavior/"]
 	commands_review_code_["commands/review-code/"]
 	commands_review_spec_["commands/review-spec/"]
 	commands_template_["commands/template/"]
@@ -55,15 +57,18 @@ flowchart LR
 	skills__shared_change_context_md["skills/_shared/change-context.md"]
 	skills__shared_contact_ratio_guard_md["skills/_shared/contact-ratio-guard.md"]
 	skills__shared_design_review_criteria_md["skills/_shared/design-review-criteria.md"]
+	skills__shared_diff_review_process_md["skills/_shared/diff-review-process.md"]
 	skills__shared_document_clarity_md["skills/_shared/document-clarity.md"]
 	skills__shared_external_review_invocation_md["skills/_shared/external-review-invocation.md"]
 	skills__shared_fact_flip_propagation_md["skills/_shared/fact-flip-propagation.md"]
 	skills__shared_idea_refinement_criteria_md["skills/_shared/idea-refinement-criteria.md"]
 	skills__shared_ideation_frameworks_md["skills/_shared/ideation-frameworks.md"]
+	skills__shared_isolated_diff_review_md["skills/_shared/isolated-diff-review.md"]
 	skills__shared_open_question_pass_md["skills/_shared/open-question-pass.md"]
 	skills__shared_pal_codereview_invocation_md["skills/_shared/pal-codereview-invocation.md"]
 	skills__shared_profile_detection_md["skills/_shared/profile-detection.md"]
 	skills__shared_requirements_harvesting_md["skills/_shared/requirements-harvesting.md"]
+	skills__shared_review_evidence_md["skills/_shared/review-evidence.md"]
 	skills__shared_review_scope_protocol_md["skills/_shared/review-scope-protocol.md"]
 	skills__shared_verification_policy_md["skills/_shared/verification-policy.md"]
 	skills_brainstorm_["skills/brainstorm/"]
@@ -78,6 +83,7 @@ flowchart LR
 	skills_merge_docs_["skills/merge-docs/"]
 	skills_model_["skills/model/"]
 	skills_review_architecture_["skills/review-architecture/"]
+	skills_review_behavior_["skills/review-behavior/"]
 	skills_review_code_["skills/review-code/"]
 	skills_review_design_["skills/review-design/"]
 	skills_review_spec_["skills/review-spec/"]
@@ -99,6 +105,8 @@ flowchart LR
 	agents_architecture_reviewer_md -->|skill-invocation| skills_review_spec_
 	agents_profile_resolver_md -->|skill-invocation| skills_review_code_
 	agents_spec_reviewer_md -->|skill-invocation| skills_review_spec_
+	commands_review_behavior_ -->|skill-invocation| skills_review_behavior_
+	commands_review_behavior_ -->|template-ref| skills_review_behavior_
 	commands_review_code_ -->|skill-invocation| skills_review_code_
 	commands_review_code_ -->|template-ref| skills_review_code_
 	profiles_go_ -->|skill-invocation| skills_dependency_handling_
@@ -180,11 +188,11 @@ flowchart LR
 	profiles_twelve_factor_ -->|skill-invocation| skills_design_
 	profiles_twelve_factor_design_ -->|skill-invocation| skills_design_
 	profiles_twelve_factor_design_ -->|skill-invocation| skills_review_spec_
-	skills__shared_pal_codereview_invocation_md -->|skill-invocation| skills_review_code_
 	skills__shared_pal_codereview_invocation_md -->|skill-invocation| skills_review_design_
 	skills__shared_profile_detection_md -->|skill-invocation| skills_design_
 	skills__shared_profile_detection_md -->|skill-invocation| skills_document_
 	skills__shared_profile_detection_md -->|skill-invocation| skills_implement_
+	skills__shared_profile_detection_md -->|skill-invocation| skills_review_behavior_
 	skills__shared_profile_detection_md -->|skill-invocation| skills_review_code_
 	skills__shared_profile_detection_md -->|skill-invocation| skills_review_spec_
 	skills__shared_profile_detection_md -->|skill-invocation| skills_test_
@@ -242,18 +250,35 @@ flowchart LR
 	skills_model_ -->|skill-invocation| skills_review_architecture_
 	skills_review_architecture_ -->|skill-invocation| skills_review_code_
 	skills_review_architecture_ -->|skill-invocation| skills_review_spec_
+	skills_review_behavior_ -->|agent-delegation| agents_behavior_reviewer_md
+	skills_review_behavior_ -->|symlink| skills__shared_capy_knowledge_protocol_md
+	skills_review_behavior_ -->|symlink| skills__shared_change_context_md
+	skills_review_behavior_ -->|symlink| skills__shared_diff_review_process_md
+	skills_review_behavior_ -->|symlink| skills__shared_external_review_invocation_md
+	skills_review_behavior_ -->|symlink| skills__shared_isolated_diff_review_md
+	skills_review_behavior_ -->|symlink| skills__shared_pal_codereview_invocation_md
+	skills_review_behavior_ -->|symlink| skills__shared_profile_detection_md
+	skills_review_behavior_ -->|symlink| skills__shared_review_evidence_md
+	skills_review_behavior_ -->|symlink| skills__shared_review_scope_protocol_md
+	skills_review_code_ -->|agent-delegation| agents_code_reviewer_md
 	skills_review_code_ -->|skill-invocation| commands_review_code_
 	skills_review_code_ -->|symlink| skills__shared_capy_knowledge_protocol_md
 	skills_review_code_ -->|symlink| skills__shared_change_context_md
+	skills_review_code_ -->|symlink| skills__shared_diff_review_process_md
 	skills_review_code_ -->|symlink| skills__shared_external_review_invocation_md
+	skills_review_code_ -->|symlink| skills__shared_isolated_diff_review_md
 	skills_review_code_ -->|symlink| skills__shared_pal_codereview_invocation_md
 	skills_review_code_ -->|symlink| skills__shared_profile_detection_md
+	skills_review_code_ -->|symlink| skills__shared_review_evidence_md
 	skills_review_code_ -->|symlink| skills__shared_review_scope_protocol_md
 	skills_review_code_ -->|skill-invocation| skills_implement_
+	skills_review_code_ -->|skill-invocation| skills_review_behavior_
+	skills_review_code_ -->|skill-invocation| skills_review_design_
 	skills_review_design_ -->|symlink| skills__shared_capy_knowledge_protocol_md
 	skills_review_design_ -->|symlink| skills__shared_design_review_criteria_md
 	skills_review_design_ -->|symlink| skills__shared_external_review_invocation_md
 	skills_review_design_ -->|symlink| skills__shared_pal_codereview_invocation_md
+	skills_review_design_ -->|symlink| skills__shared_review_evidence_md
 	skills_review_design_ -->|symlink| skills__shared_verification_policy_md
 	skills_review_design_ -->|skill-invocation| skills_design_
 	skills_review_design_ -->|skill-invocation| skills_implement_
@@ -268,11 +293,11 @@ flowchart LR
 	skills_test_ -->|symlink| skills__shared_profile_detection_md
 	skills_test_ -->|symlink| skills__shared_verification_policy_md
 	classDef skill fill:#a6cee3,color:#1a1a1a;
-	class skills_brainstorm_,skills_chain_of_verification_,skills_clarify_docs_,skills_dependency_handling_,skills_design_,skills_diff_skill_,skills_document_,skills_handoff_,skills_implement_,skills_merge_docs_,skills_model_,skills_review_architecture_,skills_review_code_,skills_review_design_,skills_review_spec_,skills_test_ skill;
+	class skills_brainstorm_,skills_chain_of_verification_,skills_clarify_docs_,skills_dependency_handling_,skills_design_,skills_diff_skill_,skills_document_,skills_handoff_,skills_implement_,skills_merge_docs_,skills_model_,skills_review_architecture_,skills_review_behavior_,skills_review_code_,skills_review_design_,skills_review_spec_,skills_test_ skill;
 	classDef shared fill:#ffff99,color:#1a1a1a;
-	class skills__shared_capy_knowledge_protocol_md,skills__shared_change_context_md,skills__shared_contact_ratio_guard_md,skills__shared_design_review_criteria_md,skills__shared_document_clarity_md,skills__shared_external_review_invocation_md,skills__shared_fact_flip_propagation_md,skills__shared_idea_refinement_criteria_md,skills__shared_ideation_frameworks_md,skills__shared_open_question_pass_md,skills__shared_pal_codereview_invocation_md,skills__shared_profile_detection_md,skills__shared_requirements_harvesting_md,skills__shared_review_scope_protocol_md,skills__shared_verification_policy_md shared;
+	class skills__shared_capy_knowledge_protocol_md,skills__shared_change_context_md,skills__shared_contact_ratio_guard_md,skills__shared_design_review_criteria_md,skills__shared_diff_review_process_md,skills__shared_document_clarity_md,skills__shared_external_review_invocation_md,skills__shared_fact_flip_propagation_md,skills__shared_idea_refinement_criteria_md,skills__shared_ideation_frameworks_md,skills__shared_isolated_diff_review_md,skills__shared_open_question_pass_md,skills__shared_pal_codereview_invocation_md,skills__shared_profile_detection_md,skills__shared_requirements_harvesting_md,skills__shared_review_evidence_md,skills__shared_review_scope_protocol_md,skills__shared_verification_policy_md shared;
 	classDef agent fill:#b2df8a,color:#1a1a1a;
-	class agents_architecture_reviewer_md,agents_code_reviewer_md,agents_design_reviewer_md,agents_eval_grader_md,agents_profile_resolver_md,agents_spec_reviewer_md agent;
+	class agents_architecture_reviewer_md,agents_behavior_reviewer_md,agents_code_reviewer_md,agents_design_reviewer_md,agents_eval_grader_md,agents_profile_resolver_md,agents_spec_reviewer_md agent;
 	classDef profile fill:#fb9a99,color:#1a1a1a;
 	class profiles_go_,profiles_java_,profiles_js_ts_,profiles_k8s_operator_,profiles_k8s_,profiles_kotlin_,profiles_python_,profiles_skill_md_,profiles_twelve_factor_ profile;
 	classDef profile_phase fill:#fdbf6f,color:#1a1a1a;
@@ -280,5 +305,5 @@ flowchart LR
 	classDef content fill:#ffffff,color:#1a1a1a;
 	class README_md,instructions_behavior_md,instructions_plugin_root_md,scripts_guard_LICENSE_md content;
 	classDef command fill:#cab2d6,color:#1a1a1a;
-	class commands_chain_of_verification_,commands_migrate_from_taskmaster_,commands_review_code_,commands_review_spec_,commands_template_ command;
+	class commands_chain_of_verification_,commands_migrate_from_taskmaster_,commands_review_behavior_,commands_review_code_,commands_review_spec_,commands_template_ command;
 ```

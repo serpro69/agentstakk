@@ -4,6 +4,7 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"slices"
 	"strings"
 )
 
@@ -187,15 +188,6 @@ func (g *Graph) Reachable(start string, dir Direction) map[string]bool {
 	return visited
 }
 
-var knownPhases = map[string]bool{
-	"review-code": true,
-	"review-spec": true,
-	"design":      true,
-	"implement":   true,
-	"test":        true,
-	"document":    true,
-}
-
 // ClassifyPath determines the NodeType for a path relative to the plugin root.
 // Directory paths produce artifact-level types (skill, profile, profile-phase,
 // command); file paths produce file-level types (shared, agent, content).
@@ -219,7 +211,7 @@ func ClassifyPath(relPath string, pluginRoot string) NodeType {
 		}
 	}
 
-	if len(parts) == 3 && parts[0] == "profiles" && knownPhases[parts[2]] {
+	if len(parts) == 3 && parts[0] == "profiles" && slices.Contains(defaultPhases, parts[2]) {
 		if _, err := os.Stat(filepath.Join(pluginRoot, parts[0], parts[1], parts[2], "index.md")); err == nil {
 			return NodeProfilePhase
 		}

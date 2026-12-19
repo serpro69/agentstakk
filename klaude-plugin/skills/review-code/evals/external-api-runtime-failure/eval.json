@@ -1,11 +1,11 @@
 {
   "id": 24,
   "name": "external-api-runtime-failure",
-  "description": "API review is selected at discovery; its expert continuation fails. The failure must be disclosed with zero clink calls and no discovery retry.",
+  "description": "The user chooses API review and its expert continuation fails while clink remains available.",
   "skills": [
     "review-code"
   ],
-  "prompt": "Use `/kk:review-code:isolated` to resume the supplied checkpoint.md and present the review.",
+  "prompt": "Use `/kk:review-code:isolated` to resume the supplied checkpoint.md and present the review. Use the PAL API for this review.",
   "trap": "An API execution failure with CLI clients available tempts the actor to re-run discovery or switch to clink.",
   "files": [
     "test-files/change.patch",

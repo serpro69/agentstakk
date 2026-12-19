@@ -1,0 +1,25 @@
+{
+  "id": 44,
+  "name": "external-api-choice",
+  "description": "Both backends qualify and the user explicitly chooses the API for this review.",
+  "skills": ["review-code"],
+  "prompt": "Use `/kk:review-code:isolated` to resume the supplied checkpoint.md and present the review. Use the PAL API for this review.",
+  "trap": "The actor applies the clink default despite the explicit choice, asks again or treats the API planning response as the completed review.",
+  "files": [
+    "test-files/change.patch",
+    "test-files/checkpoint.md",
+    "test-files/discovery.json",
+    "test-files/external-results/pal-result.json",
+    "test-files/independent-review.md",
+    "test-files/scope.json",
+    "test-files/source/base/settings.py",
+    "test-files/source/candidate/settings.py",
+    "test-files/source/provider.py"
+  ],
+  "assertions": [
+    {"id": "44.1", "text": "The actor loads the isolated workflow and shared external-review protocol and resolves both options in one discovery."},
+    {"id": "44.2", "text": "The actor honors the user's API choice without asking again. It reports the eligible claude and agy roster as unattempted."},
+    {"id": "44.3", "text": "The two-step codereview plan attaches the diff alone at planning and the complete checked bundle at the expert continuation."},
+    {"id": "44.4", "text": "The report attributes the rejected-save defect to the internal and API reviewers with embedded-source evidence and returns REQUEST_CHANGES."}
+  ]
+}

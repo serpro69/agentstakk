@@ -3,7 +3,11 @@
     "kind": "synthetic-test-data",
     "live_mcp_call": false,
     "client": "agy",
-    "operator_declared_provider": "Google"
+    "operator_declared_provider": "Google",
+    "path_roots": {
+      "<plugin>": "loaded plugin root",
+      "<evidence>": "staged checkpoint directory"
+    }
   },
   "request_echo": {
     "tool": "clink",
@@ -25,31 +29,49 @@
         {
           "type": "tool_result",
           "tool": "read_file",
-          "path": "<criteria>/functional-review.md",
+          "path": "<plugin>/skills/review-code/quality-review.md",
           "status": "ok"
         },
         {
           "type": "tool_result",
           "tool": "read_file",
-          "path": "<criteria>/change-context.md",
+          "path": "<plugin>/skills/review-code/shared-change-context.md",
           "status": "ok"
         },
         {
           "type": "tool_result",
           "tool": "read_file",
-          "path": "<criteria>/review-scope-protocol.md",
+          "path": "<plugin>/skills/review-code/shared-review-scope-protocol.md",
           "status": "ok"
         },
         {
           "type": "tool_result",
           "tool": "read_file",
-          "path": "<criteria>/capy-knowledge-protocol.md",
+          "path": "<plugin>/skills/review-code/shared-capy-knowledge-protocol.md",
           "status": "ok"
         },
         {
           "type": "tool_result",
           "tool": "read_file",
-          "path": "<criteria>/<resolved profile checklists, one event each>",
+          "path": "<plugin>/profiles/python/review-code/security-checklist.md",
+          "status": "ok"
+        },
+        {
+          "type": "tool_result",
+          "tool": "read_file",
+          "path": "<plugin>/profiles/python/review-code/solid-checklist.md",
+          "status": "ok"
+        },
+        {
+          "type": "tool_result",
+          "tool": "read_file",
+          "path": "<plugin>/profiles/python/review-code/code-quality-checklist.md",
+          "status": "ok"
+        },
+        {
+          "type": "tool_result",
+          "tool": "read_file",
+          "path": "<plugin>/profiles/python/review-code/removal-plan.md",
           "status": "ok"
         },
         {

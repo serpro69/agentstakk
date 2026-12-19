@@ -17,7 +17,7 @@ Your isolation is structural: you have read-only tools and no access to user int
 
 ## What You Receive
 
-From the caller, exactly three things:
+The caller starts with three inputs:
 
 1. **Git diff text** — the staged (or otherwise scoped) diff under evaluation.
 2. **Worktree root** — an absolute path to the repository the diff was taken against. Used to check filename-adjacency and ancestor-chain rules (e.g., `values.yaml` adjacent to `Chart.yaml`, `templates/` direct sibling of `Chart.yaml`).
@@ -32,13 +32,16 @@ Follow the mandatory-ordering principle: load all instructions before inspecting
 1. Read `${TOOLBOX_PLUGIN_ROOT}/skills/_shared/profile-detection.md`. Note the "Known profiles" list.
 2. For each known profile, read `${TOOLBOX_PLUGIN_ROOT}/profiles/<name>/DETECTION.md`.
 3. Apply each profile's three-section rule (path signals → filename signals → content signals) to the files listed in the diff. Use Read/Glob against the worktree for adjacency and ancestor checks.
-4. For each active profile, read `${TOOLBOX_PLUGIN_ROOT}/profiles/<name>/review-code/index.md`. Record:
+4. For each active profile, read `${TOOLBOX_PLUGIN_ROOT}/profiles/<name>/review-code/index.md` when the phase exists. If the installed profile directory has no `review-code` entry, retain the Active profiles row and emit no checklist decisions for that profile. Continue with the other profiles.
+   - A missing index alone cannot establish absence. An empty Glob outside the worktree is inconclusive. If needed, request a listing of that installed profile directory including links, then resume with the caller's listing.
+   - Stop and report unresolved access, dangling links or broken indexes before returning a resolution.
+5. For each available index, record:
    - **Always-load** checklists — all load unconditionally.
    - **Conditional** checklists — evaluate each Load-if clause against the diff; record load/skip with the reason.
 
 ## Output Format
 
-Return exactly this shape, no preamble, no commentary:
+On successful resolution, return exactly this shape, no preamble, no commentary:
 
 ```markdown
 ## Active profiles

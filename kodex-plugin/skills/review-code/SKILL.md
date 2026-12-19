@@ -1,8 +1,8 @@
 ---
 name: review-code
 description: |
-  Code review of current git changes with an expert senior-engineer lens. Detects SOLID violations, security risks, and proposes actionable improvements.
-  Use when performing code reviews.
+  Review implementation quality in a Git change. Check SOLID principles, architecture,
+  maintainability, security, reliability and safe simplification.
 ---
 <!-- codex: tool-name mapping applied. See the kk Codex bootstrap instructions -->
 
@@ -10,98 +10,71 @@ description: |
 
 ## Overview
 
-Review whether the current changes achieve their intended behavior, preserve affected contracts and meet applicable delivery constraints. Apply SOLID, architecture, security, quality and removal guidance alongside that reasoning. Default to review-only output unless the user asks to implement changes.
+Both modes assess implementation quality using the same method and profile checklists.
+Check relevant contracts when verifying findings and fixes. Report any material
+defect you encounter. For a dedicated behavior, compatibility or release assessment
+use `$kk:review-behavior` separately. Default to review-only output unless the
+user asks to implement changes.
 
-## Conventions
+## Invocation
 
-Load these through [packet-preparation.md](packet-preparation.md)'s preparation
-sequence. It supplies complete original instruction text in fewer Read calls;
-the direct-read fallback uses the same sources.
+Choose one workflow before preparation. Consume `--isolated` as a mode flag only when it appears as a separate argument before any `--` separator. Pass the remaining file or range arguments unchanged to the selected workflow. In either mode use caller-supplied paths and revision metadata when provided. Apply the workflow’s local Git defaults only without an explicit selection.
 
-- **Read capy knowledge base conventions** at [shared-capy-knowledge-protocol.md](shared-capy-knowledge-protocol.md).
-- **Always read change context** at [shared-change-context.md](shared-change-context.md) and the common method at [functional-review.md](functional-review.md), even when no profile matches.
-- **Read task scope** at [shared-review-scope-protocol.md](shared-review-scope-protocol.md); pending work does not excuse regressions in current flows.
-- **Read profile detection** at [shared-profile-detection.md](shared-profile-detection.md). Use its records to select and load domain guidance before investigation.
+- With the flag or an explicit request for isolated mode, follow only [review-isolated.md](review-isolated.md). Example `$kk:review-code --isolated HEAD~3..HEAD`.
+- Otherwise follow the [standard workflow](#workflow) in this session without sub-agents or PAL. Example `$kk:review-code HEAD~3..HEAD`.
+
+In either mode, remove sensitive values from reports and indexing inputs, including quoted evidence and diagnostics. Mark omissions and their effect on coverage.
 
 ## Required Outputs
 
 Before declaring the review complete, verify all outputs are delivered:
 
 - [ ] Review report presented to user
-- [ ] Intent, scope/baselines, inspected behavior, applicable compatibility conclusions and evidence limits reported
+- [ ] Intent, selected base and candidate, inspected scope and evidence limits reported
+- [ ] State what quality checks ran and that dedicated behavior and security/privacy reviews were outside scope, even on a clean result.
 - [ ] P0/P1 systemic findings indexed as `kk:review-findings` (skip if no qualifying findings)
 - [ ] Required next steps handled, or clean review closed without proposing new work
 
 Indexing is owned by this skill — callers (e.g., `$kk:implement`) do NOT duplicate it.
 
-## Review Modes
+## Isolated Mode
 
-### Standard Mode (`$kk:review-code`)
-
-Reviews code in the main conversation context. Fast, single-pass review using the workflow below.
-
-### Isolated Mode (`$kk:review-code:isolated`)
-
-Delegates detection to independent reviewers that did not write the code. The parent checks consequential findings against the reviewed source and reports that evidence alongside the attributed findings. One internal `code-reviewer` sub-agent plus external review chosen **once at discovery**: `pal codereview` when an API model is available, otherwise one `pal clink` CLI review per eligible non-authoring provider using its configured model (variable count; on the clink roster the authoring provider is excluded; PAL's shipped clients get default provider mappings that the report labels as assumed, and an operator declaration, for example in the project's `CLAUDE.md` or `AGENTS.md`, overrides them and is required for any other client name). Produces a report organized by agreement level with corroborated findings highlighted.
+The isolated workflow gives the independent `code-reviewer` and external reviewers the same [quality method](quality-review.md) and selected checklists. It selects the external backend once per review. The parent checks consequential findings against the reviewed source, attributes each finding and highlights corroborated findings.
 
 - **Cost**: Higher (sub-agent + one or more external reviews + focused parent verification); clink cost scales with the roster size
-- **Isolation**: True — reviewers have zero authorship bias or session context; each external reviewer gets a fresh conversation
-- **Degradation**: Graceful — a failed reviewer is disclosed and the others proceed; an API runtime failure never switches to clink; if every reviewer fails, suggests standard mode fallback
-- **Requires**: a PAL build whose `listmodels` exposes CLI client observations in every mode for the clink path; unresolved discovery keeps the internal review with an explicit external coverage limit. Operator setup (the minimum PAL build, CLI read access outside the project, provider declarations) is described in the plugin README under "Isolated reviews with external models"
+- **Isolation**: Use fresh reviewer conversations. Report any exposure to earlier judgments and exclude affected claims from corroboration.
+- **Degradation**: Disclose failures and continue with the remaining reviewers without switching backends. If every reviewer fails, suggest standard mode.
+- **Requires**: When PAL advertises `clink`, `listmodels` must expose CLI observations even if the API qualifies. Report unresolved discovery or withheld reviews as coverage limits. Operator setup (the minimum PAL build, CLI read access outside the project, provider declarations) is described in the plugin README under "Isolated reviews with external models"
 - **Best for**: When extra rigor is worth the cost (pre-merge, high-stakes changes)
-
-See [review-isolated.md](./review-isolated.md) for the isolated workflow.
-
-## Severity Levels
-
-| Level  | Name     | Description                                                      | Action                             |
-| ------ | -------- | ---------------------------------------------------------------- | ---------------------------------- |
-| **P0** | Critical | Demonstrated critical security, integrity or availability impact needing immediate mitigation | Must block merge                   |
-| **P1** | High     | Logic error, significant SOLID violation, performance regression | Should fix before merge            |
-| **P2** | Medium   | Code smell, maintainability concern, minor SOLID violation       | Fix in this PR or create follow-up |
-| **P3** | Low      | Style, naming, minor suggestion                                  | Optional improvement               |
 
 ## Workflow
 
 ### Mandatory ordering — methodology before evidence
 
-The standard workflow below is strictly sequential. **Load the process, shared protocols, common functional method and every resolved profile checklist before source investigation, `capy_search`, findings, edits or tests.** After basic process instructions load, the sole early-content exception is bounded inspection to resolve declared detection/conditional-load predicates: at most approximately 16 KiB per candidate file; log predicate/path, and conservatively load an instruction when its conditional is undecidable within the bound. No behavioral analysis or full-diff investigation is permitted during routing.
+Follow the standard workflow strictly in sequence. Load all instructions and resolved checklists before investigating source, searching knowledge, reporting findings, editing or testing. Only after basic instructions load may you inspect content for a declared routing predicate. Log the predicate and path, limit inspection to about 16 KiB per candidate file and load uncertain conditionals conservatively. Routing permits no behavioral analysis or full-diff read.
 
-This ordering is load-bearing, not stylistic. Reviewing from a diff before loading profile checklists is the known failure mode this skill is designed to prevent: the LLM has enough from the diff to produce plausible findings, and optimizes away the methodology if the workflow permits.
+### Standard instructions
 
-**Phases** (same order as [review-process.md](./review-process.md)):
+Start with [packet-preparation.md](packet-preparation.md). Read all bootstrap parts or, for direct preparation, read every file below and every Known profile’s detection rule. Both paths supply the same instructions.
 
-1. Prepare instruction packets — read [packet-preparation.md](packet-preparation.md), run the helper below for `bootstrap`, and Read every returned part; this loads process, shared protocols, common method and all known detection rules
-2. Select the diff — use status/filenames only; task scope belongs to investigation
-3. Detect profiles and route checklists — read and reconcile every known detection rule; filename/metadata signals, then bounded declared predicates; no deferred conditionals
-4. Read every resolved checklist — build and Read the selected checklist packet; its manifest rejects missing index decisions and skipped always-load files. Confirm actual complete Read results before proceeding
-5. Investigate — read available component contracts and establish context/task scope, then selected diff/current files; trace behavior and historical compatibility, and search relevant knowledge
-6. Apply profile and general checklists to that behavior
-7. Self-check findings and confidence through targeted verification
-8. Index systemic P0/P1 findings as `kk:review-findings`
-9. Present findings, coverage and evidence-qualified verdict
-10. Close a clean review; confirm only supported next steps needing authorization
-11. Verify required outputs
+- [Shared standard procedure](shared-diff-review-process.md) and [code review checks](review-process.md). Use the `review-code` profile phase.
+- [Quality method](quality-review.md), including when there is no specification or active profile.
+- [Knowledge protocol](shared-capy-knowledge-protocol.md), [profile detection](shared-profile-detection.md), [task scope](shared-review-scope-protocol.md) and [change context](shared-change-context.md).
 
-See [review-process.md](./review-process.md) for the detailed step-by-step process.
+### Phases
 
-**Preparation helper:** execute [scripts/prepare_instructions.py](scripts/prepare_instructions.py)
-with Python 3 using its resolved path. The installed path is
-`../../skills/review-code/scripts/prepare_instructions.py`.
-The helper reads instructions only and prints packet paths. Creating a packet
-does not load it: use Read on every part, including continuations, before source
-investigation. If execution is unavailable, use the direct-read fallback.
+1. Load the standard instructions above.
+2. Select paths and revisions from metadata only.
+3. Detect profiles and resolve all checklist decisions.
+4. Read every selected checklist and confirm loading.
+5. Investigate the selected change using the quality method.
+6. Apply the selected profile checklists, including security guidance.
+7. Verify each finding and assess impact and confidence.
+8. Index systemic P0/P1 findings.
+9. Report findings, coverage and the evidence-qualified verdict.
+10. Close a clean review or handle required next steps.
+11. Verify the required outputs.
 
-## Invocation
-
-Standard mode:
-
-```
-$kk:review-code
-```
-
-Isolated mode with independent sub-agents:
-
-```
-$kk:review-code:isolated
-```
+**Preparation helper** — Run [scripts/prepare_instructions.py](scripts/prepare_instructions.py)
+with Python 3 at `../../skills/review-code/scripts/prepare_instructions.py`.
+It packages instructions only. Read every returned part to completion. If execution is unavailable, follow the direct path above.

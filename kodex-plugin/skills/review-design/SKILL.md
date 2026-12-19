@@ -29,16 +29,18 @@ Reviews design documents in the main conversation context. Fast, single-pass rev
 
 ### Isolated Mode (`$kk:review-design:isolated`)
 
-Delegates detection to independent reviewers that did not participate in the design, then annotates their findings with author context. One internal `design-reviewer` sub-agent plus external review chosen **once at discovery**: `pal codereview` (document-review branch) when an API model is available, otherwise one `pal clink` CLI review per eligible non-authoring provider using its configured model (variable count; on the clink roster the provider that authored the documents is excluded; PAL's shipped clients get default provider mappings that the report labels as assumed, and an operator declaration, for example in the project's `CLAUDE.md` or `AGENTS.md`, overrides them and is required for any other client name). Every reviewer applies the same shared design-review criteria and verification policy, framed as document review so planned implementation is not reported as missing code. Produces a report organized by agreement level with corroborated findings highlighted.
+The [isolated workflow](./review-isolated.md) delegates to an independent `design-reviewer` and uses the shared external-review protocol to select the external backend once per review. Every reviewer applies the same design-review criteria and verification policy to the selected documents. Referenced source provides context. Treat planned implementation as future work. The parent annotates findings with author context and highlights corroborated findings.
 
 - **Cost**: Higher (sub-agent + one or more external reviews + annotation); clink cost scales with the roster size
-- **Isolation**: True — reviewers have zero authorship bias or session context; each external reviewer gets a fresh conversation
-- **Degradation**: Graceful — a failed reviewer is disclosed and the others proceed; an API runtime failure never switches to clink; if every reviewer fails, suggests standard mode fallback
-- **Requires**: a PAL build whose `listmodels` exposes CLI client observations in every mode for the clink path; unresolved discovery keeps the internal review with an explicit external coverage limit. Operator setup (the minimum PAL build, CLI read access outside the project, provider declarations) is described in the plugin README under "Isolated reviews with external models"
+- **Isolation**: Use fresh reviewer conversations. Report any exposure to earlier judgments and exclude affected claims from corroboration.
+- **Degradation**: Disclose failures and continue with the remaining reviewers without switching backends. If every reviewer fails, suggest standard mode.
+- **Requires**: When PAL advertises `clink`, `listmodels` must expose CLI observations even if the API qualifies. Report unresolved discovery or withheld reviews as coverage limits. Operator setup (the minimum PAL build, CLI read access outside the project, provider declarations) is described in the plugin README under "Isolated reviews with external models"
 - **Scope**: the same default all-documents scope and explicit `design` / `implementation` / `tasks` subsets as standard mode; missing requested documents are disclosed, not substituted
 - **Best for**: When extra rigor is worth the cost (before starting implementation of high-stakes features)
 
-See [review-isolated.md](./review-isolated.md) for the isolated workflow; it replaces the standard-mode process file in that mode and is the only place that loads the isolated-only shared files (the design-review criteria, the PAL codereview protocol and the external-review protocol). Standard mode does not read them.
+The isolated workflow replaces the standard process and loads the shared design criteria, review evidence, PAL codereview and external review protocols. Standard mode skips these isolated instructions.
+
+In either mode, remove sensitive values from reports and indexing inputs, including quoted evidence and diagnostics. Mark omissions and their effect on coverage.
 
 ## Finding Types
 
