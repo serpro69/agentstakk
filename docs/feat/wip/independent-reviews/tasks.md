@@ -68,14 +68,23 @@ Apply the [working agreements](implementation.md#working-agreements) throughout.
 
 ## Task 4. Forward the isolated flag
 
-- **Status:** pending
+- **Status:** done
 - **Depends on:** Task 1
 - **Size:** S
 - **Can run in parallel with:** Task 2, Task 3, Task 5
 - **Docs:** [Forward the isolated flag](implementation.md#4-forward-the-isolated-flag)
 
-- [ ] 4.1 Handle `--isolated` in `skills/review-code/SKILL.md` and forward the existing Claude shortcut without duplicating the process.
-- [ ] 4.2 Compare flag and shortcut on the same range. Verify Codex argument handling and unchanged standard mode.
+- [x] 4.1 Handle `--isolated` in `skills/review-code/SKILL.md` and forward the existing Claude shortcut without duplicating the process.
+- [x] 4.2 Compare flag and shortcut on the same range. Verify Codex argument handling and unchanged standard mode.
+
+### Execution context
+
+- 2026-12-19 · Started from clean `70fe3f93` on `independent-reviews`. Both procedures already honor explicit scopes and default to unstaged then staged changes. The Claude shortcut repeats the isolated procedure and the generated Codex entry advertises a shortcut that only Claude ships. [Step 4](implementation.md#4-forward-the-isolated-flag) changes the code review entry points only. Design and spec keep their existing syntax.
+- 2026-12-19 · Verified filtered `./install.sh --local .` installs of the base and unstaged candidate in separate temporary homes. Compared both hosts’ cached `agentstakk-local/kk/0.29.4/skills/review-code` files, the Claude shortcut and reviewer definitions with their sources. Candidate Claude and Codex entry SHA-256 prefixes were `f03c03706770` and `d4b6c84ce5b0`.
+- 2026-12-19 · Committed the `preparation-packet-no-profile` spelling fix in a disposable fixture and staged two unrelated files. Fresh Codex actors read the installed entries directly. The base and candidate Claude shortcuts, candidate Claude flag and generated Codex flag all selected the isolated procedure and only `README.md` from `HEAD~1..HEAD`. Unflagged Codex chose standard mode on both revisions. In follow-ups, the shortcut preserved `"two words.md"` and Codex treated `-- --isolated` as a literal path in standard mode. These component checks stopped at Git scope selection. Native dispatch remains unverified because the disposable Claude profile lacked login and Codex awaited guard trust.
+- 2026-12-19 · Passed `make generate-kodex` (including both structure suites), `make plugin-graph`, all 13 tests in `bash test/test-review-instructions.sh`, `make docs-build` with project requirements and `git diff --check`. The docs build refreshed the graph metrics after the redundant references were removed.
+- 2026-12-19 · The v0.29.4 internal reviewer and Claude via clink approved the routing change at component scope. PAL omitted Claude’s read trace. Verified the packet guide retains direct reads for isolated reviewers and found no references to the removed headings or steps in the test suites, review harness or generator tests. No open findings.
+- Native verification remains with the Task 20 implementer. Repeat the same range in authenticated, trusted test sessions on both hosts and confirm each Claude form and the Codex flag starts one isolated review, with unflagged calls staying in session.
 
 ## Task 5. Explain the backend change
 

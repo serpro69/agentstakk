@@ -12,16 +12,12 @@ description: |
 
 Review whether the current changes achieve their intended behavior, preserve affected contracts and meet applicable delivery constraints. Apply SOLID, architecture, security, quality and removal guidance alongside that reasoning. Default to review-only output unless the user asks to implement changes.
 
-## Conventions
+## Invocation
 
-Load these through [packet-preparation.md](packet-preparation.md)'s preparation
-sequence. It supplies complete original instruction text in fewer Read calls;
-the direct-read fallback uses the same sources.
+Choose one workflow before preparation. Consume `--isolated` as a mode flag only when it appears as a separate argument before any `--` separator. Pass the remaining file or range arguments unchanged to the selected workflow. If none remain, use its default scope.
 
-- **Read capy knowledge base conventions** at [shared-capy-knowledge-protocol.md](shared-capy-knowledge-protocol.md).
-- **Always read change context** at [shared-change-context.md](shared-change-context.md) and the common method at [functional-review.md](functional-review.md), even when no profile matches.
-- **Read task scope** at [shared-review-scope-protocol.md](shared-review-scope-protocol.md); pending work does not excuse regressions in current flows.
-- **Read profile detection** at [shared-profile-detection.md](shared-profile-detection.md). Use its records to select and load domain guidance before investigation.
+- With the flag or an explicit request for isolated mode, follow only [review-isolated.md](review-isolated.md). Example `$kk:review-code --isolated HEAD~3..HEAD`.
+- Otherwise follow the [standard workflow](#workflow) in this session without sub-agents or PAL. Example `$kk:review-code HEAD~3..HEAD`.
 
 ## Required Outputs
 
@@ -34,15 +30,9 @@ Before declaring the review complete, verify all outputs are delivered:
 
 Indexing is owned by this skill — callers (e.g., `$kk:implement`) do NOT duplicate it.
 
-## Review Modes
+## Isolated Mode
 
-### Standard Mode (`$kk:review-code`)
-
-Reviews code in the main conversation context. Fast, single-pass review using the workflow below.
-
-### Isolated Mode (`$kk:review-code:isolated`)
-
-The [isolated workflow](./review-isolated.md) delegates to an independent `code-reviewer` and uses the shared external-review protocol to select the external backend once per review. The parent checks consequential findings against the reviewed source, attributes each finding and highlights corroborated findings.
+The isolated workflow delegates to an independent `code-reviewer` and uses the shared external-review protocol to select the external backend once per review. The parent checks consequential findings against the reviewed source, attributes each finding and highlights corroborated findings.
 
 - **Cost**: Higher (sub-agent + one or more external reviews + focused parent verification); clink cost scales with the roster size
 - **Isolation**: True — reviewers have zero authorship bias or session context; each external reviewer gets a fresh conversation
@@ -67,6 +57,15 @@ The standard workflow below is strictly sequential. **Load the process, shared p
 
 This ordering is load-bearing, not stylistic. Reviewing from a diff before loading profile checklists is the known failure mode this skill is designed to prevent: the LLM has enough from the diff to produce plausible findings, and optimizes away the methodology if the workflow permits.
 
+Load these through [packet-preparation.md](packet-preparation.md)'s preparation
+sequence. It supplies complete original instruction text in fewer Read calls;
+the direct-read fallback uses the same sources.
+
+- **Read capy knowledge base conventions** at [shared-capy-knowledge-protocol.md](shared-capy-knowledge-protocol.md).
+- **Always read change context** at [shared-change-context.md](shared-change-context.md) and the common method at [functional-review.md](functional-review.md), even when no profile matches.
+- **Read task scope** at [shared-review-scope-protocol.md](shared-review-scope-protocol.md); pending work does not excuse regressions in current flows.
+- **Read profile detection** at [shared-profile-detection.md](shared-profile-detection.md). Use its records to select and load domain guidance before investigation.
+
 **Phases** (same order as [review-process.md](./review-process.md)):
 
 1. Prepare instruction packets — read [packet-preparation.md](packet-preparation.md), run the helper below for `bootstrap`, and Read every returned part; this loads process, shared protocols, common method and all known detection rules
@@ -89,17 +88,3 @@ with Python 3 using its resolved path. The installed path is
 The helper reads instructions only and prints packet paths. Creating a packet
 does not load it: use Read on every part, including continuations, before source
 investigation. If execution is unavailable, use the direct-read fallback.
-
-## Invocation
-
-Standard mode:
-
-```
-$kk:review-code
-```
-
-Isolated mode with independent sub-agents:
-
-```
-$kk:review-code:isolated
-```
