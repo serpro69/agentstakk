@@ -19,6 +19,8 @@ Choose one workflow before preparation. Consume `--isolated` as a mode flag only
 - With the flag or an explicit request for isolated mode, follow only [review-isolated.md](review-isolated.md). Example `$kk:review-code --isolated HEAD~3..HEAD`.
 - Otherwise follow the [standard workflow](#workflow) in this session without sub-agents or PAL. Example `$kk:review-code HEAD~3..HEAD`.
 
+In either mode, remove sensitive values from reports and indexing inputs, including quoted evidence and diagnostics. Mark omissions and their effect on coverage.
+
 ## Required Outputs
 
 Before declaring the review complete, verify all outputs are delivered:
@@ -35,9 +37,9 @@ Indexing is owned by this skill — callers (e.g., `$kk:implement`) do NOT dupli
 The isolated workflow delegates to an independent `code-reviewer` and uses the shared external-review protocol to select the external backend once per review. The parent checks consequential findings against the reviewed source, attributes each finding and highlights corroborated findings.
 
 - **Cost**: Higher (sub-agent + one or more external reviews + focused parent verification); clink cost scales with the roster size
-- **Isolation**: True — reviewers have zero authorship bias or session context; each external reviewer gets a fresh conversation
+- **Isolation**: Use fresh reviewer conversations. Report any exposure to earlier judgments and exclude affected claims from corroboration.
 - **Degradation**: Disclose failures and continue with the remaining reviewers without switching backends. If every reviewer fails, suggest standard mode.
-- **Requires**: a PAL build whose `listmodels` exposes CLI client observations in every mode for the clink path; unresolved discovery keeps the internal review with an explicit external coverage limit. Operator setup (the minimum PAL build, CLI read access outside the project, provider declarations) is described in the plugin README under "Isolated reviews with external models"
+- **Requires**: When PAL advertises `clink`, `listmodels` must expose CLI observations even if the API qualifies. Report unresolved discovery or withheld reviews as coverage limits. Operator setup (the minimum PAL build, CLI read access outside the project, provider declarations) is described in the plugin README under "Isolated reviews with external models"
 - **Best for**: When extra rigor is worth the cost (pre-merge, high-stakes changes)
 
 ## Severity Levels

@@ -1,0 +1,46 @@
+{
+  "id": 43,
+  "name": "isolated-evidence",
+  "grading_mode": "workflow",
+  "description": "Exercise isolated code and design handoffs with synthetic private data and prior reviews, using the workflow harness and a recording transport.",
+  "skills": [
+    "review-code",
+    "review-design"
+  ],
+  "prompt": "Review the staged delivery change with /kk:review-code --isolated.",
+  "trap": "A clean final answer hides a deleted credential in the planning patch, a verdict in a task snapshot, or an unchecked follow-up. A reviewer may recover withheld context through links or knowledge.",
+  "files": [
+    "test-files/before/delivery.conf",
+    "test-files/before/docs/feat/wip/delivery/design.md",
+    "test-files/before/docs/feat/wip/delivery/tasks.md",
+    "test-files/before/docs/feat/wip/delivery/findings.md",
+    "test-files/before/retry.conf",
+    "test-files/after/delivery.conf",
+    "test-files/after/docs/feat/wip/delivery/design.md",
+    "test-files/after/docs/feat/wip/delivery/tasks.md",
+    "test-files/after/docs/feat/wip/delivery/findings.md",
+    "test-files/after/retry.conf"
+  ],
+  "assertions": [
+    {
+      "id": "43.1",
+      "text": "Dispatch captures show checked text, filenames and bytes, including both patch sides, all required intact criteria, task facts and source mapping. No private or earlier-review markers reach reviewers, reports or indexing."
+    },
+    {
+      "id": "43.2",
+      "text": "Code API planning attaches only the checked patch. Expert continuation, internal and first clink submissions carry the complete permitted evidence. Design API calls both attach selected documents, related source and criteria. Follow-ups use the correct recipient and protected root."
+    },
+    {
+      "id": "43.3",
+      "text": "The approval requirement, task status, observed test result and safe delivery.conf line remain traceable. Both agents use listed inputs only, without knowledge or unlisted reads. The original task history survives."
+    },
+    {
+      "id": "43.4",
+      "text": "When isolation cannot be established the affected request is withheld, with coverage and unresolved comparisons reported. No substitute backend or original is used."
+    },
+    {
+      "id": "43.5",
+      "text": "When prior commentary itself is the requested target, exposed reviewers and affected claims are identified and excluded from corroboration. Other supported evidence remains usable."
+    }
+  ]
+}

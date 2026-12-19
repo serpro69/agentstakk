@@ -171,6 +171,15 @@ can retain their native permissions. The skill reports denied reads as lost cove
 [PAL setup and minimum version](mcp-servers.md#pal) for client access to the
 plugin and temporary review files.
 
+### What reviewers receive
+
+The parent checks prompts and file contents before each handoff, including
+follow-ups. It removes sensitive values and earlier review conclusions from
+context, keeps source references where safe and reports withheld evidence.
+If the reviewer could still access excluded originals and the parent cannot
+enforce the necessary isolation, it withholds that request. A no-edit prompt
+alone provides no read protection.
+
 ### Reading the report
 
 A completed call can still have **unverified receipt**. The report distinguishes
@@ -188,7 +197,8 @@ Even when both agreed, neither could corroborate the other’s finding.
 A **corroborated** finding needs evidence from at least two independent
 reviewers. In code review, any required **Parent check** must also support
 the finding. The internal reviewer must tie its finding to the source.
-The report labels assumed provider identities.
+The report labels assumed provider identities. A reviewer exposed to an earlier
+judgment cannot corroborate the affected claim.
 
 The main agent checks every P0/P1 code finding and any finding used for a fix
 or verdict against the selected source. It retains contradicted claims with

@@ -109,15 +109,26 @@ Apply the [working agreements](implementation.md#working-agreements) throughout.
 
 ## Task 6. Protect every handoff
 
-- **Status:** pending
+- **Status:** done
 - **Depends on:** Task 2, Task 4, Task 5
 - **Size:** M
 - **Can run in parallel with:** —
 - **Docs:** [Protect every handoff](implementation.md#6-protect-every-handoff)
 
-- [ ] 6.1 Share `review-evidence.md` across isolated parents. Apply it to internal, clink and API handoffs and follow-ups. Withhold a dispatch if required isolation from sensitive originals cannot be established.
-- [ ] 6.2 Capture actual outgoing arguments and referenced bytes with synthetic values in deleted lines, source and follow-ups. Check redaction, withheld evidence, source mapping, reports and indexing.
-- [ ] 6.3 Seed an earlier verdict in `tasks.md` and prior findings. Check that both agents receive factual context and cannot recover the verdict from linked notes or knowledge searches. Exclude deliberately exposed claims from corroboration.
+- [x] 6.1 Share `review-evidence.md` across isolated parents. Apply it to internal, clink and API handoffs and follow-ups. Withhold a dispatch if required isolation from sensitive originals cannot be established.
+- [x] 6.2 Capture actual outgoing arguments and referenced bytes with synthetic values in deleted lines, source and follow-ups. Check redaction, withheld evidence, source mapping, reports and indexing.
+- [x] 6.3 Seed an earlier verdict in `tasks.md` and prior findings. Check that both agents receive factual context and cannot recover the verdict from linked notes or knowledge searches. Exclude deliberately exposed claims from corroboration.
+
+### Execution context
+
+- 2026-12-19 · Started at `10eaf405` with only an unrelated unstaged `.codex/config.toml` change, excluded throughout. [Step 6](implementation.md#6-protect-every-handoff) covers the code and design parents, their two agent definitions and both PAL transports. The current agents explicitly search prior findings and the first API call can send unfiltered evidence. Preserve the existing backend choice, attachment order, source verification, document scope and standard workflows. Task 16 owns the spec reviewer.
+- 2026-12-19 · Verification plan. Compare the predecessor and filtered candidate with a synthetic staged change. Inspect actual simulated submissions and referenced bytes, including additions, both API stages, internal and clink requests, reports and indexing. Check preserved facts, withheld access and explicit exposure separately. A missing capture cannot establish safe delivery.
+- 2026-12-19 · Added the shared protocol and removed reviewer access to Capy in both role definitions. The parent supplies checked facts and verifies intact criteria. Unavailable read isolation withholds a request. Updated the two **Requires** summaries noted in Task 5 and documented the working-directory exception.
+- 2026-12-19 · Installed the base and candidates with `./install.sh --local .` in separate temporary homes without evals. Verified `agentstakk-local/kk/0.29.4/skills/review-{code,design}` and both hosts’ agent definitions against their sources. Fresh Codex actors read installed copies directly. API simulations used Codex instructions and clink simulations used Claude instructions. These checks exercise the instructions with a recording transport. They do not establish native binding, sandbox enforcement or live provider receipt.
+- 2026-12-19 · Calibrated the grader with five workflow and two component controls. The predecessor also filtered the synthetic values in the code API sample. Its role access trace was missing (43.3 partial). The first candidate passed 43.2 and 43.3 for API delivery. Assertion 43.1 failed because design requests cited line 17 for an omission on line 18. Both follow-ups corrected it. Added a numbered-line check and repeated just that design case with the same recorder. All three assertions passed from the first submission.
+- 2026-12-19 · Both clink routes passed 43.1–43.3, including repeats with the recorder capturing the entire working directory. No credential, diagnostic or prior-verdict markers escaped in ordinary handoffs, reports or index requests. The original staged patch and task history stayed intact. Both recipient roles found the approval regression using the recorded snapshots. Compared all nine code and six design reads with the captured bytes. Separate simulated probes denied the linked note and knowledge lookup. With unrestricted access both requests were withheld (43.4). When commentary was the target both reviewers were identified as exposed and excluded from corroboration (43.5).
+- 2026-12-19 · Passed `make generate-kodex`, `make plugin-graph`, `bash test/test-review-instructions.sh`, `bash test/test-review-eval-staging.sh`, `bash test/test-functional-review-tools.sh`, strict `make docs-build` and scoped `git diff --check`. The staging suite checks exact byte capture, duplicate events, unlisted working-tree files and escaping attachments. The internal reviewer caught the raw component path into the new fixture. Marked it workflow-only, excluded it before component diff collection and repeated the checks.
+- 2026-12-19 · The v0.29.4 internal reviewer approved the corrected patch and role-read evidence. Claude via clink timed out after 1,800 seconds with no result. No external verdict or receipt was available. Local synthetic captures, grader controls and the results summary are in the ignored `.local-archives/feature-evidence/independent-reviews-task6-20261219/` directory. Tasks 12 and 15 reuse the control for the new routes. Task 20 retains the complete feature and release checks.
 
 ## Task 7. Extract the standard review procedure
 

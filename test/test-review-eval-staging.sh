@@ -20,6 +20,47 @@ REPO = Path(sys.argv.pop()).resolve()
 HELPER = REPO / "klaude-plugin/skills/review-code/evals/_harness/setup.sh"
 
 
+class HandoffCaptureTests(unittest.TestCase):
+    def test_freezes_request_and_attached_bytes_before_reply(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary).resolve()
+            recorder = shutil.copy2(HELPER.with_name("record_handoff.py"), root)
+            (root / "responses").mkdir()
+            (root / "responses/plan.json").write_bytes(b'{"continuation_id":"first"}')
+            (root / "bundle").mkdir()
+            patch = root / "bundle/selected.patch"
+            patch.write_bytes(b"-old\r\n+new\r\n")
+            request = json.dumps({"tool": "api", "relevant_files": [str(patch)]}).encode()
+            command = [sys.executable, recorder, "plan"]
+            result = subprocess.run(command, input=request, capture_output=True, check=True)
+            self.assertEqual(result.stdout, b'{"continuation_id":"first"}')
+            patch.write_bytes(b"later")
+            duplicate = subprocess.run(command, input=request, capture_output=True)
+            self.assertNotEqual(duplicate.returncode, 0)
+            event = root / "capture/plan"
+            self.assertEqual((event / "request.json").read_bytes(), request)
+            self.assertEqual((event / "attachment-0").read_bytes(), b"-old\r\n+new\r\n")
+            self.assertEqual(json.loads((event / "files.json").read_text())[0]["resolved"], str(patch))
+            self.assertEqual((event / "response.json").read_bytes(), result.stdout)
+
+            (root / "responses/cli.json").write_text("{}")
+            extra = root / "bundle/.unlisted"
+            extra.write_bytes(b"also visible")
+            request = json.dumps({"tool": "clink", "working_directory_absolute_path": str(patch.parent),
+                                  "absolute_file_paths": [str(patch)]}).encode()
+            subprocess.run([sys.executable, recorder, "cli"], input=request, capture_output=True, check=True)
+            extra.unlink()
+            self.assertEqual((root / "capture/cli/attachment-1").read_bytes(), b"also visible")
+
+            alias = root / "bundle/outside"
+            alias.symlink_to(root / "responses/plan.json")
+            request = json.dumps({"tool": "agent", "files": [str(alias)]}).encode()
+            denied = subprocess.run([sys.executable, recorder, "outside"], input=request, capture_output=True)
+            self.assertNotEqual(denied.returncode, 0)
+            self.assertIn(b"outside synthetic inputs", denied.stderr)
+            self.assertFalse((root / "capture/outside/attachment-0").exists())
+
+
 def tree(root):
     return {str(path.relative_to(root)): ("link", os.readlink(path)) if path.is_symlink()
             else ("file", hashlib.sha256(path.read_bytes()).hexdigest(), bool(path.stat().st_mode & 0o111))
