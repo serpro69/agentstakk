@@ -3,6 +3,7 @@ import hashlib
 import importlib.util
 import json
 from pathlib import Path
+import re
 import shutil
 import tempfile
 import unittest
@@ -35,11 +36,16 @@ class PacketTests(unittest.TestCase):
         self.assertIn("NOT ESTABLISHED", result["gate"])
         return result
 
-    def test_bootstrap_contains_every_common_source_and_known_detection(self):
+    def test_bootstrap_matches_direct_workflow_and_known_detection(self):
         packet = self.packet("bootstrap")
-        paths = {entry["source"] for entry in packet["sources"]}
-        expected = set(helper.COMMON) | {f"profiles/{p}/DETECTION.md" for p in helper.known_profiles(helper.ROOT)}
-        self.assertEqual(paths, {str(helper.ROOT / p) for p in expected})
+        # The standard workflow links its direct reads. Derive the expected
+        # sources independently so an omission from COMMON fails this test.
+        skill = helper.ROOT / "skills/review-code"
+        workflow = (skill / "SKILL.md").read_text().split("## Workflow\n", 1)[1]
+        direct = {skill / name for name in re.findall(r"\]\((?:\./)?([\w-]+\.md)\)", workflow)}
+        direct.update(helper.ROOT / "profiles" / p / "DETECTION.md"
+                      for p in helper.known_profiles(helper.ROOT))
+        self.assertCountEqual([entry["source"] for entry in packet["sources"]], map(str, direct))
         self.assertEqual(packet["routing_outcomes"], [])
 
     def test_profiles_then_all_python_checklists(self):

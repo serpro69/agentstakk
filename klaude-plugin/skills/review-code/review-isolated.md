@@ -22,7 +22,9 @@ Read [SKILL.md](SKILL.md), this workflow, [shared-capy-knowledge-protocol.md](sh
 
 ## Step 2: Resolve Scope from Filenames/Metadata
 
-Use status and filenames only. Check old and new names under the evidence protocol before diff statistics, routing reads or any content access. Record exclusions safely and carry only the permitted selection forward. Honor an explicit range/file selection; otherwise choose unstaged changes, falling back to staged when none are unstaged. Keep that selector throughout preparation; do not silently combine scopes. If neither has changes, report that and request a range. A feature-directory listing may locate specifications; reading them belongs to investigation. Metadata scope does not open the investigation gate: the next actions are detection-rule reads, profile indexes and their checklists, never the diff or feature documents.
+Use caller-selected paths and revision metadata first, retaining original names and before/after selectors. For a direct request honor explicit files or a range. Only without an explicit selection use status and filenames to choose unstaged changes, falling back to staged changes. If both are empty, report that and request a range. Keep the selection throughout preparation without silently combining scopes.
+
+Check old and new names under the evidence protocol before diff statistics, routing reads or any content access. Record exclusions safely and carry only the permitted selection forward. Use the selected revision for filename adjacency and bounded predicates, including the pre-change version for deletions. Defer full diffs and feature-document reads until investigation.
 
 ## Step 3: Detect Profiles and Route All Checklists
 
@@ -185,6 +187,8 @@ Do not pass one reviewer's findings to another as evidence. Track what was suppl
 ## Step 7: Verify Consequential Findings and Annotate Reviewer Results
 
 First group duplicate claims by logical issue and keep each reviewer's attribution and native severity. Before indexing, recommending fixes or deciding the verdict, the parent must verify each issue reported as P0/P1 or equivalent, plus any other issue it would use to recommend a fix or affect the verdict.
+
+Rate demonstrated impact. P0 is critical security, integrity or availability impact requiring immediate mitigation. P1 covers high-impact logic, design or performance defects to fix before merge. P2 covers medium-impact concerns to fix or track. P3 covers minor optional improvements.
 
 - Re-read the cited source at the selected candidate and trace the claimed behavior and impact through the relevant contract, caller or baseline. Use the prepared snapshots whenever Step 5 created them. Include a brief **Parent check** annotation for each checked issue, stating whether the evidence supports the claim, contradicts it or leaves it unresolved. Cite the decisive source or name the specific gap.
 - Preserve the original attributed findings and disagreements. If the evidence contradicts a claim, explain the contradiction. If the check is inconclusive, name the missing evidence and apply the common verdict mapping for material Unknowns. Only supported claims can justify a fix, a defect-based verdict or indexing as an established defect. One source-supported finding can justify a blocker on its own.

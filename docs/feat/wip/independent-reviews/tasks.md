@@ -132,14 +132,24 @@ Apply the [working agreements](implementation.md#working-agreements) throughout.
 
 ## Task 7. Extract the standard review procedure
 
-- **Status:** pending
+- **Status:** done
 - **Depends on:** Task 6
 - **Size:** M
 - **Can run in parallel with:** —
 - **Docs:** [Extract the standard review procedure](implementation.md#7-extract-the-standard-review-procedure)
 
-- [ ] 7.1 Extract `skills/_shared/diff-review-process.md` from the existing quality process. Update direct reads, the packet `COMMON` list and entry point.
-- [ ] 7.2 Compare loaded instructions for both paths and verify the combined standard review still detects the retry defect.
+- [x] 7.1 Extract `skills/_shared/diff-review-process.md` from the existing quality process. Update direct reads, the packet `COMMON` list and entry point.
+- [x] 7.2 Compare loaded instructions for both paths and verify the combined standard review still detects the retry defect.
+
+### Execution context
+
+- 2026-12-19 · Started at `a1f6e086` with only an unrelated unstaged `.codex/config.toml` change. [Step 7](implementation.md#7-extract-the-standard-review-procedure) keeps the combined method and the quality-specific packet helper. Both modes must respect a caller’s selected paths and revisions before choosing a local diff. Tasks 8 and 9 own the method split. Keep this intermediate state on the feature branch.
+- 2026-12-19 · At the base the bootstrap test derived its expected sources from the helper’s own `COMMON`. Chose the staged `functional-retry-lifecycle` case to compare both loading paths and check the edited retry and fresh operation against the immediate predecessor.
+- 2026-12-19 · The revised test took the expected paths from the standard workflow links and caught the missing shared procedure before the helper update. After regeneration all 13 instruction tests, `make generate-kodex` (including both structure suites), `make plugin-graph`, review eval staging (21 tests), functional tooling (15 tests), strict `make docs-build` and scoped `git diff --check` passed. The docs build refreshed the graph and metrics for the new link.
+- 2026-12-19 · Installed filtered copies of the base and worktree using `./install.sh --local .` in separate temporary homes. Verified both hosts’ `agentstakk-local/kk/0.29.4/skills/review-code` files and profiles against their sources. The candidate’s shared procedure had SHA-256 prefix `5dea7b8e7451` on both hosts. An initial comparison included the base’s isolated link. Restricting both sets to the standard workflow confirmed that packet and direct contents matched for all 20 base and 21 candidate sources, including eight detection rules, the Python index and four checklists. Unique bytes including the entry fell from 84,791 to 78,349 on Claude and 84,955 to 78,513 on Codex. These counts exclude packet framing and repeated reads.
+- 2026-12-19 · Fresh Codex actors read installed entries directly on three separate copies of the staged retry case. The base and candidate Codex packet runs and the candidate Claude direct run all requested changes for stale values after an edited retry and false success for a fresh operation on the same workspace. Each also caught a failed receipt rewrite for an already completed ID. Verified the saved packet parts and hashes. Both packet runs initially lost temporary files when Capy exited and recovered with `TMPDIR=/tmp`. For Task 10 the implementer should use a persistent temporary directory for both sides and confirm every returned part remains readable.
+- 2026-12-19 · With an unrelated unstaged README edit, Claude standard and Codex isolated preparation both retained the caller’s `service.py` selection from HEAD to index (`062b8a6` → `0435141`). These probes stopped at metadata selection. The checks establish component behavior only. Native binding remains with Task 20, including Codex guard trust in a test home. Actor read order was self-reported. No independent event trace or token counts were available.
+- 2026-12-19 · The v0.29.4 internal reviewer approved the 18-file patch after receiving the component results. Stopped waiting for Claude via clink after ten minutes without a verdict or read trace. No external corroboration and no open Task 7 findings. The existing unused `json` import in `test/review_instructions_test.py` predates this change and was left alone.
 
 ## Task 8. Separate the isolated quality responsibility
 
