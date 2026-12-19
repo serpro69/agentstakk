@@ -36,6 +36,11 @@ log_test "marketplace.json has kk plugin pointing at kodex-plugin"
 mp_path=$(echo "$codex_mp_json" | jq -r '.plugins[0].source.path')
 assert_equals "./kodex-plugin" "$mp_path" "Codex marketplace plugin path"
 
+log_test "The Codex skills plugin ships separate quality and behavior entries"
+for skill in review-code review-behavior; do
+  assert_file_exists "$REPO_ROOT/kodex-plugin/skills/$skill/SKILL.md" "Codex entry for $skill"
+done
+
 log_test "The standalone guard is installable beside the skills plugin"
 jq -e '[.plugins[] | select(.name == "kk-guard")] | length == 1 and
   .[0].source == {source:"local",path:"./kodex-guard"} and .[0].policy.installation == "AVAILABLE"' \

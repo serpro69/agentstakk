@@ -20,7 +20,7 @@ COMMON = (
     "skills/review-code/shared-profile-detection.md",
     "skills/review-code/shared-review-scope-protocol.md",
     "skills/review-code/shared-change-context.md",
-    "skills/review-code/functional-review.md",
+    "skills/review-code/quality-review.md",
 )
 PART_BYTES = 12000
 

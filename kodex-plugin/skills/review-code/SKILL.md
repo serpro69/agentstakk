@@ -1,8 +1,8 @@
 ---
 name: review-code
 description: |
-  Code review of current git changes with an expert senior-engineer lens. Detects SOLID violations, security risks, and proposes actionable improvements.
-  Use when performing code reviews.
+  Review implementation quality in a Git change. Check SOLID principles, architecture,
+  maintainability, security, reliability and safe simplification.
 ---
 <!-- codex: tool-name mapping applied. See the kk Codex bootstrap instructions -->
 
@@ -10,7 +10,11 @@ description: |
 
 ## Overview
 
-Review implementation quality, architecture, security and reliability. Standard mode also traces intended behavior, compatibility and delivery constraints. Isolated mode focuses on quality. Default to review-only output unless the user asks to implement changes.
+Both modes assess implementation quality using the same method and profile checklists.
+Check relevant contracts when verifying findings and fixes. Report any material
+defect you encounter. For a dedicated behavior, compatibility or release assessment
+use `$kk:review-behavior` separately. Default to review-only output unless the
+user asks to implement changes.
 
 ## Invocation
 
@@ -27,7 +31,7 @@ Before declaring the review complete, verify all outputs are delivered:
 
 - [ ] Review report presented to user
 - [ ] Intent, selected base and candidate, inspected scope and evidence limits reported
-- [ ] Standard mode includes behavior and compatibility conclusions. Isolated mode identifies quality coverage and the omitted dedicated behavior and security/privacy reviews.
+- [ ] State what quality checks ran and that dedicated behavior and security/privacy reviews were outside scope, even on a clean result.
 - [ ] P0/P1 systemic findings indexed as `kk:review-findings` (skip if no qualifying findings)
 - [ ] Required next steps handled, or clean review closed without proposing new work
 
@@ -54,7 +58,7 @@ Follow the standard workflow strictly in sequence. Load all instructions and res
 Start with [packet-preparation.md](packet-preparation.md). Read all bootstrap parts or, for direct preparation, read every file below and every Known profile’s detection rule. Both paths supply the same instructions.
 
 - [Shared standard procedure](shared-diff-review-process.md) and [code review checks](review-process.md). Use the `review-code` profile phase.
-- [Functional and operational method](functional-review.md), including when there is no specification or active profile.
+- [Quality method](quality-review.md), including when there is no specification or active profile.
 - [Knowledge protocol](shared-capy-knowledge-protocol.md), [profile detection](shared-profile-detection.md), [task scope](shared-review-scope-protocol.md) and [change context](shared-change-context.md).
 
 ### Phases
@@ -63,8 +67,8 @@ Start with [packet-preparation.md](packet-preparation.md). Read all bootstrap pa
 2. Select paths and revisions from metadata only.
 3. Detect profiles and resolve all checklist decisions.
 4. Read every selected checklist and confirm loading.
-5. Investigate the selected change and trace behavior and compatibility.
-6. Apply the profile checklists and general code review checks.
+5. Investigate the selected change using the quality method.
+6. Apply the selected profile checklists, including security guidance.
 7. Verify each finding and assess impact and confidence.
 8. Index systemic P0/P1 findings.
 9. Report findings, coverage and the evidence-qualified verdict.

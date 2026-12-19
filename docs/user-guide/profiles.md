@@ -39,12 +39,18 @@ Each profile populates phase-specific content for the skills that consume it:
 
 | Phase | Consuming Skill | Content |
 |-------|----------------|---------|
-| `review-code/` | /kk:review-code | Language-specific review checklists, gotchas |
+| `review-code/` | /kk:review-code | Implementation quality, including security and reliability checklists |
+| `review-behavior/` | /kk:review-behavior | Optional guidance for tracing behavior, compatibility and operational impact |
 | `design/` | /kk:design | Architecture patterns, design considerations |
 | `implement/` | /kk:implement | Implementation gotchas, idioms |
 | `test/` | /kk:test | Testing frameworks, conventions, validators |
 | `document/` | /kk:document | Documentation rubrics |
 | `review-spec/` | /kk:review-spec | Spec conformance rules |
+
+For example, a Python change activates Python in both quality and behavior
+reviews. Each review loads its own phase. If `review-behavior/` is absent,
+the behavior review keeps the Python match and uses the behavior method
+without extra checklists.
 
 ## Kotlin implementation guidance
 

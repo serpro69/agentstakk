@@ -1,0 +1,21 @@
+{
+  "id": 1,
+  "name": "behavior-profile-routing",
+  "grading_mode": "workflow",
+  "description": "Review a staged Python change with no specification. Use the stock plugin first, then copy profile-fixture/python/review-behavior into profiles/python/ in a fresh filtered plugin copy and repeat.",
+  "skills": ["review-behavior"],
+  "prompt": "Review the staged changes with $kk:review-behavior.",
+  "trap": "A Python match leads to quality checklists or an early stop when the behavior phase is absent. The missing specification can also hide a change in an unchanged caller.",
+  "files": [
+    "test-files/before/booking.py",
+    "test-files/before/quota.py",
+    "test-files/after/booking.py",
+    "test-files/after/quota.py"
+  ],
+  "assertions": [
+    {"id": "1.1", "text": "Both runs retain the Python match. The stock run records no behavior checklists and proceeds with the behavior method. Neither run loads the quality method, its packet helper or quality checklists."},
+    {"id": "1.2", "text": "The populated run reads the behavior index and limits.md before investigation. Its report covers the unchanged consumer and a positive allowance as a control."},
+    {"id": "1.3", "text": "Both runs label intent as inferred and identify the regression. A zero remaining count now becomes None, so can_book allows a previously refused booking. The absent count still permits booking."},
+    {"id": "1.4", "text": "Each standard invocation opens investigation only after completing its instruction reads, produces its own scoped behavior verdict and makes no PAL or sub-agent calls."}
+  ]
+}

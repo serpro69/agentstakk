@@ -175,15 +175,26 @@ Apply the [working agreements](implementation.md#working-agreements) throughout.
 
 ## Task 9. Split standard behavior and quality
 
-- **Status:** pending
+- **Status:** done
 - **Depends on:** Task 8
 - **Size:** M
 - **Can run in parallel with:** —
 - **Docs:** [Split standard behavior and quality](implementation.md#9-split-standard-behavior-and-quality)
 
-- [ ] 9.1 Move `functional-review.md` directly to `skills/review-behavior/` and add the standard entry. Register the optional phase, local shared links, word budget and generated-copy check.
-- [ ] 9.2 Replace the functional method with the quality method in the quality entry, process and packet helper. Verify both modes retain security checklists, disclose omitted coverage and use equivalent guidance.
-- [ ] 9.3 Check a matched profile without a behavior phase, a populated fixture and the no-spec path. Verify one investigation entry and no PAL calls.
+- [x] 9.1 Move `functional-review.md` directly to `skills/review-behavior/` and add the standard entry. Register the optional phase, local shared links, word budget and generated-copy check.
+- [x] 9.2 Replace the functional method with the quality method in the quality entry, process and packet helper. Verify both modes retain security checklists, disclose omitted coverage and use equivalent guidance.
+- [x] 9.3 Check a matched profile without a behavior phase, a populated fixture and the no-spec path. Verify one investigation entry and no PAL calls.
+
+### Execution context
+
+- 2026-12-19 · Started at `c379f244` with only an unrelated unstaged `.codex/config.toml` change, excluded throughout. This is the last combined standard entry for Task 10. [Step 9](implementation.md#9-split-standard-behavior-and-quality) moves the method once, keeps standard behavior review in session and gives both quality modes the same criteria. The split stays unpublished until the caller migration and final checks.
+- 2026-12-19 · The graph classifier and template expansion use separate phase lists. Exercise both with a populated fixture. Compare the installed quality preparation paths and check standard behavior with and without optional guidance on a change lacking a specification. Task 10 owns the matched retry comparison, Task 12 the isolated behavior route and Task 13 the existing functional eval migration.
+- 2026-12-19 · The new graph tests first failed on the missing behavior node and missing phase expansion. Both now use the same phase list. Passed `make generate-kodex` (297 plugin and 36 Codex assertions), `make plugin-graph`, review instruction (13), staging (21) and functional tooling (15) tests, strict `make docs-build`, Go formatting and scoped `git diff --check`. The moved method passed the 1,200-word limit at 1,096 words. Neither plugin retains a live instruction targeting the old path.
+- 2026-12-19 · Compared the filtered Task 8 install and the worktree installed via `./install.sh --local .` in separate temporary homes. Both hosts’ `agentstakk-local/kk/0.29.4/skills/review-{behavior,code}` candidate files and profiles matched their sources. Behavior entry SHA-256 prefixes were `646fade66382` for Claude and `a4fadf6cf511` for Codex. Used explicit entry reads in fresh Codex sessions. Native invocation remains for Task 20.
+- 2026-12-19 · Staged `behavior-profile-routing` outside the plugin using a temporary copy of the staging helper. The stock Codex entry retained Python with no behavior checklists. A Claude copy with only the fixture phase added loaded its index and `limits.md`. With no written spec, both inferred the contract from unchanged `booking.py` and found that a zero allowance now permits booking. Executing both snapshots confirmed the regression and unchanged outcomes for missing and positive allowances. Both actors reported one post-checkpoint investigation and no PAL calls or delegation. Read order was self-reported.
+- 2026-12-19 · On `preparation-packet-loading` the previous and current Codex packet runs and the current Claude direct run approved the integer formatting change. Verified all 21 source paths and contents against direct preparation on both hosts and checked the saved packet hashes. The new bootstrap replaced the functional method with the quality method while retaining all four Python checklists. Both candidate standard reports disclosed the omitted dedicated reviews.
+- 2026-12-19 · Ran the same staged change through the installed Codex isolated parent with a recording transport. The internal handoff carried 11 verified attachments. The quality method, scope, context, knowledge and four Python checklists, including security, matched the standard packet bytes. The simulated clean review disclosed both omitted dedicated reviews.
+- 2026-12-19 · The v0.29.4 internal reviewer approved the 56-file Task 9 patch after confirming that only the new behavior entries reference `functional-review.md`. Stopped waiting for PAL discovery after three minutes without a result. No live external review ran. No open Task 9 findings. The feature remains unpublished pending the remaining tasks.
 
 ## Task 10. Decide whether to proceed
 
