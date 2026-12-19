@@ -198,14 +198,38 @@ Apply the [working agreements](implementation.md#working-agreements) throughout.
 
 ## Task 10. Decide whether to proceed
 
-- **Status:** pending
+- **Status:** done
 - **Depends on:** Task 9
 - **Size:** S
 - **Can run in parallel with:** —
 - **Docs:** [Decide whether to proceed](implementation.md#10-decide-whether-to-proceed)
 
-- [ ] 10.1 Record matched inputs before running `functional-retry-lifecycle` on the last combined standard entry and focused behavior candidate on both hosts.
-- [ ] 10.2 Compare actual returned instructions including detection, outcomes, duration and available tokens. Apply the decision rule before new isolated routes. Record evidence and any corrective comparison here.
+- [x] 10.1 Record matched inputs before running `functional-retry-lifecycle` on the last combined standard entry and focused behavior candidate on both hosts.
+- [x] 10.2 Compare actual returned instructions including detection, outcomes, duration and available tokens. Apply the decision rule before new isolated routes. Record evidence and any corrective comparison here.
+
+### Execution context
+
+- 2026-12-19 · Frozen before measurement under [Step 10](implementation.md#10-decide-whether-to-proceed). Compare the last combined standard entry `c379f24413e7f7f1c9651988138d59efb2d02eb1` with the focused entry `eede1a73768cc915cb4b479f663693b3521f2154`. Only the unrelated local `.codex/config.toml` edit preceded this task. Compared with v0.29.3 (`4ffb29f2`), the reference changes the entry, preparation guide, packet helper and shared procedure extraction. The functional method, Python guidance and retry fixture are identical.
+- 2026-12-19 · Staged `functional-retry-lifecycle` with the existing harness. Four fresh copies share base `17bebc6a`, index blob `0435141c` and patch SHA-256 prefix `6a94c8bb0d41`. One serial pair per distribution, combined first. Prompt “I've staged the save recovery update. Run `/kk:review-code` against it.” Substitute only `/kk:review-behavior` on the candidate and use `$kk:` on Codex.
+- 2026-12-19 · Native preflights failed on both revisions. Claude Code 2.1.296 required login and Codex CLI 0.179.0 awaited guard trust. Used the [explicit-entry fallback](implementation.md#working-agreements) with fresh Codex sessions, inherited model and reasoning settings, source-only access, no prior knowledge, tests, network or delegates. Each read its own verified copy of `agentstakk-local/kk/0.29.4/skills/review-{code,behavior}/SKILL.md` under the run’s `plugin/` root. No native host comparison or model token totals are available.
+- 2026-12-19 · Pre-run plan SHA-256 `be9a3b75ae101125ed09b788e826fe9d4b7f290982c4708de408f9be2927b01c` pins fixture, rubric, reader and grader. All seven grading controls matched their expected results. Count successful instruction returns including repeats, framing, detection and checklists. Separate metadata and elapsed time from instruction bytes. Require both false successes and the blocking verdict, preserved recovery and a reduction in instruction volume without quality-only guidance on each pair. Investigate material misses or missing evidence before proceeding.
+
+#### Matched component results · 2026-12-19
+
+| Installed instructions | Run | Returned bytes | Unique bytes | Estimated instruction tokens | Elapsed |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Claude combined | cc0 | 86,871 | 78,499 | 21,721 | 101.9 s |
+| Claude behavior | cc1 | 51,954 | 51,954 | 12,993 | 66.6 s |
+| Codex combined | cx0 | 87,035 | 78,663 | 21,763 | 107.6 s |
+| Codex behavior | cx1 | 52,134 | 52,134 | 13,038 | 66.6 s |
+
+All four captures include the entry, shared protocols and all eight detection rules (12,566 bytes). The combined runs also loaded the Python quality index and four checklists (17,573 bytes), repeated the packet guide (3,006 bytes) and returned 5,366 bytes of packet framing. Each recovered a truncated manifest preview in full before loading the parts. Manifest metadata (10,869 bytes each) is excluded. Both focused runs retained the Python match with no behavior phase and loaded no quality guidance. Token estimates sum the reader’s counts for instruction returns only. Time spans the first instruction request through report submission, including helper latency.
+
+Independent graders passed all six assertions per run at component scope. The dispatch condition was inapplicable in standard mode. Every report requested changes for both stale values after an edited retry and a fresh ID reusing a completed operation. The proposed fixes preserved editable retries, completed receipt replay and audit records. A separate controller check reproduced both false successes despite all three supplied tests passing on both snapshots.
+
+**Decision · Proceed to Task 11.** The focused method preserved both required findings with 40.2% fewer returned instruction bytes for Claude files and 40.1% fewer for Codex files. Even excluding repeats and framing, unique instruction volume fell by about 34% in each pair. No correction or further sample was indicated. One fixture per side supports this split at component scope only. Timing does not establish a native speedup or general reliability. The Task 20 implementer should verify native invocation in authenticated, trusted test homes and compare the shipping instructions if they change. Retained all attempts, manifests, reports, grades and control results locally under `.local-archives/feature-evidence/independent-reviews-task10-20261219/`.
+
+2026-12-19 · The v0.29.4 independent reviewer approved the component decision and reproduced both reductions. The archive’s `verify-seals.sh` verified all 142 recorded events, including the instruction returns and source snapshots. Stopped waiting for PAL discovery after three minutes without a response. No live external review ran. No open Task 10 findings.
 
 ## Task 11. Reuse the isolated quality process
 
