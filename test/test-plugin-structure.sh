@@ -81,6 +81,7 @@ EXPECTED_SKILLS=(
   merge-docs
   model
   review-code
+  review-behavior
   review-architecture
   test
 )
@@ -165,25 +166,26 @@ for protocol in external-review-invocation review-evidence; do
   done
 done
 
-log_test "Standard diff review uses the shared procedure on both hosts"
-for skill in review-code; do
-  shared=shared-diff-review-process.md
-  procedure="$REPO_ROOT/klaude-plugin/skills/$skill/$shared"
-  assert_file_exists "$procedure" "Shared diff review resolves for $skill"
-  if [[ -L "$procedure" ]]; then
-    assert_equals "../_shared/diff-review-process.md" "$(readlink "$procedure")" \
-      "Standard diff review target for $skill"
-  else
-    log_fail "Not a symlink: $procedure"
-  fi
-  if ! cmp -s "$REPO_ROOT/kodex-plugin/skills/_shared/diff-review-process.md" \
-      "$REPO_ROOT/kodex-plugin/skills/$skill/$shared"; then
-    log_fail "Missing or stale Codex diff review for $skill"
-  fi
+log_test "Standard diff reviews share the procedure, scope and knowledge protocols on both hosts"
+for skill in review-code review-behavior; do
+  for protocol in diff-review-process review-scope-protocol capy-knowledge-protocol; do
+    shared="shared-$protocol.md"
+    link="$REPO_ROOT/klaude-plugin/skills/$skill/$shared"
+    assert_file_exists "$link" "$protocol resolves for $skill"
+    if [[ -L "$link" ]]; then
+      assert_equals "../_shared/$protocol.md" "$(readlink "$link")" "$protocol target for $skill"
+    else
+      log_fail "Not a symlink: $link"
+    fi
+    if ! cmp -s "$REPO_ROOT/kodex-plugin/skills/_shared/$protocol.md" \
+        "$REPO_ROOT/kodex-plugin/skills/$skill/$shared"; then
+      log_fail "Missing or stale Codex $protocol for $skill"
+    fi
+  done
 done
 
 # Functional-review packaging: only register consumers that already exist.
-CHANGE_CONTEXT_CONSUMERS=(review-code implement)
+CHANGE_CONTEXT_CONSUMERS=(review-code review-behavior implement)
 
 log_test "Functional-review shared source and consumer links are valid"
 assert_file_exists "$REPO_ROOT/klaude-plugin/skills/_shared/change-context.md" \
@@ -200,7 +202,7 @@ for skill in "${CHANGE_CONTEXT_CONSUMERS[@]}"; do
 done
 
 log_test "Functional-review instructions fit complete-file word budgets"
-for entry in "_shared/change-context.md:800" "review-code/functional-review.md:1200"; do
+for entry in "_shared/change-context.md:800" "review-behavior/functional-review.md:1200"; do
   instruction_path="$REPO_ROOT/klaude-plugin/skills/${entry%:*}"
   word_budget="${entry##*:}"
   assert_file_exists "$instruction_path" "Instruction exists: ${entry%:*}"
@@ -329,7 +331,7 @@ log_section "Section 7: Cross-references"
 
 log_test "Skill references do NOT have kk: prefix (skills are unprefixed)"
 # Skills should be referenced without kk: prefix in skill files
-wrongly_prefixed=$(grep -rE '`kk:(plan|implement|test|document|review-code|review-spec|merge-docs|clarify-docs)`' \
+wrongly_prefixed=$(grep -rE '`kk:(plan|implement|test|document|review-code|review-behavior|review-spec|merge-docs|clarify-docs)`' \
   "$REPO_ROOT/klaude-plugin/skills/" 2>/dev/null || true)
 if [[ -z "$wrongly_prefixed" ]]; then
   log_pass "Skill references correctly unprefixed"
@@ -354,7 +356,7 @@ fi
 log_section "Section 8: Profiles"
 
 EXPECTED_PROFILES=(go java js_ts k8s k8s-operator kotlin python skill-md)
-PHASE_SUBDIRS=(review-code design test implement document review-spec)
+PHASE_SUBDIRS=(review-code review-behavior design test implement document review-spec)
 REQUIRED_DETECTION_HEADINGS=("Path signals" "Filename signals" "Content signals")
 
 log_test "All profile directories exist"
@@ -458,7 +460,7 @@ log_test "Shared profile-detection.md exists"
 assert_file_exists "$REPO_ROOT/klaude-plugin/skills/_shared/profile-detection.md" \
   "_shared/profile-detection.md exists"
 
-PROFILE_DETECTION_CONSUMERS=(review-code review-spec design implement test document)
+PROFILE_DETECTION_CONSUMERS=(review-code review-behavior review-spec design implement test document)
 
 log_test "Each consumer skill has a shared-profile-detection.md symlink"
 for skill in "${PROFILE_DETECTION_CONSUMERS[@]}"; do
@@ -570,7 +572,7 @@ fi
 log_test "Generated change-context consumers match the generated shared source"
 assert_file_exists "$REPO_ROOT/kodex-plugin/skills/_shared/change-context.md" \
   "Generated change-context source exists"
-assert_file_exists "$REPO_ROOT/kodex-plugin/skills/review-code/functional-review.md" \
+assert_file_exists "$REPO_ROOT/kodex-plugin/skills/review-behavior/functional-review.md" \
   "Generated functional-review method exists"
 assert_file_exists "$REPO_ROOT/kodex-plugin/skills/review-code/quality-review.md" \
   "Generated quality-review method exists"

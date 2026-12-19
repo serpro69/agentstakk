@@ -1,14 +1,14 @@
 # Functional and operational review
 
-Apply this common method after loading all instructions and resolved profile guidance. It complements SOLID, security and domain checklists on every change, including libraries, CLIs, infrastructure and agent instructions. Operational assessment applies where deployment, activation, persistence, startup, configuration or inter-component contracts are affected.
+Apply this method during behavior review after all selected guidance loads. Follow the affected contracts through libraries, CLIs, infrastructure and agent instructions as relevant. Assess operations when the change affects deployment, activation, persistence, startup, configuration or inter-component contracts.
 
 ## Trace the affected behavior
 
-1. Establish or reconstruct the record in [shared-change-context.md](shared-change-context.md). Locate and read the affected component's README or contract documentation before tracing behavior, when available. Record explicit outcomes, preserved invariants and delivery constraints with source locations; do not replace documented requirements with test expectations or invite a product decision already settled there. Disproportionate scope is the exception (step 4). Label inferred intent when no contract exists. Use [shared-review-scope-protocol.md](shared-review-scope-protocol.md) to distinguish current work from genuinely pending functionality.
+1. Use the [change context](shared-change-context.md) and [task scope](shared-review-scope-protocol.md) established during investigation. Cite explicit outcomes, preserved invariants and delivery constraints from the available contracts. Tests can encode a mistaken expectation. When specifications are incomplete, label what you infer from the request, callers and existing behavior and continue the trace.
 2. Describe relevant behavior before and after the change. Trace changed entry points/callers through meaningful dependencies to responses, side effects or durable state. Include unchanged consumers whose expectations may now fail. Read adjacent source to answer an identified contract/impact question; stop expanding once its contract and consequence are established, or name the uncovered boundary. A failed compound command does not establish source unavailability: retry permitted individual reads, while honoring explicit access denials; an isolated reviewer can request those reads through its parent. A file-count cap must not silently cut off a necessary trace.
 3. Exercise that model with concrete success and boundary scenarios. Where applicable, include partial failure, retries, edits between attempts, cleanup and later reuse. Trace the documented scenario's actual state transitions through the unchanged consumer; a similar hypothetical sequence does not establish the documented failure/recovery path. For required transitions, cover the initial, relevant intermediate and final states against available fixtures; finding a failure in one state does not verify the others. Check which tests actually exercise the claimed contract and failure path. Green implementation-shaped tests or successful transport/status responses do not prove a successful business operation. Distinguish inspected source, executed tests and unverified assumptions; do not claim execution from source-only access.
-4. Compare the approach with requirements and existing conventions. Challenge complexity by naming its cost and a simpler alternative preserving required behavior. Code not traceable to the stated problem, or to a real input, caller or failure reaching it, is a finding, even when an approved design requested it (then attribute it to the design): name its cost and a simpler alternative, and rate severity by actual cost. Trace the proposed correction against documented invariants, including completed-operation/idempotent paths; retain necessary retry/recovery guarantees. Recommend work only for a demonstrated issue or specific uncovered requirement; do not duplicate existing test coverage. More abstraction is not inherently better; a hypothetical race is not automatically a new requirement.
-5. Assess relevant compatibility combinations below, then apply profile expertise and substantiate findings. One issue spanning several lenses remains one finding.
+4. Trace proposed corrections against the same invariants. Preserve completed-operation and idempotent paths, normalization, retry limits and recovery guarantees. Check how permanent failures propagate. Recommend work only for demonstrated defects or specific uncovered requirements. Account for existing test coverage.
+5. Assess relevant compatibility combinations below, then apply any selected behavior guidance and substantiate findings.
 
 Keep a compact scenario record as you trace: **contract/source → initial state → operation or transition → expected result → candidate result → evidence/limit**. Populate it from the actual requirements before deciding which paths are covered; a finding does not complete unrelated required rows. Carry the relevant rows into the report, including supported controls and intermediate states. Small changes may use one sentence. For instruction changes, consumers may be another skill, an agent payload, a generator or a parser.
 
@@ -33,15 +33,17 @@ Reserve P0 for demonstrated critical consequences needing immediate mitigation. 
 
 ## Verdict mapping
 
-| Evidence | Code-review verdict | Release assessment |
+Issue one behavior verdict for the selected change. State release conclusions separately for each applicable combination.
+
+| Evidence | Behavior verdict | Release assessment |
 | --- | --- | --- |
 | In-scope incompatibility caused or worsened by the change | One impact-rated finding. REQUEST_CHANGES for P0/P1 or a violated hard acceptance/delivery requirement; otherwise COMMENT for an actionable nonblocking issue. | Blocked for the affected required combination. |
-| Known external rollout prerequisite, no demonstrated code defect | Assess code on its merits; APPROVE may be scoped explicitly to code. | Blocked until the prerequisite is met; document the dependency. |
+| Known external rollout prerequisite, no demonstrated defect | APPROVE may be scoped explicitly to the verified behavior. | Blocked until the prerequisite is met. Document the dependency. |
 | Unknown evidence essential to task acceptance or an explicitly requested release conclusion | COMMENT absent a defect warranting REQUEST_CHANGES. Never unconditionally approve the unverified requirement. | Unknown; name missing evidence and next action. |
-| Unknown operational detail outside the requested/required assessment | Does not automatically downgrade a supported, explicitly scoped code verdict. | Unknown for that unassessed environment. |
+| Unknown operational detail outside the requested/required assessment | Does not automatically downgrade a supported, explicitly scoped behavior verdict. | Unknown for that unassessed environment. |
 | Supported or Not applicable | Apply existing severity/finding rules; neither overrides another defect. | Retain named baseline and limits. |
 
-Code approval with conditional release readiness cannot bypass a hard independent-delivery requirement. An unmet hard requirement stays open unless the user explicitly changes it or accepts an exception, recorded with rationale and prerequisites.
+An explicit requirement for independent delivery still applies when release readiness is conditional. An unmet hard requirement stays open unless the user explicitly changes it or accepts an exception, recorded with rationale and prerequisites.
 
 ## Evidence-qualified reporting
 

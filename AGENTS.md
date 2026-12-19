@@ -212,7 +212,7 @@ klaude-plugin/skills/<skill>/evals/
 
 ## Profile Conventions
 
-Applies when authoring profiles under `klaude-plugin/profiles/`. Profiles make per-domain concerns (programming languages, IaC DSLs, config schemas) available to every phase of the `/kk:design` → `/kk:implement` → `/kk:review-code` → `/kk:test` → `/kk:document` flow.
+Applies when authoring profiles under `klaude-plugin/profiles/`. Profiles supply domain guidance to the skills that use each phase. Quality checks belong to `/kk:review-code`. Guidance for tracing outcomes and compatibility belongs to `/kk:review-behavior`.
 
 ### Directory layout
 
@@ -225,6 +225,7 @@ klaude-plugin/profiles/<name>/
   review-code/       # per-phase subdirectory (populated as needed)
     index.md         # router; see §`index.md` contract
     <content files>
+  review-behavior/
   design/
   implement/
   test/
@@ -232,7 +233,7 @@ klaude-plugin/profiles/<name>/
   review-spec/
 ```
 
-Not every profile populates every phase — a programming-language profile may only need `review-code/`; an IaC profile like `k8s` populates all six; a tooling profile like `skill-md` populates only the phases where domain-specific guidance adds value. A phase subdirectory contains only its `index.md` and the files the index references; human-facing authoring notes belong in `overview.md` or a sibling file at the profile root.
+Populate a phase only when domain guidance adds value. An absent review phase contributes no checklists. A present phase needs a working `index.md` and the files it references. Keep authoring notes in `overview.md` or a sibling file at the profile root.
 
 **Design-only profile archetype.** A valid profile may populate *only* `design/`, with all three `DETECTION.md` file-signal sections (`## Path signals`, `## Filename signals`, `## Content signals`) left empty and only `## Design signals` populated. Empty file signals mean the profile never activates in file-based phases — it is reachable solely through the confirm-gated `/kk:design` design-token path. This is the shape used to adopt cross-cutting methodologies that have no reliable file-detection signal (see ADR 0008); the first instance is the `twelve-factor` profile.
 
@@ -266,7 +267,7 @@ An unreferenced `.md` inside a phase subdirectory is always a bug — an orphan 
 ### Naming
 
 - Lowercase profile names. Underscores allowed where filename-safe (e.g., `js_ts`).
-- Phase subdirectory names match the consuming skill's directory name exactly: `review-code/`, `review-spec/`, `design/`, `implement/`, `test/`, `document/`.
+- Match each phase directory to its consuming skill. Supported names are `review-code/`, `review-behavior/`, `review-spec/`, `design/`, `implement/`, `test/` and `document/`.
 
 ### Referencing profile content from skills and agents
 

@@ -48,6 +48,8 @@ func setupParseFixture(t *testing.T) (string, *ParseContext) {
 		"commands/review-code/isolated.md": "# review-code isolated command\n",
 		"commands/template/sync.md":        "# template sync command\n",
 		"README.md":                        "# readme\n",
+
+		"profiles/go/review-behavior/index.md": "# go behavior index\n",
 	}
 	for rel, content := range files {
 		full := filepath.Join(root, rel)
@@ -165,6 +167,15 @@ func TestExtractPluginRootRefs(t *testing.T) {
 			"parameterized name expands only to existing files",
 			"`${CLAUDE_PLUGIN_ROOT}/profiles/<name>/review-code/index.md`",
 			[]edgeKey{{"profiles/go/review-code/index.md", "parameterized-nav"}},
+		},
+		{
+			"phase expansion includes behavior only when present",
+			"`${CLAUDE_PLUGIN_ROOT}/profiles/go/<phase>/index.md`",
+			[]edgeKey{
+				{"profiles/go/design/index.md", "parameterized-nav"},
+				{"profiles/go/review-behavior/index.md", "parameterized-nav"},
+				{"profiles/go/review-code/index.md", "parameterized-nav"},
+			},
 		},
 		{
 			"checklist glob excludes index.md",
@@ -397,6 +408,7 @@ func TestExtractBuildGraph(t *testing.T) {
 		"agents/code-reviewer.md":             NodeAgent,
 		"profiles/go/":                        NodeProfile,
 		"profiles/go/review-code/":            NodeProfilePhase,
+		"profiles/go/review-behavior/":        NodeProfilePhase,
 		"commands/review-code/":               NodeCommand,
 		"README.md":                           NodeContent,
 	}

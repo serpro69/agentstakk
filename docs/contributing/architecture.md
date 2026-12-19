@@ -30,7 +30,7 @@ Keep the default branch’s compatibility script in place for old sync clients. 
 
 The canonical source of truth for all workflow functionality. Contains:
 
-- **`skills/`** — 16 workflow and utility skills (/kk:design, /kk:implement, /kk:review-code, /kk:test, /kk:document, /kk:clarify-docs, /kk:handoff, etc.)
+- **`skills/`** — 17 workflow and utility skills, including `/kk:review-code` for quality and `/kk:review-behavior` for behavior and compatibility
 - **`commands/`** — Slash commands for isolated/variant invocations
 - **`agents/`** — Sub-agent definitions (code-reviewer, design-reviewer, spec-reviewer, architecture-reviewer, eval-grader, profile-resolver)
 - **`profiles/`** — Per-domain content (Go, Java, JS/TS, Kotlin, K8s, Python) with detection rules, review checklists, implementation gotchas, design prompts, test validators, and doc rubrics
