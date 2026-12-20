@@ -27,7 +27,10 @@ type ParseContext struct {
 	KnownCommands map[string][]string // skill name -> command file basenames (no .md)
 }
 
-var defaultPhases = []string{"review-code", "review-behavior", "review-spec", "design", "implement", "test", "document"}
+var defaultPhases = []string{
+	"review-code", "review-behavior", "review-security", "review-spec",
+	"design", "implement", "test", "document",
+}
 
 // NewParseContext derives the known-entity sets from the plugin tree rooted at
 // pluginRoot: profiles from the §Known profiles list, agents/skills/commands

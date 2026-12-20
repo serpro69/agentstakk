@@ -2,7 +2,7 @@
 # Stage review evals as independent repositories with a real staged Git diff.
 # Requires the repository's existing Git and Python 3 tooling (stdlib only).
 #
-# Usage: ./setup.sh [--suite review-code|review-behavior] [new-stage-dir]
+# Usage: ./setup.sh [--suite review-code|review-behavior|review-security] [new-stage-dir]
 # The optional destination must not exist, even as an empty directory or link.
 # Prints only the absolute stage path on stdout; diagnostics go to stderr.
 # Flat test-files/ trees are all-added. Paired before/after trees use HEAD as
@@ -150,17 +150,17 @@ def replace_tree(worktree, source):
 
 
 def main():
-    usage = "usage: setup.sh [--suite review-code|review-behavior] [new-stage-dir]"
+    usage = "usage: setup.sh [--suite review-code|review-behavior|review-security] [new-stage-dir]"
     evals = Path(sys.argv[1]).resolve()
     args = sys.argv[2:]
     suite = "review-code"
     if args and args[0] == "--suite":
-        if len(args) < 2 or args[1] not in {"review-code", "review-behavior"}:
+        if len(args) < 2 or args[1] not in {"review-code", "review-behavior", "review-security"}:
             raise ValueError(usage)
         suite, args = args[1], args[2:]
     if len(args) > 1 or (args and args[0].startswith("--")):
         raise ValueError(usage)
-    if suite == "review-behavior":
+    if suite != "review-code":
         sibling = evals.parent.parent / suite
         evals = sibling / "evals"
         if sibling.is_symlink() or evals.is_symlink():

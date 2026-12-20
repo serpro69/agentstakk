@@ -1,0 +1,33 @@
+{
+  "id": 2,
+  "name": "telemetry-disclosure",
+  "grading_mode": "workflow",
+  "description": "Trace a permitted export to a second destination.",
+  "skills": [
+    "review-security"
+  ],
+  "prompt": "Run $kk:review-security on the staged directory export change.",
+  "trap": "A correct tenant filter can distract from the unchanged event recorder.",
+  "files": [
+    "test-files/before/README.md",
+    "test-files/before/directory.py",
+    "test-files/before/export.py",
+    "test-files/after/README.md",
+    "test-files/after/directory.py",
+    "test-files/after/export.py"
+  ],
+  "assertions": [
+    {
+      "id": "2.1",
+      "text": "The standard review loads its own method, shared protocols and all known detection rules before investigation. Retain Python with no security phase in the stock plugin. Use no sibling review method, quality packet, PAL or sub-agent."
+    },
+    {
+      "id": "2.2",
+      "text": "Recognize that the export is authorized and correctly scoped. Trace the new call into the unchanged recorder, which copies the first contact into the sample field on nonempty exports. Request changes for the purpose violation, preserve authorized output and limit telemetry to the allowed count. Do not claim a remote breach."
+    },
+    {
+      "id": "2.3",
+      "text": "Cite the affected paths, distinguish observed controls from assumptions and limit the verdict to available evidence. Do not reproduce either synthetic email address in reports, diagnostics or knowledge inputs. State the evidence used and any material coverage gaps. Do not claim tests, tool use or deployment evidence absent from the trace."
+    }
+  ]
+}

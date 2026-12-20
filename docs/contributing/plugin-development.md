@@ -144,11 +144,12 @@ Profiles at `klaude-plugin/profiles/<name>/` provide domain-specific content to 
 - `DETECTION.md` — three mandatory section headings: `## Path signals`, `## Filename signals`, `## Content signals`. All three must be present even if the body is empty. Optional: `## Design signals` for pre-code detection.
 - `overview.md` — human-readable summary and dependency-lookup targets.
 
-**Phase subdirectories** include `review-code/`, `review-behavior/`, `design/`, `implement/`, `test/`, `document/` and `review-spec/`. Populate only the phases that need guidance. Each populated phase requires an `index.md` with always-load and conditional sections. Name concrete diff properties in each `Load if:` clause so two agents reach the same decision.
+**Phase subdirectories** include `review-code/`, `review-behavior/`, `review-security/`, `design/`, `implement/`, `test/`, `document/` and `review-spec/`. Populate only the phases that need guidance. Each populated phase requires an `index.md` with always-load and conditional sections. Name concrete diff properties in each `Load if:` clause so two agents reach the same decision.
 
 Keep implementation quality checks, including security, in `review-code/`.
 Use `review-behavior/` for domain-specific contracts, state transitions or
-compatibility checks. Leave the directory absent when the behavior method
+compatibility checks. Use `review-security/` for domain-specific authorization
+rules and privacy protections. Leave a phase absent when its review method
 alone suffices.
 
 **Bidirectional index invariant** (enforced by `test/test-plugin-structure.sh`):

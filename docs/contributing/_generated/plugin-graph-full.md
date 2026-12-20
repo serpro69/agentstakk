@@ -86,6 +86,7 @@ flowchart LR
 	skills_review_behavior_["skills/review-behavior/"]
 	skills_review_code_["skills/review-code/"]
 	skills_review_design_["skills/review-design/"]
+	skills_review_security_["skills/review-security/"]
 	skills_review_spec_["skills/review-spec/"]
 	skills_test_["skills/test/"]
 	README_md -->|skill-invocation| commands_review_code_
@@ -101,7 +102,7 @@ flowchart LR
 	README_md -->|skill-invocation| skills_review_code_
 	README_md -->|skill-invocation| skills_review_design_
 	README_md -->|skill-invocation| skills_test_
-	agents_architecture_reviewer_md -->|skill-invocation| skills_review_code_
+	agents_architecture_reviewer_md -->|skill-invocation| skills_review_behavior_
 	agents_architecture_reviewer_md -->|skill-invocation| skills_review_spec_
 	agents_profile_resolver_md -->|skill-invocation| skills_review_code_
 	agents_spec_reviewer_md -->|skill-invocation| skills_review_spec_
@@ -194,6 +195,7 @@ flowchart LR
 	skills__shared_profile_detection_md -->|skill-invocation| skills_implement_
 	skills__shared_profile_detection_md -->|skill-invocation| skills_review_behavior_
 	skills__shared_profile_detection_md -->|skill-invocation| skills_review_code_
+	skills__shared_profile_detection_md -->|skill-invocation| skills_review_security_
 	skills__shared_profile_detection_md -->|skill-invocation| skills_review_spec_
 	skills__shared_profile_detection_md -->|skill-invocation| skills_test_
 	skills__shared_review_scope_protocol_md -->|skill-invocation| skills_implement_
@@ -248,7 +250,9 @@ flowchart LR
 	skills_model_ -->|symlink| skills__shared_requirements_harvesting_md
 	skills_model_ -->|skill-invocation| skills_design_
 	skills_model_ -->|skill-invocation| skills_review_architecture_
+	skills_review_architecture_ -->|skill-invocation| skills_review_behavior_
 	skills_review_architecture_ -->|skill-invocation| skills_review_code_
+	skills_review_architecture_ -->|skill-invocation| skills_review_security_
 	skills_review_architecture_ -->|skill-invocation| skills_review_spec_
 	skills_review_behavior_ -->|agent-delegation| agents_behavior_reviewer_md
 	skills_review_behavior_ -->|symlink| skills__shared_capy_knowledge_protocol_md
@@ -274,6 +278,7 @@ flowchart LR
 	skills_review_code_ -->|skill-invocation| skills_implement_
 	skills_review_code_ -->|skill-invocation| skills_review_behavior_
 	skills_review_code_ -->|skill-invocation| skills_review_design_
+	skills_review_code_ -->|skill-invocation| skills_review_security_
 	skills_review_design_ -->|symlink| skills__shared_capy_knowledge_protocol_md
 	skills_review_design_ -->|symlink| skills__shared_design_review_criteria_md
 	skills_review_design_ -->|symlink| skills__shared_external_review_invocation_md
@@ -282,6 +287,11 @@ flowchart LR
 	skills_review_design_ -->|symlink| skills__shared_verification_policy_md
 	skills_review_design_ -->|skill-invocation| skills_design_
 	skills_review_design_ -->|skill-invocation| skills_implement_
+	skills_review_security_ -->|symlink| skills__shared_capy_knowledge_protocol_md
+	skills_review_security_ -->|symlink| skills__shared_change_context_md
+	skills_review_security_ -->|symlink| skills__shared_diff_review_process_md
+	skills_review_security_ -->|symlink| skills__shared_profile_detection_md
+	skills_review_security_ -->|symlink| skills__shared_review_scope_protocol_md
 	skills_review_spec_ -->|agent-delegation| agents_spec_reviewer_md
 	skills_review_spec_ -->|skill-invocation| commands_review_spec_
 	skills_review_spec_ -->|symlink| skills__shared_capy_knowledge_protocol_md
@@ -293,7 +303,7 @@ flowchart LR
 	skills_test_ -->|symlink| skills__shared_profile_detection_md
 	skills_test_ -->|symlink| skills__shared_verification_policy_md
 	classDef skill fill:#a6cee3,color:#1a1a1a;
-	class skills_brainstorm_,skills_chain_of_verification_,skills_clarify_docs_,skills_dependency_handling_,skills_design_,skills_diff_skill_,skills_document_,skills_handoff_,skills_implement_,skills_merge_docs_,skills_model_,skills_review_architecture_,skills_review_behavior_,skills_review_code_,skills_review_design_,skills_review_spec_,skills_test_ skill;
+	class skills_brainstorm_,skills_chain_of_verification_,skills_clarify_docs_,skills_dependency_handling_,skills_design_,skills_diff_skill_,skills_document_,skills_handoff_,skills_implement_,skills_merge_docs_,skills_model_,skills_review_architecture_,skills_review_behavior_,skills_review_code_,skills_review_design_,skills_review_security_,skills_review_spec_,skills_test_ skill;
 	classDef shared fill:#ffff99,color:#1a1a1a;
 	class skills__shared_capy_knowledge_protocol_md,skills__shared_change_context_md,skills__shared_contact_ratio_guard_md,skills__shared_design_review_criteria_md,skills__shared_diff_review_process_md,skills__shared_document_clarity_md,skills__shared_external_review_invocation_md,skills__shared_fact_flip_propagation_md,skills__shared_idea_refinement_criteria_md,skills__shared_ideation_frameworks_md,skills__shared_isolated_diff_review_md,skills__shared_open_question_pass_md,skills__shared_pal_codereview_invocation_md,skills__shared_profile_detection_md,skills__shared_requirements_harvesting_md,skills__shared_review_evidence_md,skills__shared_review_scope_protocol_md,skills__shared_verification_policy_md shared;
 	classDef agent fill:#b2df8a,color:#1a1a1a;

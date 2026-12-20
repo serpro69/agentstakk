@@ -10,7 +10,7 @@ The shared procedure below applies the same algorithm against every profile's de
 
 Not every consumer has a diff available. Use the input listed for your skill:
 
-- **`$kk:review-code` and `$kk:review-behavior`** — use the original paths and
+- **`$kk:review-code`, `$kk:review-behavior` and `$kk:review-security`** — use the original paths and
   revisions of the selected change. Resolve guidance for the invoking skill’s
   phase only. An absent phase contributes no checklists and preserves the match.
 - **`$kk:review-spec`** — git diff when invoked standalone; the feature directory's
@@ -140,7 +140,7 @@ Field semantics:
 - `profile` — the directory name under `profiles/` (e.g., `go`, `python`, `k8s`).
   Used downstream to resolve `profiles/<profile>/<phase>/index.md`,
   where `<phase>` is the profile phase subdirectory named identically to the calling skill:
-  `review-code/`, `review-behavior/`, `review-spec/`, `design/`, `implement/`, `test/`, or `document/`.
+  `review-code/`, `review-behavior/`, `review-security/`, `review-spec/`, `design/`, `implement/`, `test/`, or `document/`.
 - `triggered_by` — which signal type fired and the specific value that matched.
   For debugging and for explaining detection to the user; never used as the key for profile lookup.
 - `files` — the subset of input files that activated this profile.

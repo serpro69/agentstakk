@@ -296,14 +296,26 @@ Independent graders passed all six assertions per run at component scope. The di
 
 ## Task 14. Assess security and privacy in session
 
-- **Status:** pending
+- **Status:** done
 - **Depends on:** Task 12
 - **Size:** M
 - **Can run in parallel with:** Task 13
 - **Docs:** [Assess security and privacy in session](implementation.md#14-assess-security-and-privacy-in-session)
 
-- [ ] 14.1 Add `skills/review-security/SKILL.md`, the threat and data-flow procedure, and its optional phase registration. Align the stale security-skill reference in `skills/review-architecture/SKILL.md`.
-- [ ] 14.2 Use the tenant-boundary case, downstream disclosure and redacted control. Check actual consequence, safe reporting, absent guidance and no sibling method loading.
+- [x] 14.1 Add `skills/review-security/SKILL.md`, the threat and data-flow procedure, and its optional phase registration. Align the stale security-skill reference in `skills/review-architecture/SKILL.md`.
+- [x] 14.2 Use the tenant-boundary case, downstream disclosure and redacted control. Check actual consequence, safe reporting, absent guidance and no sibling method loading.
+
+### Execution context
+
+- 2026-12-20 · Started at `5cec0c4b` with a clean index, excluding the existing unstaged `.codex/config.toml` change. [Step 14](implementation.md#14-assess-security-and-privacy-in-session) adds a standard review and optional profile phase. Keep the architecture referral, quality checklists and standard change selection. Task 15 owns isolation. Compare the three synthetic export cases on filtered installed entries, checking instruction reads, disclosed evidence and verdicts.
+- 2026-12-20 · The initial tests failed on the missing graph node, phase expansion and staging selector. Both graph operations use `defaultPhases` in `parse.go`. Registered the phase once and extended the staging helper and playbook. Updated the architecture entry, topology checks and reviewer together to keep the runtime behavior pointers consistent. The PAL architecture referral remains separate.
+- 2026-12-20 · Passed `make generate-kodex` (332 plugin and 41 Codex assertions), `make plugin-graph`, strict `make docs-build`, Go formatting and scoped `git diff --check`. The staging (24), instruction (13) and functional tooling (15) tests passed. Ran base and candidate exports on both tenants with permission granted and denied. Verified the extra row, exposure to local telemetry and count-only control independently of the reviews. Denied requests emitted nothing.
+- 2026-12-20 · Used filtered `./install.sh --local .` checkouts with disposable homes. Verified the Claude and Codex `agentstakk-local/kk/0.29.4/skills/review-security` copies against the checkout and final installation. Claude required login and Codex awaited guard trust. Fresh Codex sessions read the installed entries explicitly. The Task 20 implementer should verify native binding in trusted, authenticated test homes. No live knowledge or production access was used.
+- 2026-12-20 · The first grading pass recorded eight passes and one failure. The tenant review correctly scoped its evidence to source and said tests and live knowledge were unused. Assertion 1.3 also required explaining their unavailability. Under the repository’s proportionate verification guidance, revised all three coverage assertions to require material limits and reject unsupported claims. Kept the original outcomes and all privacy checks. Fresh graders passed all nine assertions on the same recordings.
+- 2026-12-20 · Claude via clink questioned whether the first telemetry case required downstream tracing and whether the staging check guaranteed an unchanged helper. Confirmed both concerns. Moved the sample-field construction to the existing recorder and checked that only `export.py` changes. The new trial traced the first contact to `details.sample` while preserving authorized downloads. Empty exports sent only the count. The controller reproduced both paths. Independent grading passed 2.1–2.3 on the revised fixture.
+- 2026-12-20 · Final standard trials requested changes for the cross-tenant and telemetry cases and approved the scoped export. Recorded 47,680 instruction bytes on each Codex entry run (54.3 and 50.5 seconds) and 47,500 on the Claude telemetry run (60.3 seconds). Each retained Python without security guidance. A separate populated copy loaded its checklist before investigation. Quality loaded its Python security checklist without the new method. No contact values appeared in reports or notes. Single component trials give no native performance or reliability estimate. Retained recordings and grades in `.local-archives/feature-evidence/independent-reviews-task14-20261220/`.
+
+- 2026-12-20 · The v0.29.4 internal reviewer approved the final 87-file patch after inspecting the trial records, including the revised downstream scenario. Claude Opus 5.5 via clink returned COMMENT on the first patch with the two nonblocking observations above and requested additional evidence. Supplied the corrections, recorded results, quality loading evidence and architecture references. PAL omitted the read trace. Stopped waiting for the follow-up after more than five minutes without a final external verdict. No open Task 14 findings.
 
 ## Task 15. Assess security and privacy independently
 
