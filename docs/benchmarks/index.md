@@ -7,9 +7,10 @@ description: >-
 
 # Benchmarks
 
-Agentstakk runs code review as one step of the development workflow:
-`/kk:implement` finishes each task with `/kk:review-code`. These benchmarks
-measure that step against plain Claude Code on the same model. Scripts, data,
+These benchmarks compare the earlier combined `/kk:review-code` workflow
+with plain Claude Code on the same model. Today, quality, behavior and
+security have [separate reviews](../user-guide/skills.md#choose-a-review).
+The results below describe the original workflow. Scripts, data,
 transcripts and grades are in
 [serpro69/agentstakk-bench](https://github.com/serpro69/agentstakk-bench).
 

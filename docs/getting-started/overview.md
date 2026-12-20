@@ -17,17 +17,17 @@ Tools like Claude Code and Codex are powerful on their own, but LLMs don't know 
 
 **A minimal, opinionated configuration** — sensible permission baselines, a rich statusline, MCP server wiring, and a launcher that selects the same release across your projects. Think of it as a dotfiles repo for Claude Code and Codex.
 
-**A structured development pipeline** — 16 workflow and utility skills with explicit multi-language support that take you from idea through design, implementation, code review, testing, to documentation, with persistent knowledge that carries across sessions.
+**A structured development pipeline** — Plan a feature, check the design and ask the implementation skill to test and review each change as needed. You can also [request a focused review](../user-guide/skills.md#choose-a-review) at any time.
 
 ```
-/kk:design → /kk:review-design → /kk:implement → /kk:review-code → /kk:test → /kk:document
+/kk:design → /kk:review-design → /kk:implement
 ```
 
 ## Features at a Glance
 
-- **16 workflow and utility skills** — a complete development pipeline invoked as `/kk:<skill-name>`, plus utilities such as `/kk:clarify-docs` for existing documentation, PR drafts and issue descriptions
+- **18 workflow and utility skills** — a complete development pipeline invoked as `/kk:<skill-name>`, plus utilities such as `/kk:clarify-docs` for existing documentation, PR drafts and issue descriptions
 - **Multi-language support** — precise and distinct instructions from design, to implementation, to testing, to review for: Go, Java, JS/TS, Kotlin, Kubernetes, and Python
-- **Multi-model code review** — independent reviewers using sub-agents and external models (Gemini, etc.)
+- **Independent reviews** — separate checks for implementation quality, behavior and compatibility, and security and privacy, with optional external reviewers
 - **Persistent knowledge base** — findings, decisions, and conventions that survive across sessions via Capy
 - **Up-to-date library docs** — always-current documentation lookup via Context7
 - **Battle-tested configuration** — permissions, statusline themes, hooks, sensible defaults
@@ -36,7 +36,7 @@ Tools like Claude Code and Codex are powerful on their own, but LLMs don't know 
 
 ### kk Plugin
 
-The **kk** plugin contains all development workflow functionality — 16 skills, slash commands and hooks — distributed via the Claude Code plugin system (see [kodex-plugin](https://github.com/serpro69/agentstakk/tree/master/kodex-plugin) for the Codex variant). Skills are invoked as `/kk:skill-name`, commands as `/kk:dir:command`.
+The **kk** plugin contains all development workflow functionality — 18 skills, slash commands and hooks — distributed via the Claude Code plugin system (see [kodex-plugin](https://github.com/serpro69/agentstakk/tree/master/kodex-plugin) for the Codex variant). Skills are invoked as `/kk:skill-name`, commands as `/kk:dir:command`.
 
 Alongside `skills/`, `commands/`, `agents/`, and `hooks/`, the plugin ships a top-level `profiles/` directory. Each profile (e.g., `go`, `python`, `k8s`) bundles per-domain content — detection rules, review checklists, design prompts, test validators, doc rubrics — that the workflow skills consult when the code under work matches the profile. Profiles are the extension point for new languages and IaC DSLs.
 
@@ -57,7 +57,7 @@ The [installation guide](install.md) lists the required tools. MCP integrations 
 ### API Keys
 
 - [Context7](https://context7.com/) API key — for library documentation lookups
-- Gemini API key for [Pal](https://github.com/serpro69/pal-mcp-server) (or [any other provider](https://github.com/serpro69/pal-mcp-server/blob/main/docs/getting-started.md)) — for multi-model code review through API models. Optional: without one, isolated reviews use your installed CLIs (Claude Code, Codex, Antigravity) through Pal's `clink`; see [MCP Servers → Pal](../user-guide/mcp-servers.md#pal)
+- API keys are optional for [PAL](../user-guide/mcp-servers.md#pal). When both backends qualify, isolated change and design reviews prefer installed CLI clients through `clink` unless you choose the API.
 
 ## Examples
 

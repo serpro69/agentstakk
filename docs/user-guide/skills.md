@@ -1,21 +1,14 @@
 # Skills
 
-The kk plugin ships 16 workflow and utility skills, including a complete development pipeline.
+The kk plugin ships 18 skills. Use `/kk:` in Claude Code and `$kk:` in Codex.
 
 ## The Pipeline
 
-Use `/kk:brainstorm` when you want to think through a technical idea in conversation. It is optional: start with `/kk:design` whenever you want written planning.
+1. **Plan.** Start with `/kk:brainstorm` for an optional conversation or go straight to `/kk:design` for a written design, implementation plan and task list.
+2. **Review the plan.** Run `/kk:review-design` to check completeness and technical soundness.
+3. **Implement.** `/kk:implement` runs tests and selects reviews for each task. At [final verification](#how-implementation-selects-reviews) it checks the complete feature.
 
-```
-/kk:design → /kk:review-design → /kk:implement → /kk:review-code → /kk:test → /kk:document
-```
-
-1. **/kk:design** — turns an idea into design docs, an implementation plan, and a task list
-2. **/kk:review-design** — evaluates design docs for completeness and technical soundness
-3. **/kk:implement** — establishes behavior and constraints, executes tasks and hands current evidence to review
-4. **/kk:review-code** — reviews functional behavior, compatibility, SOLID, security and quality
-5. **/kk:test** — selects meaningful coverage, runs relevant checks and honors required repository/release suites
-6. **/kk:document** — updates architecture docs and records ADRs
+You can also [review a change directly](#choose-a-review) without a feature plan.
 
 ## Skill Reference
 
@@ -26,7 +19,9 @@ Use `/kk:brainstorm` when you want to think through a technical idea in conversa
 | **/kk:implement** | Executes a feature plan or standalone fix after establishing intended behavior, affected callers and delivery constraints. Refreshes evidence for independent review and distinguishes code completion from external release prerequisites. |
 | **/kk:test** | Reuses or adds meaningful coverage, runs relevant checks and required repository/release suites, and reports actual results and limits. Chooses testing techniques to suit the requirement. |
 | **/kk:document**  | Updates project documentation and records ADRs for non-obvious decisions made during implementation.                                                                     |
-| **/kk:review-code** | Traces changed behavior and affected contracts, including unchanged callers and relevant historical sources, alongside SOLID/security/quality checks. Domain-specific guidance covers Go, Java, JS/TS, Kotlin, Python, Kubernetes, K8s Operator and agent skills. Standard and isolated modes. |
+| **/kk:review-code** | Checks implementation quality, including SOLID, maintainability, architecture, reliability and security checklists. |
+| **/kk:review-behavior** | Traces outcomes through unchanged callers, retries and recovery. Assesses compatibility and release readiness. |
+| **/kk:review-security** | Follows actors and data across trust boundaries to assess authorization, tenant isolation and privacy. |
 | **/kk:review-design** | Pre-implementation review gate. Evaluates design docs for completeness, internal consistency, and technical soundness before code is written. Standard and isolated modes. |
 | **/kk:review-spec** | Compares implemented code against design/implementation docs. Finds spec deviations, missing implementations, and outdated docs — in both directions. |
 | **/kk:model** | Produces or updates a domain-reference kit — a durable glossary + divergences/traps page pair per bounded context, with concept-to-code bindings. Its primary output is a decision queue of precise, role-tagged questions only a human can close. Runs upstream of `/kk:design` as the first producer of the architecture flow. |
@@ -44,7 +39,9 @@ These Claude Code commands select a workflow mode or run a utility.
 
 | Command | Invocation | Description |
 |---------|-----------|-------------|
-| Code Review (isolated) | `/kk:review-code:isolated` | Functional, compatibility and quality review with independent reviewers |
+| Quality review (isolated) | `/kk:review-code:isolated` | Check implementation quality with independent reviewers |
+| Behavior review (isolated) | `/kk:review-behavior:isolated` | Trace outcomes and compatibility with independent reviewers |
+| Security review (isolated) | `/kk:review-security:isolated` | Check security and privacy with independent reviewers |
 | CoVe (standard) | `/kk:chain-of-verification:default [question]` | Chain-of-Verification with prompt-based isolation |
 | CoVe (isolated) | `/kk:chain-of-verification:isolated [--explore] [--haiku] [question]` | CoVe with true sub-agent isolation |
 | Spec Review | `/kk:review-spec:default [feature]` | Verify code matches design/implementation docs |
@@ -52,68 +49,108 @@ These Claude Code commands select a workflow mode or run a utility.
 | Template Sync | `/kk:template:sync [--version vX.Y.Z] [--dry-run]` | Sync a legacy template repository to the last full template. To retire the files, use [`kk migrate`](template-sync.md). |
 | Task Master migration | `/kk:migrate-from-taskmaster:migrate` | Move a project’s Task Master tasks into Markdown task files. |
 
-## Functional review and implementation
+<a id="functional-review-and-implementation"></a>
 
-Use `/kk:review-code` for an ordinary change review; functional reasoning is part
-of the existing invocation. The reviewer establishes the requested increment and
-review baseline, traces changed behavior through relevant unchanged callers, and
-checks meaningful success, boundary and failure scenarios. A specification helps,
-but the reviewer can use repository contracts and label inferred intent when
-formal design documents are absent.
+## Choose a review
 
-For example, renaming a report label can be approved while an unchanged,
-disabled calculation has an inherited bug. Enabling that calculation by default
-is a different change: if valid empty input now crashes, the increment needs a
-fix. A feature flag only supports a compatibility claim when the affected paths
-actually obey it.
+**Migrating from the combined review?** A direct `/kk:review-code` call now
+covers quality. If your prompt or automation relied on it for functional
+or compatibility checks, add a separate `/kk:review-behavior` call with the
+same files or revisions. For a dedicated security and privacy assessment,
+run `/kk:review-security`. This applies in both standard and isolated modes.
 
-The report explains consequential findings, assessed paths and evidence limits.
+For example, suppose a change lets customers retry an export.
+
+| Question | Claude Code | Codex |
+| --- | --- | --- |
+| Does the retry loop handle errors clearly? | `/kk:review-code` | `$kk:review-code` |
+| Can a retry duplicate the export or return stale data? | `/kk:review-behavior` | `$kk:review-behavior` |
+| Can a retry expose another tenant’s data or copy private fields into logs? | `/kk:review-security` | `$kk:review-security` |
+
+Each invocation has a separate report and verdict. Quality still checks
+security and reliability patterns. Even a clean quality report identifies
+the dedicated reviews outside its scope. An unqualified request such as
+“review my changes” leaves the choice to the host agent.
+
+Supply a file or range to choose the change. Without a selection, the three
+skills look for tracked unstaged changes first, then staged changes. They
+ask for a range if both are empty. Name untracked files explicitly.
+
+### Reading a behavior review
+
+`/kk:review-behavior` traces the change through relevant unchanged callers
+and checks success, boundary and failure scenarios. Without a written spec,
+the reviewer uses repository contracts and labels inferred intent.
+
+For example, consider an export that now retries after a timeout. An older
+worker may have saved the file before the timeout. A behavior review checks
+whether the next attempt returns the existing file or creates a duplicate.
+It can compare the change with a released worker even if the deployed version
+is unknown.
+
 Compatibility can be **Supported**, **Blocked**, **Unknown** or **Not applicable**
-for the named baseline and scenarios. Missing deployment information does not
-automatically block a scoped code review; it does prevent certifying a deployment
-when that evidence is essential. Local tests and released-source inspection do
-not verify a live environment.
+for the named baseline and scenarios. Local tests and released source can
+support a code verdict while deployment readiness remains unknown.
 
-`/kk:review-code:isolated` prepares the relevant diff, current/historical source,
-task scope and review criteria for a named reviewer and PAL. If an external
-reviewer is unavailable or receives insufficient source, the report retains the
-available findings and discloses the lost coverage. Independent review does not
-guarantee correctness. See [Isolated reviews and external models](#isolated-reviews-and-external-models)
-for how the external reviewers are chosen and what the report can claim.
+### How implementation selects reviews
 
-`/kk:implement` applies the same behavioral context before editing, runs
-appropriate verification, and refreshes the evidence supplied to review. Use
-`/kk:implement Fix the empty-note update while preserving omitted settings` for
-a standalone change, or name a feature task to use its design and task records.
-A known unmet hard requirement keeps the task open. External activation work can
-remain separate when the agreed delivery contract permits it.
+Name a feature task or request a standalone fix such as
+`/kk:implement Fix the empty-note update while preserving omitted settings`.
+After `/kk:test`, the caller runs applicable reviews in order, isolated by
+default. It also runs any review you request or whose relevance is uncertain.
 
-Testing focuses on agreed outcomes and consequential risks. Optional advice or
-minor report variation is not automatically a failure; an accurately explained
-inherited bug can be useful without prescribing its next action. Required checks
-still need actual execution. A denied compound command does not establish that
-every tool is unavailable: use an authorized direct route when appropriate, or
-report the specific unresolved check. Inspect that limit before treating a change
-as verified; the skills do not guarantee autonomous recovery in every session.
+1. **Quality** for implementation code, executable instructions or runtime configuration.
+2. **Behavior** when outcomes, state, compatibility or operations could change.
+3. **Security and privacy** when access, trust, data handling, dependencies or privileges could change.
+
+A spelling fix in ordinary prose can skip all three. An edit to a Markdown
+skill can change what the agent does. Each selected review receives the same
+change, including relevant commits, staged edits and untracked files. Missing
+required coverage or an unmet hard requirement keeps the task open.
+
+**Final verification** covers the whole feature from its recorded starting
+commit through pending work. It runs `/kk:test`, `/kk:document`, then
+`/kk:review-code`, `/kk:review-behavior`, `/kk:review-security` and
+`/kk:review-spec` separately, even when individual tasks skipped reviews.
+Spec review checks implementation across tasks while the verification
+checklist stays open. Resuming reuses current results and repeats incomplete
+checks or those affected by a fix. A request for one ordinary task stops
+after that task.
+
+Testing focuses on agreed outcomes and consequential risks. Required checks
+need actual execution. If a command is blocked, try an authorized direct
+check or report the specific gap. Optional advice and minor differences in
+report wording alone do not make a check fail. External activation work can
+remain separate when the delivery contract permits it.
 
 ## Isolated reviews and external models
 
-Standard code and design reviews stay in the current session without PAL.
-Isolated mode requests an internal `code-reviewer` or `design-reviewer` and,
-when available, external reviewers through [PAL](mcp-servers.md#pal). On Codex,
-the machine installation supplies the named agents. A plugin-only installation
-omits them.
+Standard change and design reviews run in session without PAL or delegation.
+In isolated mode the host requests the corresponding `code-reviewer`,
+`behavior-reviewer`, `security-reviewer` or `design-reviewer` and, when
+available, external reviewers through [PAL](mcp-servers.md#pal).
+[Plugin-only Codex](../getting-started/plugin-only.md#codex) lacks the named
+agents. The report identifies missing coverage.
 
 | Review | Claude Code skill notation | Codex skill notation |
 | --- | --- | --- |
-| Last three commits | `/kk:review-code --isolated HEAD~3..HEAD` | `$kk:review-code --isolated HEAD~3..HEAD` |
+| Quality | `/kk:review-code --isolated HEAD~3..HEAD` | `$kk:review-code --isolated HEAD~3..HEAD` |
+| Behavior | `/kk:review-behavior --isolated HEAD~3..HEAD` | `$kk:review-behavior --isolated HEAD~3..HEAD` |
+| Security and privacy | `/kk:review-security --isolated HEAD~3..HEAD` | `$kk:review-security --isolated HEAD~3..HEAD` |
 | Only the task list for `invoices` | `/kk:review-design:isolated invoices tasks` | `$kk:review-design:isolated invoices tasks` |
 
-Claude Code also accepts `/kk:review-code:isolated HEAD~3..HEAD` as a shortcut.
+Only the three change reviews take `--isolated`. Claude Code also accepts the
+[command shortcuts](#commands) with the same scope. For example,
+`/kk:review-behavior:isolated HEAD~3..HEAD` selects the same three commits.
 For design review, invoke `/kk:review-design` or `$kk:review-design` and ask
 for isolated mode. The `:isolated` suffix in the design example names that mode.
 There is no separate design command. Omit the scope to review all three
 documents, or select `design`, `implementation` or `tasks`.
+
+For isolated spec review, use `/kk:review-spec:isolated invoices` in Claude
+Code or ask `$kk:review-spec invoices` for isolated mode in Codex. It uses
+the internal `spec-reviewer` alone. The PAL rules below apply only to
+isolated change and design reviews.
 
 ### Choosing an external reviewer
 
@@ -173,8 +210,10 @@ plugin and temporary review files.
 
 ### What reviewers receive
 
-The parent checks prompts and file contents before each handoff, including
-follow-ups. It removes sensitive values and earlier review conclusions from
+For an isolated change review, the parent prepares the selected diff, task
+scope, review criteria and relevant current or historical source. It checks
+prompts and file contents before each handoff, including follow-ups.
+It removes sensitive values and earlier review conclusions from
 context, keeps source references where safe and reports withheld evidence.
 If the reviewer could still access excluded originals and the parent cannot
 enforce the necessary isolation, it withholds that request. A no-edit prompt
@@ -195,14 +234,15 @@ roster. In plugin tests neither `codex` nor `agy` returned a read trace.
 Even when both agreed, neither could corroborate the other’s finding.
 
 A **corroborated** finding needs evidence from at least two independent
-reviewers. In code review, any required **Parent check** must also support
+reviewers. In each change review, any required **Parent check** must also support
 the finding. The internal reviewer must tie its finding to the source.
 The report labels assumed provider identities. A reviewer exposed to an earlier
 judgment cannot corroborate the affected claim.
 
-The main agent checks every P0/P1 code finding and any finding used for a fix
-or verdict against the selected source. It retains contradicted claims with
-attribution and counts unchecked claims separately. Neither can drive a fix
+For all three change reviews the main agent checks every P0/P1 finding and
+any finding used for a fix, verdict or knowledge entry against the selected
+source. It retains contradicted claims with attribution and counts unchecked
+claims separately. Neither can drive a fix
 or verdict. One verified issue can block approval on its own.
 
 If every reviewer fails, the report says the review is incomplete and suggests
@@ -324,7 +364,7 @@ required content.
 | `/kk:design` for a fresh idea | Suggests clarification of all created design, implementation and task documents, including split parts, before recommending `/kk:review-design`. Neither follow-up runs automatically. |
 | `/kk:design` resuming WIP | Suggests clarification of only materially refined documents before recommending review and handing off. An unchanged resume does not rewrite documents or suggest clarification. |
 | `/kk:document` | Suggests clarification of created or materially revised outputs; no suggestion when there are none. Project-prescribed review remains separate. |
-| `/kk:implement` plan mode | Calls `/kk:document` when the whole plan completes, which may suggest clarification. It runs no automatic clarification pass; individual tasks do not trigger this completion call. |
+| `/kk:implement` plan mode | Calls `/kk:document` during final verification before the four reviews. Documentation may suggest clarification. Individual tasks do not trigger this call. |
 | `/kk:implement` standalone mode | No automatic documentation completion call. Invoke `/kk:document` to update documentation or `/kk:clarify-docs` to edit existing prose explicitly. |
 
 For example, `/kk:design` refining only `implementation.md` suggests clarification

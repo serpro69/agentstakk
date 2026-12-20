@@ -22,7 +22,9 @@ codex plugin add kk@agentstakk
 
 Start `codex` and invoke a skill such as `$kk:design`. To add the permission guard, run `codex plugin add kk-guard@agentstakk`, open plain `codex` and review its three handlers in `/hooks`. The guard needs `/bin/bash`, Git, `jq` and Python 3.11+, installed as described under Claude Code above; without a qualifying Python it denies every call it checks. It does not start on NixOS, which has no `/bin/bash`, and on macOS it needs a working `/usr/bin/git` ([utilities](../user-guide/configuration.md#hooks)). Use Codex 0.173.0 or later: earlier versions run a call whose guard handler fails or times out ([hook failures](../user-guide/configuration.md#hooks)). It reads project policy from the session workspace.
 
-The Codex plugin does not include the reviewer sub-agents. `$kk:review-architecture`, the isolated modes of `$kk:review-code`, `$kk:review-design` and `$kk:review-spec`, and the review step of `$kk:implement` delegate to them. The [machine installation](install.md) installs them as `$CODEX_HOME/agents/kk-*.toml`.
+The Codex plugin supports standard, in-session reviews with `$kk:review-code`, `$kk:review-behavior`, `$kk:review-security`, `$kk:review-design` and `$kk:review-spec`. It omits the named agents used by their isolated modes and by `$kk:review-architecture`. The [machine installation](install.md) supplies them as `$CODEX_HOME/agents/kk-*.toml`.
+
+`$kk:implement` requests isolated reviews by default. With only the plugin, ask it to use standard mode. Isolated reviews disclose missing reviewers and never switch modes automatically. A required review without adequate coverage stays open.
 
 ## Switch an existing Git-marketplace installation
 

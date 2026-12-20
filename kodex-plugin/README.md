@@ -17,7 +17,7 @@ Start a fresh `codex` session and invoke a skill such as `$kk:design`.
 
 ## What's Included
 
-- **16 workflow and utility skills** — the same pipeline as the Claude Code plugin (`$kk:design` → `$kk:review-design` → `$kk:implement` → `$kk:review-code` → `$kk:test` → `$kk:document`, plus utilities)
+- **18 workflow and utility skills** — `$kk:design`, `$kk:review-design` and `$kk:implement` take a feature from planning through verification.
 - **Language-specific profiles** — review checklists, implementation gotchas, design prompts, test validators, and doc rubrics for Go, Java, JS/TS, Kotlin, Kubernetes, and Python
 
 This package supplies skills and profiles. A separate package, `kk-guard`, provides the guard hooks. To install it from the public marketplace, run `codex plugin add kk-guard@agentstakk` and review its three handlers in `/hooks`. Machine installation also supplies the profile, sub-agents and optional account-wide native rules.
@@ -26,17 +26,33 @@ Use `$kk:brainstorm` for an optional conversation about a technical idea or deci
 
 See the [Codex provider docs](https://serpro69.github.io/agentstakk/latest/providers/codex/) for configuration, known limitations, and the generation pipeline.
 
+## Choosing a review
+
+**Migrating a direct call?** `$kk:review-code` now gives a quality verdict. If your workflow relied on compatibility checks, also run `$kk:review-behavior` on the same change. For security and privacy across components use `$kk:review-security`. Each invocation produces its own report.
+
+| Review the last three commits | What to check |
+| --- | --- |
+| `$kk:review-code HEAD~3..HEAD` | Maintainability, architecture, reliability and existing security checklists |
+| `$kk:review-behavior HEAD~3..HEAD` | Intended results, unchanged callers, retries and release compatibility |
+| `$kk:review-security HEAD~3..HEAD` | Access controls, tenant boundaries and sensitive data in logs or exports |
+
+`$kk:implement` selects applicable reviews per task or standalone fix. Final feature verification runs all three separately, then `$kk:review-spec` for conformance to the plan.
+
 ## Isolated reviews with external models
 
-Use `$kk:review-code --isolated HEAD~3..HEAD` to review the last three commits. For design documents, ask `$kk:review-design` for isolated mode. The skill uses the notation `$kk:review-design:isolated invoices tasks` to review only the task list for `invoices`. There is no separate design command.
+Standard mode stays in session. Add `--isolated` to any of the three change reviews, for example `$kk:review-behavior --isolated HEAD~3..HEAD`. Use the skill flag in Codex. The `:isolated` shortcuts for change reviews are Claude Code commands.
 
-Machine installation supplies the internal `code-reviewer` and `design-reviewer` agents. The skills plugin alone omits those agents. Configure the [PAL MCP server](https://github.com/serpro69/pal-mcp-server) in `~/.codex/config.toml` for external review. Standard mode stays in the current session without PAL.
+For design documents, ask `$kk:review-design` for isolated mode. The skill uses the notation `$kk:review-design:isolated invoices tasks` to review only the task list for `invoices`. There is no separate design command.
+
+The machine installation supplies the `code-reviewer`, `behavior-reviewer`, `security-reviewer` and `design-reviewer` agents. Each isolated review requests the corresponding agent and eligible external reviewers through [PAL](https://github.com/serpro69/pal-mcp-server). Isolated spec review uses only the internal `spec-reviewer`.
+
+With the Codex plugin alone, use standard mode for these reviews. The plugin omits the named agents. Isolated reviews report unavailable coverage and never switch modes automatically. Configure PAL in `~/.codex/config.toml` for external review.
 
 ### How the external backend is chosen
 
 **Clink is the default when both options qualify.** It asks one CLI per eligible provider, in sequence. Each client adds to the wait, and some return no evidence of which files they read. For a single two-step `pal codereview` that may provide clearer evidence, say “Use the PAL API for this review.”
 
-Each isolated review checks PAL’s tools and calls `listmodels` once. It looks for `codereview` with an eligible API model and `clink` with at least one eligible CLI client. The skill checks the CLI roster even when you request the API, so it may still ask about authorship or client mappings.
+Each isolated change or design review checks PAL’s tools and calls `listmodels` once. It looks for `codereview` with an eligible API model and `clink` with at least one eligible CLI client. The skill checks the CLI roster even when you request the API, so it may still ask about authorship or client mappings.
 
 | Discovery result | What happens |
 | --- | --- |
@@ -102,9 +118,9 @@ The report distinguishes a request, an attempt, a completed call and a review wi
 
 For example, on a Claude-authored change the default roster excludes `claude`. In plugin tests the remaining clients, `codex` and `agy`, returned no read traces. Even if both agreed, their findings could not count as corroborated. Check each report because PAL can omit traces for any client.
 
-**Corroboration** requires at least two independent reviewers with supporting evidence. In code review, any required **Parent check** must also support the finding. The internal reviewer must tie its finding to the source. The report labels any assumed provider identities.
+**Corroboration** requires at least two independent reviewers with supporting evidence. In each change review, any required **Parent check** must also support the finding. The internal reviewer must tie its finding to the source. The report labels any assumed provider identities.
 
-The main agent checks every P0/P1 code finding and any finding used for a fix or verdict against the selected source. It counts unchecked claims and keeps contradicted claims with attribution. Neither can drive a fix or verdict. One verified issue can block approval even without agreement.
+The main agent checks every P0/P1 finding from a change review and any finding used for a fix, verdict or knowledge entry against the selected source. It counts unchecked claims and keeps contradicted claims with attribution. Neither can drive a fix or verdict. One verified issue can block approval even without agreement.
 
 If every reviewer fails, the skill reports an incomplete review and suggests standard mode. It never changes modes automatically.
 

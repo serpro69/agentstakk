@@ -8,11 +8,17 @@ For an optional conversation first, use `/kk:brainstorm` to explore a technical 
 
 2. **Review the design.** Run `/kk:review-design your-feature` to catch gaps before writing code.
 
-3. **Build it.** Type `/kk:implement` — Claude executes the task list with code review checkpoints between batches.
+3. **Build it.** Ask `/kk:implement` to work on the next task or finish the feature. It tests each change and selects the relevant reviews. At the end of the plan it verifies the whole feature.
 
-4. **Review the code.** `/kk:review-code` checks for SOLID violations, security risks, and quality issues. Use `/kk:review-code:isolated` for independent sub-agent reviewers with zero authorship bias.
+## Review a change on demand
 
-This is the core loop. See the [kk plugin README](https://github.com/serpro69/agentstakk/tree/master/klaude-plugin) for all available skills and the full workflow pipeline.
+You can start here if you already have a Git change. Choose the question you need answered.
+
+- `/kk:review-code` checks implementation quality, including reliability and security patterns.
+- `/kk:review-behavior` traces outcomes and compatibility through callers.
+- `/kk:review-security` checks access controls and how sensitive data moves between components.
+
+For independent review of the last three commits, try `/kk:review-behavior --isolated HEAD~3..HEAD` in Claude Code or `$kk:review-behavior --isolated HEAD~3..HEAD` in Codex. With [plugin-only Codex](plugin-only.md#codex), omit the flag to review in session. The [skills guide](../user-guide/skills.md#choose-a-review) explains how to migrate a combined review.
 
 ## What Just Happened?
 
@@ -24,7 +30,10 @@ The planning and implementation loop passes artifacts between skills. Optional b
 | `/kk:design` | Your idea, optionally with a brainstorm recap | `design.md`, `implementation.md`, `tasks.md` |
 | `/kk:review-design` | Design docs | Review findings, gap analysis |
 | `/kk:implement` | Task list | Code changes, review checkpoints |
-| `/kk:review-code` | Git diff | Findings, fix suggestions |
+| `/kk:review-code` | Git change | Quality findings |
+| `/kk:review-behavior` | Git change and relevant contracts | Behavior and compatibility findings |
+| `/kk:review-security` | Git change and relevant policies | Security and privacy findings |
+| `/kk:review-spec` | Implementation and feature plan | Conformance findings |
 | `/kk:test` | Code changes | Test files, coverage report |
 | `/kk:document` | All of the above | Updated `architecture.md`, ADRs |
 

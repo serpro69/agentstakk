@@ -485,7 +485,7 @@
     </div>
   </div>
   <div class="lp-stats">
-    <div><div class="lp-stat-val">16</div><div class="lp-stat-label">Skills</div></div>
+    <div><div class="lp-stat-val">18</div><div class="lp-stat-label">Skills</div></div>
     <div><div class="lp-stat-val">6</div><div class="lp-stat-label">Languages</div></div>
     <div><div class="lp-stat-val">2</div><div class="lp-stat-label">Providers</div></div>
   </div>
@@ -496,7 +496,7 @@
   <div class="lp-inner">
     <div class="lp-eyebrow">workflow</div>
     <h2 class="lp-h2">From Idea to <span>Shipped</span></h2>
-    <p class="lp-lead">Six skills chained into a pipeline. Each step produces artifacts the next step consumes — design docs, task lists, code, reviews, tests, documentation. The terminal quotes what each step recorded while building <a href="{{ config.site_url }}/explore/">capy</a>.</p>
+    <p class="lp-lead">These six examples quote the original workflow used to build <a href="{{ config.site_url }}/explore/">capy</a>. Today you can <a href="{{ 'user-guide/skills/' | url }}#choose-a-review">choose separate reviews</a> for quality, behavior and security.</p>
     <div class="lp-pipeline" id="lpPipeline">
       <div class="lp-pipe-step">/kk:design</div>
       <span class="lp-pipe-arrow">→</span>
@@ -545,11 +545,11 @@
       <div class="lp-feat-card">
         <div class="lp-feat-icon" style="background:var(--tn-blue)">kk</div>
         <div class="lp-feat-title">Workflow Plugin</div>
-        <div class="lp-feat-body">16 skills — a complete development pipeline from design through implementation, review, testing, to documentation, plus utilities.</div>
+        <div class="lp-feat-body">18 skills for planning, implementation, testing, review and documentation.</div>
         <ul class="lp-feat-list">
           <li>Design docs with task lists</li>
           <li>Implementation with review checkpoints</li>
-          <li>Multi-model code review (Gemini, etc.)</li>
+          <li>Quality, behavior and security reviews</li>
           <li>Chain-of-Verification for accuracy</li>
         </ul>
       </div>
@@ -804,7 +804,7 @@ document.addEventListener('DOMContentLoaded', function() {
       '… fails with "no such column" and every existing vault refuses to open.',
       '… merging any pre-0006 vault silently drops ~1 in 11 sessions.'
     ], [['done/codex-vault-sessions/design-triage.md', 44]]),
-    // One Task 2a run: the profile, the task's own work, then the review checkpoint each task ends with.
+    // The original Task 2a run included a review checkpoint.
     phase('implement', '/kk:implement', [
       'Active profiles: go',
       '2a.3 Wire the prepared policy into existing direct-file and stale-refresh consumers',
