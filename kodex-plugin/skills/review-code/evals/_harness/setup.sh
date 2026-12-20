@@ -2,7 +2,7 @@
 # Stage review evals as independent repositories with a real staged Git diff.
 # Requires the repository's existing Git and Python 3 tooling (stdlib only).
 #
-# Usage: ./setup.sh [new-stage-dir]
+# Usage: ./setup.sh [--suite review-code|review-behavior] [new-stage-dir]
 # The optional destination must not exist, even as an empty directory or link.
 # Prints only the absolute stage path on stdout; diagnostics go to stderr.
 # Flat test-files/ trees are all-added. Paired before/after trees use HEAD as
@@ -150,9 +150,21 @@ def replace_tree(worktree, source):
 
 
 def main():
-    if len(sys.argv) > 3:
-        raise ValueError("usage: setup.sh [new-stage-dir]")
+    usage = "usage: setup.sh [--suite review-code|review-behavior] [new-stage-dir]"
     evals = Path(sys.argv[1]).resolve()
+    args = sys.argv[2:]
+    suite = "review-code"
+    if args and args[0] == "--suite":
+        if len(args) < 2 or args[1] not in {"review-code", "review-behavior"}:
+            raise ValueError(usage)
+        suite, args = args[1], args[2:]
+    if len(args) > 1 or (args and args[0].startswith("--")):
+        raise ValueError(usage)
+    if suite == "review-behavior":
+        sibling = evals.parent.parent / suite
+        evals = sibling / "evals"
+        if sibling.is_symlink() or evals.is_symlink():
+            raise ValueError(f"suite directories cannot be symlinks: {evals}")
     fixtures = [read_fixture(path) for path in sorted(evals.iterdir())
                 if path.name != "_harness" and path.is_dir()
                 and (path / "eval.json").is_file() and (path / "test-files").is_dir()]
@@ -161,8 +173,8 @@ def main():
 
     # Validate all inputs before creating anything. mkdir is the ownership check;
     # even an empty existing directory (or dangling symlink) is never accepted.
-    if len(sys.argv) == 3:
-        requested = Path(sys.argv[2]).absolute()
+    if args:
+        requested = Path(args[0]).absolute()
         if exists(requested):
             raise ValueError(f"destination already exists: {requested}")
         stage = requested.resolve()
@@ -173,10 +185,10 @@ def main():
     if any((parent / "SKILL.md").exists() for parent in [stage, *stage.parents]):
         raise ValueError("destination must be outside any SKILL.md-rooted directory")
 
-    if len(sys.argv) == 3:
+    if args:
         stage.mkdir(parents=True, exist_ok=False)
     else:
-        stage = Path(tempfile.mkdtemp(prefix="review-code-evals.")).resolve()
+        stage = Path(tempfile.mkdtemp(prefix=f"{suite}-evals.")).resolve()
     try:
         for name, before, after, history in fixtures:
             worktree = stage / name

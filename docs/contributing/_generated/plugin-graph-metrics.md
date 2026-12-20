@@ -10,8 +10,8 @@ document               3        8       -1     37
 implement              12       18      -1     37
 model                  12       2       -1     37
 review-architecture    6        6       -1     37
-review-behavior        10       4       -1     37
-review-code            26       30      -1     37
+review-behavior        10       5       -1     37
+review-code            25       30      -1     37
 review-design          8        7       -1     37
 review-spec            8        17      -1     37
 test                   3        17      -1     37
@@ -27,8 +27,8 @@ Hotspots (54):
   skills/review-spec/  (fan-in 17)
   skills/test/  (fan-in 17)
   skills/dependency-handling/  (fan-in 16)
-  commands/review-code/  (fan-in 15)
   skills/design/  (fan-in 15)
+  commands/review-code/  (fan-in 13)
   skills/_shared/capy-knowledge-protocol.md  (fan-in 13)
   profiles/go/test/  (fan-in 10)
   profiles/go/design/  (fan-in 9)
@@ -39,7 +39,7 @@ Hotspots (54):
   skills/review-architecture/  (fan-in 6)
   commands/chain-of-verification/  (fan-in 5)
   skills/clarify-docs/  (fan-in 5)
-  skills/review-behavior/  (fan-in 4)
+  skills/review-behavior/  (fan-in 5)
   profiles/go/document/  (fan-in 3)
   profiles/twelve-factor/design/  (fan-in 3)
   skills/_shared/change-context.md  (fan-in 3)
