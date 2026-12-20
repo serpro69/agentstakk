@@ -148,7 +148,7 @@ log_test "Isolated reviews load their shared procedure and handoff protocols"
 for protocol in external-review-invocation pal-codereview-invocation review-evidence isolated-diff-review; do
   source_file="$REPO_ROOT/klaude-plugin/skills/_shared/$protocol.md"
   assert_file_exists "$source_file" "Shared $protocol exists"
-  consumers=(review-code review-behavior)
+  consumers=(review-code review-behavior review-security)
   if [[ "$protocol" != isolated-diff-review ]]; then
     consumers+=(review-design)
   fi
@@ -238,7 +238,7 @@ fi
 
 log_section "Section 4: Commands"
 
-EXPECTED_COMMANDS=(chain-of-verification review-code review-behavior review-spec migrate-from-taskmaster template)
+EXPECTED_COMMANDS=(chain-of-verification review-code review-behavior review-security review-spec migrate-from-taskmaster template)
 
 log_test "All ${#EXPECTED_COMMANDS[@]} command directories exist"
 for cmd in "${EXPECTED_COMMANDS[@]}"; do
@@ -250,7 +250,7 @@ for cmd in "${EXPECTED_COMMANDS[@]}"; do
 done
 
 log_test "Isolated diff reviews ship their shortcut and reviewer"
-for review in code behavior; do
+for review in code behavior security; do
   assert_file_exists "$REPO_ROOT/klaude-plugin/commands/review-$review/isolated.md" \
     "Isolated review-$review shortcut"
   assert_file_exists "$REPO_ROOT/klaude-plugin/agents/$review-reviewer.md" \

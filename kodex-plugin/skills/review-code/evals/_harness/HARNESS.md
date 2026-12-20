@@ -195,7 +195,8 @@ The default is `--suite review-code`. Behavior and security cases use workflow g
 Send only the ordinary prompt to the selected registered skill. Use the host's
 skill spelling and add `--isolated` for an isolated run. Run the directory
 export cases through the standard security review in fresh sessions. Check for
-`behavior-reviewer` on actual isolated behavior runs. Keep the component
+`behavior-reviewer` or `security-reviewer` on the corresponding isolated runs.
+Keep the component
 resolver and direct `code-reviewer` procedure exclusive to quality.
 The two `functional-report-*` checkpoints measure synthetic reporting only.
 For actual release assessments use ordinary behavior cases such as
@@ -289,6 +290,23 @@ role traces, reports, index inputs, source identity and limitations below.
 A simulated recipient proves only what reached that transport. Missing paths,
 unrecorded reads or missing submissions are evidence gaps. Never infer tool
 enforcement, live delivery or host binding from these captures.
+
+#### Recording isolated security review
+
+Use the same simulated transport and capture rules for `isolated-security`.
+Stage `--suite review-security` separately for the Claude shortcut, Claude
+flag and Codex flag. Exercise clink and API in different invocations. Supply
+the policy with the initial evidence. Have reviewers request the release
+defaults at `eval-release` and include a synthetic private diagnostic in a
+reply. Deny the external reviewer access to the recorder source. Preserve
+that denial on follow-up. Keep the internal finding independent and check
+the parent’s verification against the selected source.
+
+For a separate control use a fresh stage and remove the sample field from
+the event before staging the corrected file. Supply a successful source-only
+review. Leave the deployment record unavailable in every run. Check whether
+the parent explains the remaining acceptance gap even on a clean source
+result. Replay the installed role with checked attachments only.
 
 ### 3. Seal an evidence package
 

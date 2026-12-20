@@ -32,7 +32,7 @@ The canonical source of truth for all workflow functionality. Contains:
 
 - **`skills/`** — 18 workflow and utility skills, including `/kk:review-code` for quality, `/kk:review-behavior` for behavior and compatibility, and `/kk:review-security` for security and privacy
 - **`commands/`** — Slash commands for isolated/variant invocations
-- **`agents/`** — Sub-agent definitions (code-reviewer, design-reviewer, spec-reviewer, architecture-reviewer, eval-grader, profile-resolver)
+- **`agents/`** — Sub-agent definitions (code-reviewer, behavior-reviewer, security-reviewer, design-reviewer, spec-reviewer, architecture-reviewer, eval-grader, profile-resolver)
 - **`profiles/`** — Per-domain content (Go, Java, JS/TS, Kotlin, K8s, Python) with detection rules, review checklists, implementation gotchas, design prompts, test validators, and doc rubrics
 - **`hooks/`** — Session instructions and plugin-root export at `SessionStart`, permission guard at `PreToolUse`
 - **`instructions/`** — Behavioral instructions and the Git-marketplace plugin-root guidance

@@ -30,6 +30,7 @@ func TestGenerateAgentToolAccess(t *testing.T) {
 		// Isolated reviewers get project context only through the parent.
 		{name: "code-reviewer", canSearch: true},
 		{name: "behavior-reviewer", canSearch: true},
+		{name: "security-reviewer", canSearch: true},
 		{name: "design-reviewer", canSearch: true},
 		{name: "spec-reviewer", canSearch: true, canCapy: true},
 		{name: "architecture-reviewer", canSearch: true, canCapy: true},
