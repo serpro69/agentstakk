@@ -16,10 +16,9 @@ in a packet supplied by the caller. A manifest alone cannot establish loading.
 
 Use caller-selected paths and revisions first. Preserve original names,
 change kinds and before/after selectors even when snapshots live elsewhere.
-For a direct request honor explicit files or a range. Only without an explicit
-selection use Git status and filenames to select unstaged changes, falling
-back to staged changes. If both are empty, report that and request a range.
-Keep the selected scope throughout. Never silently combine scopes.
+For direct requests use the scope protocol’s explicit selection or its
+tracked diff defaults. Keep that selection throughout. Never silently
+combine scopes.
 
 Defer task-document reads and full diffs until investigation. For changes
 over 500 lines plan focused batches and disclose any resulting coverage limits.

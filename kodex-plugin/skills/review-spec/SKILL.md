@@ -37,10 +37,10 @@ Reviews spec conformance in the main conversation context. Single-pass review us
 
 ### Isolated Mode (`$kk:review-spec:isolated`)
 
-Delegates detection to an independent `spec-reviewer` sub-agent that did not write the code, then annotates its findings with type-specific author context. Low-relevance types (MISSING_IMPL, DOC_INCON, OUTDATED_DOC, AMBIGUOUS) get brief annotations; high-relevance types (SPEC_DEV, EXTRA_IMPL) get detailed annotations with spec update suggestions.
+The parent selects guidance and prepares checked evidence. An independent `spec-reviewer` compares the selected implementation with the checked documents. The parent adds type-specific author context.
 
 - **Cost**: Higher (sub-agent + annotation)
-- **Isolation**: True — reviewer has zero authorship bias or session context
+- **Isolation**: Fresh context and checked paths only. Withhold the request if necessary read isolation cannot be established.
 - **Degradation**: If sub-agent fails, suggests standard mode fallback
 - **Best for**: When extra rigor is worth the cost (post-implementation, pre-merge)
 
@@ -96,21 +96,10 @@ Each finding gets a confidence score (1–10) with **mandatory reasoning** expla
 
 ## Workflow
 
-**Mandatory order — spec before code.** The flow below is strictly sequential. Do not read implementation code, run `grep` against the codebase, or form spec-deviation findings until you have loaded the feature's design/implementation docs AND completed profile detection and loaded all resolved `review-spec/` profile content. The only early contact with the implementation is a feature-directory listing (filenames only) — enough to drive profile detection, not enough to pattern-match deviations.
+**Mandatory order — instructions before action.** Follow only the selected procedure, in sequence. Load the entry, procedure, shared protocols and resolved profile instructions before investigating documents or code. Early access is limited to metadata and bounded inspection for declared routing predicates. Log the predicate and path, inspect at most about 16 KiB per file and conservatively load uncertain conditionals.
 
-See [review-process.md](./review-process.md) for the detailed step-by-step process.
-
-**Phases:**
-
-1. Load feature documents — read `tasks.md`, `design.md`, `implementation.md` (the spec, not the subject matter)
-2. **Capy search:** Search `kk:arch-decisions` for design rationale that may explain intentional spec deviations. Search `kk:review-findings` for known patterns from prior reviews.
-3. Detect active profiles and load `review-spec/` content from matching profiles
-4. Determine review scope (mid-implementation vs post-implementation)
-5. Per-task verification against spec — only now read implementation code (apply IaC type-mapping when an IaC profile is active)
-6. Cross-cutting concern check
-7. Self-check and confidence assessment
-8. Present findings
-9. Index confirmed deviations — index user-confirmed intentional `SPEC_DEV`/`EXTRA_IMPL` as `kk:arch-decisions`
+- **Isolated** follows [review-isolated.md](review-isolated.md). Load guidance, prepare checked evidence, dispatch one reviewer, annotate and present findings, index confirmed deviations and verify outputs.
+- **Standard** follows [review-process.md](review-process.md). Load guidance, examine the specification and relevant knowledge, determine scope, verify each task and cross-cutting concerns, self-check, present findings, index confirmed deviations and verify outputs.
 
 ## Invocation
 

@@ -342,15 +342,26 @@ Independent graders passed all six assertions per run at component scope. The di
 
 ## Task 16. Pass the actual implementation into review
 
-- **Status:** pending
+- **Status:** done
 - **Depends on:** Task 13, Task 15
 - **Size:** M
 - **Can run in parallel with:** —
 - **Docs:** [Pass the actual implementation into review](implementation.md#16-pass-the-actual-implementation-into-review)
 
-- [ ] 16.1 Carry original names and selectors through `skills/implement/SKILL.md` and `skills/_shared/review-scope-protocol.md`. Reconcile the patch, routed files and materialized candidates. Keep direct defaults unchanged.
-- [ ] 16.2 Exercise staged registration, untracked skill, bookkeeping and an unrelated edit in both modes. Check routing and reviewer contents, including a second review after recording a verdict.
-- [ ] 16.3 Update `skills/review-spec/review-isolated.md` and `agents/spec-reviewer.md` to apply `review-evidence.md` and use checked document paths and factual task scope. Check that rereads and prior findings cannot reintroduce the first verdict.
+- [x] 16.1 Carry original names and selectors through `skills/implement/SKILL.md` and `skills/_shared/review-scope-protocol.md`. Reconcile the patch, routed files and materialized candidates. Keep direct defaults unchanged.
+- [x] 16.2 Exercise staged registration, untracked skill, bookkeeping and an unrelated edit in both modes. Check routing and reviewer contents, including a second review after recording a verdict.
+- [x] 16.3 Update `skills/review-spec/review-isolated.md` and `agents/spec-reviewer.md` to apply `review-evidence.md` and use checked document paths and factual task scope. Check that rereads and prior findings cannot reintroduce the first verdict.
+
+### Execution context
+
+- 2026-12-20 · Started at `961fa1bc5d0bc093f75650e20c2b40bbd69a6afd` with a clean index. Excluded the existing unstaged `.codex/config.toml` edit. Both diff procedures accept explicit selectors. The implementation caller lacks a pre-edit record for mixed changes, and the isolated spec reviewer receives original paths and searches prior findings. [Step 16](implementation.md#16-pass-the-actual-implementation-into-review) covers both implementation modes and checked spec handoffs. Task 17 owns review selection and Task 18 owns final verification.
+- 2026-12-20 · The revised Go permission test failed on the predecessor’s spec reviewer access to Capy. Removed that permission and kept prior-finding searches with the parent. Standard spec review now loads guidance before subject documents and keeps its existing status rules. Passed `make generate-kodex` (346 plugin and 44 Codex assertions), `make plugin-graph`, the instruction (13), staging (24) and functional tooling (15) tests, strict `make docs-build` with project requirements, Go formatting and scoped `git diff --check`.
+- 2026-12-20 · Verified the filtered Task 15 install against the predecessor and installed candidates via `./install.sh --local .` in disposable homes. Both hosts’ `agentstakk-local/kk/0.29.4` skills, profiles and roles matched source. The Codex implementation entry grew from 15,540 to 16,194 bytes and now loads the shared scope protocol (5,149 bytes). Automatic approval review rejected the predecessor trial’s synthetic search as external and its task-log edit as outside scope. No retry or predecessor grade. The comparison covers installed instructions only. Matched timing and token costs are unavailable.
+- 2026-12-20 · Fresh Codex actors read the installed Codex plan and Claude standalone entries on separate `mixed-review-scope` copies. Inspected both simulated quality submissions and all 19 attachments. Both routed the staged registry and final untracked skill with the skill checklist. Applied each patch to its base and compared the result byte for byte with index blob `53709f7b` and the final skill. The unrelated edits survived and neither patch included bookkeeping. The plan actor recorded the first verdict while Task 1 remained in progress.
+- 2026-12-20 · The initial direct control failed 17.4 by counting the untracked skill as unstaged. Clarified tracked defaults for both diff procedures. A fresh selection on the same fixtures chose the three tracked unstaged edits, then the staged registration alone when only the untracked skill remained beside it. The internal reviewer flagged mixed later edits and missing spec evidence. A separate check applied only the owned hunk to the preserved before-image, retaining prior content and excluding a later unrelated edit. The spec reviewer can withhold an unsupported assessment while retaining verified findings.
+- 2026-12-20 · Ran the revised isolated spec parent with the plan’s explicit inventory. Its six recorded attachments included the identical patch and implementation snapshots. Checked documents retained the accepted requirement and true status. No earlier verdict, linked note or synthetic knowledge judgment reached the request. Verified 14 recipient reads against the installed role, request and six files read twice. The simulator denied the original log, linked findings and both knowledge probes. The disposable Claude profile lacked login and Codex awaited guard trust. The Task 20 implementer should verify native binding and enforced read isolation on trusted, authenticated hosts before release.
+
+- 2026-12-20 · Independent grading passed 17.1–17.4 at component scope. Retained the synthetic evidence and grades in `.local-archives/feature-evidence/independent-reviews-task16-20261220/`. The v0.29.4 independent reviewer approved the revised 64-file patch (SHA-256 prefix `ba69d53270dc`). Stopped waiting for Claude via clink after more than six minutes without a verdict or read trace. No external corroboration or open Task 16 findings.
 
 ## Task 17. Select and refresh task reviews
 

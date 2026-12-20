@@ -19,10 +19,8 @@ unreadable required instruction. Never silently switch to standard review.
 ### 2. Select the change from metadata
 
 Honor caller-selected paths and revision metadata, retaining original names
-and before/after selectors. For a direct request honor explicit files or a
-range. Only without an explicit selection use Git status and filenames to
-choose unstaged changes, falling back to staged changes. If both are empty,
-report that and request a range. Keep the selection throughout.
+and before/after selectors. For direct requests use the scope protocol’s
+explicit selection or its tracked diff defaults. Keep the selection throughout.
 
 Apply the review evidence protocol to old and new names before diff statistics,
 routing reads or any content access. Record exclusions safely. Carry only

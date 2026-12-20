@@ -4,7 +4,7 @@ description: Run implementation review in isolated mode with an independent spec
 
 Run implementation review in isolated mode with an independent spec-reviewer sub-agent that has zero authorship bias.
 
-Delegates detection to a `spec-reviewer` sub-agent, then annotates findings with type-specific author context. Low-relevance types (MISSING_IMPL, DOC_INCON, OUTDATED_DOC, AMBIGUOUS) get brief annotations; high-relevance types (SPEC_DEV, EXTRA_IMPL) get detailed annotations with spec update suggestions.
+The parent prepares checked evidence for one independent `spec-reviewer` and annotates the returned findings.
 
 Arguments: $ARGUMENTS
 
@@ -20,8 +20,8 @@ List the contents of `/docs/feat/wip/` and ask the user which feature to review.
 
 Invoke the `kk:review-spec` skill using the `review-isolated.md` workflow:
 
-1. **Prepare Artifacts** — Locate feature directory, verify docs exist, determine review scope, prepare sub-agent context
-2. **Spawn Spec Reviewer** — Launch `spec-reviewer` sub-agent with feature docs and review scope
+1. **Prepare Artifacts** — Load instructions and guidance, then prepare checked documents, implementation evidence and factual task scope
+2. **Spawn Spec Reviewer** — Check isolation and delegate only the permitted files
 3. **Annotate Findings** — Parse findings, apply type-specific annotation guidance, add author-sourced observations
 4. **Present Report** — Organized by finding type, ask user how to proceed (or feed back into implement if mid-feature)
 
