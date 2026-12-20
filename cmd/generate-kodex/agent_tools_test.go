@@ -32,7 +32,7 @@ func TestGenerateAgentToolAccess(t *testing.T) {
 		{name: "behavior-reviewer", canSearch: true},
 		{name: "security-reviewer", canSearch: true},
 		{name: "design-reviewer", canSearch: true},
-		{name: "spec-reviewer", canSearch: true, canCapy: true},
+		{name: "spec-reviewer", canSearch: true},
 		{name: "architecture-reviewer", canSearch: true, canCapy: true},
 		{name: "profile-resolver", canSearch: true},
 		{name: "eval-grader"},

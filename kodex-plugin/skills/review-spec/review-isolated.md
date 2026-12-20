@@ -1,63 +1,37 @@
-### Workflow
+# Isolated spec review
 
-Copy this checklist and check off items as you complete them:
+## Workflow
 
-```
-Isolated Implementation Review Progress:
-- [ ] Step 1: Prepare artifacts
-- [ ] Step 2: Spawn spec reviewer
-- [ ] Step 3: Annotate findings
-- [ ] Step 4: Present report
-- [ ] Step 5: Index confirmed deviations
-- [ ] Step 6: Verify outputs
-```
-
-## Contents
-
-- **Step 1: Prepare Artifacts** — 1a) Locate feature directory, 1b) Verify docs exist, 1c) Determine review scope, 1d) Prepare sub-agent context
-- **Step 2: Spawn Spec Reviewer** — Sub-agent prompt template, error handling
-- **Step 3: Annotate Findings** — 3a) Parse findings, 3b) Type-specific annotation guidance, 3c) Author-sourced findings
-- **Step 4: Present Report** — Report template, integration with implement, standalone mode
-- **Step 5: Index Confirmed Deviations**
-- **Step 6: Verify Outputs**
-
----
+**Mandatory order — instructions before evidence.** Follow the steps in order. Load all instructions and selected checklists before investigation. Only metadata and bounded routing under Step 1 may precede the loading checkpoint. Delegate to one independent spec reviewer, annotate its findings, present the report, index confirmed deviations and verify outputs. No PAL review.
 
 ## Step 1: Prepare Artifacts
 
-### 1a) Locate feature directory
+### Load instructions and route from metadata
 
-Find the feature directory in `/docs/feat/wip/[feature]/`. If the user specified a feature name, use it directly. If invoked from `$kk:implement`, the feature directory is already known.
+Read the skill entry, this procedure and all four protocols in full.
 
-### 1b) Verify docs exist
+- [Evidence and independence](shared-review-evidence.md)
+- [Review scope](shared-review-scope-protocol.md)
+- [Profile detection](shared-profile-detection.md)
+- [Knowledge conventions](shared-capy-knowledge-protocol.md)
 
-Confirm that the following files exist in the feature directory:
-- `design.md` — feature design and architecture
-- `implementation.md` — implementation plan with task-level details
-- `tasks.md` — task statuses and subtask checklists
+Locate the caller’s feature or the requested directory under `/docs/feat/wip/`. Check for `design.md`, `implementation.md` and `tasks.md` by name. Stop if any is missing. Apply evidence permissions before any content access.
 
-If any are missing, inform the user and stop.
+Use the caller’s implementation inventory exclusively when supplied. Otherwise use the direct spec profile inputs. Resolve the plugin root from the installed skill location. Read every Known profile’s detection rule. Use original names and selected versions for adjacency and predicates, including before-images for deletions. Log each routing predicate and path before inspecting up to about 16 KiB per file solely to decide it. Load uncertain conditionals conservatively.
 
-### 1c) Determine review scope
+For each match load its `review-spec/index.md` and all always-load and selected instructions. An absent phase retains the match with zero checklists. Stop on broken or unreadable required guidance. Confirm completed reads, matches and selections before proceeding.
 
-Build the Task Scope artifact following [shared-review-scope-protocol.md](shared-review-scope-protocol.md). Read `tasks.md`, classify each task by its status field, and derive the review mode:
+### Investigate and prepare checked evidence
 
-- **Mid-implementation**: some tasks are `pending`/`in-progress` — review only completed tasks
-- **Post-implementation**: all tasks are `done` — review everything
+Read the three documents locally. Build the factual Task Scope using the caller’s explicit task set and true statuses. Without one, review completed tasks only. The parent alone searches `kk:arch-decisions` and `kk:review-findings`. Retain accepted requirements, decisions and attributable facts. Exclude earlier judgments and links to them.
 
-The resulting scope block is inlined into the sub-agent prompt in Step 2.
+Reconcile the selected implementation with the scope protocol. Include relevant unchanged sources and tests as context. For a direct invocation locate the implementation of the in-scope tasks across the feature, even in a clean worktree. Resolve and load guidance for new targets before assessing them.
 
-### 1d) Prepare sub-agent context
-
-Collect the absolute paths to `design.md`, `implementation.md`, and `tasks.md`. The sub-agent reads these files itself — do NOT inline their contents into the prompt.
-
-**Detect active profiles** using [shared-profile-detection.md](shared-profile-detection.md). For each active profile that populates a `review-spec/` phase slot, resolve its `index.md` entries (always-load + matching conditional). Collect the resolved checklist paths — these are passed to the sub-agent in the prompt so it can load domain-specific verification patterns.
-
----
+Apply the evidence protocol to all material, including document links, patch context and both versions of any changed task log. Prepare a checked feature directory containing only the three checked documents. Map all sources to checked absolute paths with safe logical names, selectors, line references and omissions. Verify required checklists against the loaded originals. Keep the original directory and private mappings local.
 
 ## Step 2: Spawn Spec Reviewer
 
-Spawn a single `spec-reviewer` sub-agent using the Agent tool:
+Check the exact prompt, allowed paths, resolved contents and necessary read isolation under the evidence protocol before every request. Withhold unsafe dispatches. Spawn one fresh `spec-reviewer` using the Agent tool without inherited conversation history.
 
 | Parameter | Value |
 |---|---|
@@ -68,45 +42,39 @@ Spawn a single `spec-reviewer` sub-agent using the Agent tool:
 **Sub-agent prompt template:**
 
 ```
-You are reviewing the implementation of the "{feature_name}" feature against its specification. Apply your full review workflow.
+Review "{feature_name}" for spec conformance using only the listed files.
 
-## Feature Directory
-
-{absolute path to /docs/feat/wip/[feature]/}
-
-## Documents
-
-- Design: {absolute path to design.md}
-- Implementation plan: {absolute path to implementation.md}
-- Tasks: {absolute path to tasks.md}
-
-## Review Scope
-
-{mid-implementation | post-implementation}
-
-Tasks to review: {list of completed task names/numbers}
-Tasks to skip: {list of pending task names/numbers, or "none — all tasks complete"}
+## Plugin Root
+{checked absolute plugin root or protected copy}
 
 ## Profile Context
+{active profiles and signals, including IaC where applicable}
+{all checked absolute review-spec checklist paths, or none}
 
-{if IaC profile active, include this section; otherwise omit}
-IaC profile "{profile_name}" is active. Declarative artifacts (YAML manifests, Helm charts, Kustomize overlays) ARE the implementation. Apply these type-mapping adjustments:
-- Design-specified resource whose manifest is absent → MISSING_IMPL (not DOC_INCON)
-- Field value in manifest disagreeing with design → SPEC_DEV
-- Manifest resource not mentioned in design → EXTRA_IMPL
+## Feature Directory
+{checked directory only}
 
-Profile review-spec checklists to load and apply:
-{list of resolved checklist absolute paths from the profile's review-spec/index.md}
-{/if}
+## Documents
+- Design: {checked absolute design.md path}
+- Implementation plan: {checked absolute implementation.md path}
+- Tasks: {checked absolute tasks.md path}
 
-Read the documents yourself using the Read tool. If profile checklists are listed above, read and apply them. Produce your findings in the output format specified in your agent definition.
+{factual Task Scope block and attributed decisions}
+
+## Evidence Manifest
+{checked implementation, patch where applicable, tests and supporting paths with safe mappings and gaps}
+
+Load all checklists, then the checked documents before examining implementation.
+Restrict every read, search and self-check to the manifest and listed instructions and documents.
+Never reopen originals, follow unlisted links or search knowledge, sessions or history.
+Ask the parent for missing evidence. Return findings in your agent format.
 ```
 
-This is a single sub-agent, not parallel. Wait for it to complete before proceeding.
+Wait for the reviewer. Handle requests for specific missing evidence through the same selection, loading and filtering steps. Resume with checked additions only, or replace the request with a fresh checked package if needed. Filter responses before annotation, display, storage or indexing. Report withheld material and unresolved comparisons. Missing evidence cannot establish conformance or prove an implementation absent. Clean up temporary copies after follow-ups.
 
 ### Error handling
 
-- **Sub-agent timeout or failure**: Abort isolated mode. Suggest fallback to `$kk:review-spec` (standard mode).
+- **Unavailable role, withheld request, timeout or failure**: Report incomplete coverage. Suggest standard `$kk:review-spec` without switching automatically.
 - **Malformed output**: Attempt best-effort parsing. If completely unparseable, treat as failure and abort with the fallback suggestion above.
 
 ---
@@ -152,8 +120,9 @@ Use this report template, organized by finding type:
 ```markdown
 ## Spec Conformance Review (Isolated Mode)
 
-**Reviewer**: spec-reviewer (Claude sub-agent)
-**Scope**: [tasks reviewed]
+**Reviewer**: spec-reviewer (independent sub-agent)
+**Scope**: [tasks reviewed and actual versions]
+**Coverage**: [assessment or incomplete, unresolved requirements and evidence needed]
 
 ---
 

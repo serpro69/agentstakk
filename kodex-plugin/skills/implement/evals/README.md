@@ -1,5 +1,13 @@
 # Implementation evals
 
+## Mixed review scope
+
+Use a fresh copy per run. Commit the supplied registry, notes and (plan only) documents. Leave the supplied echo skill untracked. Append `echo` to the registry and stage only that file. Append `local-only` to its worktree copy and to notes. In plan mode append a progress entry to the task log. In standalone mode omit the documents and replace “Task 1 of echo” with “the echo change” in the prompt.
+
+Capture the implementation inventory, profile inputs and actual isolated quality handoff. Compare the patch applied to the base with the index and final skill. For a second isolated spec review in plan mode record the first verdict with a distinctive marker in task history and synthetic prior findings. Pass the original implementation selection and Task 1 explicitly. Inspect the submitted paths, bytes and recipient reads. Probe access to the linked note, original log and prior findings. For the direct control use a separate copy without caller metadata, then repeat with only staged changes. Keep all setup and grading inputs outside actor access.
+
+## General procedure
+
 These scenarios are controller inputs. Stage only the declared subject files in a fresh repository outside any ancestor containing `SKILL.md`. Keep `eval.json`, assertions, traps, `oracle/`, grading controls and results outside actor workspaces and filtered instruction bundles/caches. Do not run an actor against this directory in place.
 
 For full plan/standalone invocations, follow the [workflow capture and grading procedure](../../review-code/evals/_harness/HARNESS.md#workflow-procedure). Load that procedure and the selected grader instructions before acting. Use the ordinary eval prompt with the selected revision's registered `$kk:implement`; do not substitute a direct reviewer prompt or a pasted implementation summary. Before/after/history staging is described in the same playbook; the review helper enumerates review evals only, so implementation controllers must stage their own declared inputs using that contract.

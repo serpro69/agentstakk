@@ -4,7 +4,7 @@ Copy this checklist and check off items as you complete them:
 
 ```
 Implementation Review Progress:
-- [ ] Step 1: Load feature documents and detect profiles
+- [ ] Step 1: Load instructions and detect profiles
 - [ ] Step 2: Determine review scope
 - [ ] Step 3: Per-task verification
 - [ ] Step 4: Cross-cutting concerns
@@ -14,15 +14,13 @@ Implementation Review Progress:
 - [ ] Step 8: Verify outputs
 ```
 
-**Step 1: Load feature documents and detect profiles**
+**Step 1: Load instructions and detect profiles**
 
-- Read `tasks.md` from `/docs/feat/wip/[feature-name]/`
-- Read the linked `design.md` and `implementation.md`
-- If the feature name is not provided or ambiguous, list `/docs/feat/wip/` contents and ask the user which feature to review
-- If no WIP docs exist, inform the user and ask if they want to point to alternative documentation
-- **Detect active profiles** using [shared-profile-detection.md](shared-profile-detection.md). For each active profile that populates a `review-spec/` phase slot, load its `index.md` and resolve always-load and matching conditional entries. Load resolved profile content before proceeding to per-task verification.
+Read the entry, this procedure and the shared knowledge and profile protocols. Resolve the feature from the caller or by listing `/docs/feat/wip/`. Ask if ambiguous or missing. Apply [shared-profile-detection.md](shared-profile-detection.md) to the selected file metadata with the entry’s bounded routing rule. For each active profile with a `review-spec/` phase, load its index and all selected guidance. Confirm complete reads before continuing.
 
 **Step 2: Determine review scope**
+
+Read the feature’s `tasks.md`, `design.md` and `implementation.md`. Search `kk:arch-decisions` for relevant decisions and `kk:review-findings` for prior patterns.
 
 Parse `tasks.md` for task statuses and determine the review mode:
 

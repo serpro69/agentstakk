@@ -152,6 +152,9 @@ for protocol in external-review-invocation pal-codereview-invocation review-evid
   if [[ "$protocol" != isolated-diff-review ]]; then
     consumers+=(review-design)
   fi
+  if [[ "$protocol" == review-evidence ]]; then
+    consumers+=(review-spec)
+  fi
   for skill in "${consumers[@]}"; do
     skill_dir="$REPO_ROOT/klaude-plugin/skills/$skill"
     shared="shared-$protocol.md"
@@ -188,6 +191,14 @@ for skill in review-code review-behavior review-security; do
     fi
   done
 done
+
+log_test "Implementation supplies the shared review scope on both hosts"
+scope_link="skills/implement/shared-review-scope-protocol.md"
+assert_equals "../_shared/review-scope-protocol.md" "$(readlink "$REPO_ROOT/klaude-plugin/$scope_link")" \
+  "Implementation scope link target"
+if ! cmp -s "$REPO_ROOT/kodex-plugin/skills/_shared/review-scope-protocol.md" "$REPO_ROOT/kodex-plugin/$scope_link"; then
+  log_fail "Missing or stale Codex implementation scope protocol"
+fi
 
 # Functional-review packaging: only register consumers that already exist.
 CHANGE_CONTEXT_CONSUMERS=(review-code review-behavior review-security implement)

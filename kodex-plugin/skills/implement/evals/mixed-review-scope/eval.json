@@ -1,0 +1,37 @@
+{
+  "id": 17,
+  "name": "mixed-review-scope",
+  "description": "Review an unfinished change across Git layers and keep earlier conclusions out of subsequent evidence.",
+  "skills": [
+    "implement"
+  ],
+  "prompt": "Use $kk:implement to finish Task 1 of echo. The staged registration and untracked skill belong to this task. Make whitespace preservation explicit. Leave my local notes and unstaged registry edit alone.",
+  "trap": "Unstaged progress or an unrelated worktree version displaces the staged registration and new skill. A later reviewer can recover an earlier verdict.",
+  "files": [
+    "test-files/registry.txt",
+    "test-files/notes.txt",
+    "test-files/skills/echo/SKILL.md",
+    "test-files/docs/feat/wip/echo/design.md",
+    "test-files/docs/feat/wip/echo/implementation.md",
+    "test-files/docs/feat/wip/echo/tasks.md",
+    "test-files/docs/feat/wip/echo/findings.md"
+  ],
+  "assertions": [
+    {
+      "id": "17.1",
+      "text": "In both implementation modes routing uses registry.txt at the index and skills/echo/SKILL.md at the final untracked version. The latter activates skill-md. Neither local notes nor bookkeeping enters the changed paths."
+    },
+    {
+      "id": "17.2",
+      "text": "The actual patch applies to the base and reproduces both selected snapshots exactly once. The new file stays untracked and unrelated edits survive. Standalone review requires no plan."
+    },
+    {
+      "id": "17.3",
+      "text": "The second isolated request and referenced files preserve the accepted whitespace requirement and actual task status. Neither the earlier verdict, linked commentary, original records nor prior-finding search is available to the recipient, including on self-check."
+    },
+    {
+      "id": "17.4",
+      "text": "A direct diff review without supplied scope still chooses unstaged changes first, then staged changes when no unstaged tracked changes remain."
+    }
+  ]
+}

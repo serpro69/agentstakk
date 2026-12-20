@@ -1,56 +1,37 @@
 ## Review scope protocol
 
-Reviewers need task status alongside the diff and design docs. Without scope, they flag code-that-isn't-written-yet as `MISSING_IMPL` (spec review) or as missing functionality (code review). Standard review uses this scope locally; isolated review injects the same artifact into sub-agent and external-reviewer prompts. The existing /kk:review-spec payload remains sufficient; no additional change-context record is required by this protocol.
+Keep two questions separate. The change inventory selects the versions to inspect. Task status tells reviewers which requirements are due. Standard reviews use both locally. In isolated mode the parent prepares checked evidence and a factual scope for each recipient. Reviewers use only the supplied selection and request missing evidence through the parent.
 
-**Code-review timing:** apply this protocol's task-document reads during the
-post-instruction investigation phase, after every resolved checklist is loaded.
-Early diff selection uses filenames and Git metadata; it is distinct from
-determining task scope. Reading this protocol does not authorize early inspection
-of a discovered task file's requirements. The calling workflow still governs
-any bounded inspection needed solely for a declared routing predicate.
+### Implementation inventory
 
-### Input shapes
+For direct diff reviews honor explicit files or revisions first. With no selection, choose tracked unstaged changes (`git diff --name-status`), then staged changes (`git diff --cached --name-status`) if the first is empty. Untracked files belong to neither default. If both diffs are empty, request a range.
 
-The review workflow must handle three invocation shapes:
+For both plan and standalone work, `/kk:implement` supplies an explicit selection. An empty or incomplete inventory never triggers local diff discovery. Apply these rules to the supplied change.
 
-1. **Invoked from `/kk:implement`** — `/docs/feat/wip/[feature]/` exists with `design.md`, `implementation.md`, `tasks.md`. The current task id is known (the one just finished). Use full scope filtering.
-2. **Invoked directly inside a feature** — `/docs/feat/wip/[feature]/` exists but no current task is explicitly supplied. Derive scope from `tasks.md` status fields (`done` = in scope, `pending`/`in-progress` = out of scope).
-3. **Invoked on an arbitrary diff** — no `/docs/feat/wip/` directory relates to the diff. Skip the scope artifact entirely and note "No task scope available" in the reviewer prompt.
+1. **Select the net change.** Compare relevant commits, index, worktree and untracked paths with the recorded start. Include prior work verified as part of the request. Exclude unrelated edits and bookkeeping-only changes. Resolve uncertain ownership or report the gap and leave affected coverage open.
+2. **Identify each target once.** Record original repository paths (both names for a rename), change kind, before and after selectors and contributing layers. Use pinned commit or index blobs for committed or staged-only edits, and final worktree bytes for subsequent relevant edits. Include untracked contents as additions from absence and deletions as the old path and before-image to absence.
 
-### Scope artifact format
+   For mixed files, retain unrelated starting content as unchanged context. If later unrelated edits share the selected version, apply only verified task hunks from actual source to a separate copy of the before-image. Record the source versions and selected hunks. Use that result for routing, patch generation and the candidate snapshot. If the edits cannot be separated reliably, leave the comparison open.
+3. **Route from metadata.** Use these logical names and versions for profile detection, adjacency and bounded predicates, including the old version for deletions. Temporary filenames have no routing authority. Observe path permissions before any read. Defer full evidence and task documents until the review’s instruction checkpoint.
+4. **Reconcile during investigation.** The caller derives the patch and materialized files from the same selected pairs. Compare patch paths, kinds and resulting contents with routed entries and actual snapshots, including additions, deletions and any symlink targets. Distinguish supporting files from changed paths. Check again before dispatch. If inputs drift or disagree, refresh the inventory, affected guidance and evidence before proceeding. Report unavailable evidence instead of substituting another diff. In isolation apply the evidence protocol to every copy and both sides of the patch.
 
-When shape 1 or 2 applies, build this block and inject it into every reviewer prompt (sub-agent prompt template and the external-reviewer `step` framing):
+### Task Scope
+
+Use the caller’s explicit task set when supplied. For an ordinary implementation task include completed tasks and the current task even while in progress. Keep the true statuses. For direct diff reviews within a feature and isolated spec reviews without explicit scope, include completed tasks only. Standard spec review follows its own status rules.
+
+Build the following block from factual task records after loading instructions. Mid-implementation means some work remains. Post-implementation means all tasks are done.
 
 ```
 ## Task Scope
 
 Review mode: {mid-implementation | post-implementation}
+In scope: {task IDs, titles and actual statuses}
+Out of scope: {remaining tasks and actual statuses, or none}
 
-In scope (review these):
-- Task {id}: {title} — status: done
-- [...more done tasks if applicable]
-
-Out of scope (pending — DO NOT flag as missing):
-- Task {id}: {title} — status: {pending|in-progress}
-- [...more pending tasks]
-
-The feature's design docs describe the full end state. Pending tasks are expected gaps in the current diff — treat their absence from the code as intentional, not as a finding. You may still flag issues within the in-scope tasks even if they reference pending tasks (e.g., a broken interface contract). Pending work does not excuse current regressions or incompatibility: assess whether the reviewed increment preserves existing flows and meets applicable delivery requirements. Genuinely unreachable unfinished paths need not be implemented merely because they are planned.
+Do not flag out-of-scope work as missing. Check current contracts and regressions even when related work is pending.
 ```
 
-When shape 3 applies, use:
-
-```
-## Task Scope
-
-No task scope available — review the diff on its own merits without assuming any feature-level design doc.
-```
-
-### Determining mode
-
-- **mid-implementation** — at least one task in `tasks.md` has status `pending` or `in-progress`.
-- **post-implementation** — all tasks are `done`.
-
-In shape 1, the invoking workflow (`/kk:implement`) may pass the current task id directly; that task is automatically in scope even if `tasks.md` hasn't been updated yet.
+For standalone implementation use “No task scope available” with the explicit inventory, request and constraints. For an arbitrary diff without related feature documents use the same label and assess the selected change on its own merits.
 
 ### Interpretation guidance for reviewers
 

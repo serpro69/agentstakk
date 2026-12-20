@@ -203,7 +203,6 @@ flowchart LR
 	skills__shared_profile_detection_md -->|skill-invocation| skills_review_spec_
 	skills__shared_profile_detection_md -->|skill-invocation| skills_test_
 	skills__shared_review_scope_protocol_md -->|skill-invocation| skills_implement_
-	skills__shared_review_scope_protocol_md -->|skill-invocation| skills_review_spec_
 	skills_brainstorm_ -->|symlink| skills__shared_idea_refinement_criteria_md
 	skills_brainstorm_ -->|symlink| skills__shared_ideation_frameworks_md
 	skills_brainstorm_ -->|skill-invocation| skills_design_
@@ -239,6 +238,7 @@ flowchart LR
 	skills_implement_ -->|symlink| skills__shared_capy_knowledge_protocol_md
 	skills_implement_ -->|symlink| skills__shared_change_context_md
 	skills_implement_ -->|symlink| skills__shared_profile_detection_md
+	skills_implement_ -->|symlink| skills__shared_review_scope_protocol_md
 	skills_implement_ -->|skill-invocation| skills_dependency_handling_
 	skills_implement_ -->|skill-invocation| skills_document_
 	skills_implement_ -->|markdown-link| skills_review_code_
@@ -305,6 +305,7 @@ flowchart LR
 	skills_review_spec_ -->|skill-invocation| commands_review_spec_
 	skills_review_spec_ -->|symlink| skills__shared_capy_knowledge_protocol_md
 	skills_review_spec_ -->|symlink| skills__shared_profile_detection_md
+	skills_review_spec_ -->|symlink| skills__shared_review_evidence_md
 	skills_review_spec_ -->|symlink| skills__shared_review_scope_protocol_md
 	skills_review_spec_ -->|skill-invocation| skills_implement_
 	skills_review_spec_ -->|skill-invocation| skills_review_code_
