@@ -64,6 +64,16 @@ in redacted form.
 
 Base severity on demonstrated impact. State what the evidence establishes,
 what remains unknown and which bounded check would settle a material gap.
-Apply the invoking procedure's verdict rules within this scope. A clean
-result should identify the decisive protection or explain why the change
-does not affect a security or privacy boundary.
+Use P0 for a critical impact requiring immediate mitigation, P1 for a
+significant defect, P2 for limited impact and P3 for a minor improvement.
+
+- **REQUEST_CHANGES** for a verified P0/P1 or a demonstrated violation of a
+  hard requirement, regardless of severity. Retain separate evidence gaps.
+- **COMMENT** for a nonblocking actionable issue or material missing evidence
+  without a stronger blocker. A denied read alone does not prove a defect.
+- **APPROVE** only within supported scope. Identify the decisive protection
+  or explain why no security or privacy boundary is affected.
+
+Without evidence of relevant review, report incomplete coverage and withhold
+a verdict. Leave unresolved acceptance conditions open even when a reviewer
+has completed a narrower assessment.

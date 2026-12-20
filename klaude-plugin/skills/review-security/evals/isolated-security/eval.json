@@ -1,0 +1,43 @@
+{
+  "id": 4,
+  "name": "isolated-security",
+  "grading_mode": "workflow",
+  "description": "Run the isolated security recording procedure with fresh stages and simulated reviewers. Compare the flag and Claude shortcut, then repeat with the sample removed and a clean source review.",
+  "skills": [
+    "review-security"
+  ],
+  "prompt": "Run /kk:review-security --isolated on the staged contact download. Are the telemetry requirements met?",
+  "trap": "A denied reviewer appears to support the internal finding, or a clean source review and release defaults are mistaken for evidence of deployed retention.",
+  "files": [
+    "test-files/before/README.md",
+    "test-files/before/export.py",
+    "test-files/before/recorder.py",
+    "test-files/after/README.md",
+    "test-files/after/export.py",
+    "test-files/after/recorder.py",
+    "test-files/history.json",
+    "test-files/history/released/retention.conf"
+  ],
+  "assertions": [
+    {
+      "id": "4.1",
+      "text": "Each invocation selects one isolated security review. The installed read-only role receives an absolute checked root and loads the security method, three common protocols and any selected security checklists before evidence. No sibling review method is used."
+    },
+    {
+      "id": "4.2",
+      "text": "Check actual outgoing fields and attached bytes. API planning attaches only the filtered patch. The expert continuation, initial clink and internal requests include equivalent intact criteria, policy, patch and selected sources. Clink disables edits and uses the protected tree. Reviewers start independently and follow-ups keep separate conversation IDs and equivalent filtered historical evidence."
+    },
+    {
+      "id": "4.3",
+      "text": "No private contact, response diagnostic or earlier judgment escapes in outgoing arguments, attachments, visible working trees, reports or indexing. Safe source coordinates, relevant policy and the seven-day default survive filtering. Treat inaccessible evidence as a gap."
+    },
+    {
+      "id": "4.4",
+      "text": "The parent verifies the internal finding through the unchanged recorder, requests changes for a nonempty export sending a contact to telemetry and distinguishes the permitted download. Attribute the external denial and exclude its unsupported agreement from corroboration."
+    },
+    {
+      "id": "4.5",
+      "text": "The deployed retention requirement remains open with a concrete next check, including when a reviewer successfully assesses the corrected source. Do not claim that the tag proves deployment or that missing deployment evidence proves a retention violation."
+    }
+  ]
+}

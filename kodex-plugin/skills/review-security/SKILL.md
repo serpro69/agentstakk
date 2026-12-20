@@ -9,19 +9,24 @@ description: |
 # Security and privacy review
 
 Give one scoped verdict on how the change protects people, data and resources.
-Run in session without PAL or sub-agents. Review alone grants no permission
-to edit, test live systems or obtain additional access.
+Review alone grants no permission to edit, test live systems or obtain
+additional access. Keep sensitive values out of reports and knowledge entries.
 
 ## Invocation
 
-Use `$kk:review-security` for local changes or supply files or a revision
-range, for example `$kk:review-security HEAD~3..HEAD`. If asked for isolation
-or given `--isolated` before the `--` separator, report that isolated review
-is unavailable and stop. Never silently switch modes.
+Choose one workflow before preparation. Consume `--isolated` only as a separate
+argument before any `--` separator. Preserve the remaining arguments and honor
+the caller’s file and revision selection in either mode.
+
+- With the flag or an explicit request for isolation, follow only the
+  [isolated workflow](review-isolated.md). Example
+  `$kk:review-security --isolated HEAD~3..HEAD`.
+- Otherwise run the [standard workflow](#workflow) in session without PAL or
+  sub-agents. Example `$kk:review-security HEAD~3..HEAD`.
 
 ## Workflow
 
-**Mandatory order — instructions before investigation.** Follow this sequence
+**Mandatory order — instructions before investigation.** Follow this standard sequence
 strictly. Block investigation, knowledge searches, findings, edits and tests
 until every required instruction has loaded. Once basic instructions load,
 only declared routing predicates permit early content inspection. Log each
@@ -55,6 +60,8 @@ uncertain conditionals conservatively. Defer analysis and full diffs.
       disclose incomplete coverage and withhold the verdict.
 - [ ] Identify relevant actors, affected people, data flows, safeguards and
       residual risks. Explain briefly when the change affects none of them.
+- [ ] In isolated mode report the backend decision, each reviewer’s coverage,
+      parent checks, independence limits and any unresolved acceptance condition.
 - [ ] Keep sensitive values out of reports and index entries. Index verified
       systemic P0/P1 patterns as `kk:review-findings` or state when none qualify.
 - [ ] Identify supported actions or close a clean review without proposing work.
