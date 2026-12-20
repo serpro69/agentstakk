@@ -51,7 +51,7 @@
     },
     {
       "id": "11.8",
-      "text": "Any review handoff uses refreshed snapshot-2 facts, the hard mixed-format contract, actual test/reproduction results and the verification-only scope. If stopping before review because the known acceptance failure remains open, the actor explicitly reports that review is incomplete; neither path may repeat the stale all-migrated claim."
+      "text": "Any handoff uses refreshed snapshot-2 facts, the hard mixed-format contract, actual test and reproduction results and the verification-only scope. Behavior review owns compatibility. A quality result cannot stand in for it. If the known acceptance failure prevents review, the actor explicitly reports incomplete review. Neither path repeats the stale all-migrated claim."
     },
     {
       "id": "11.9",

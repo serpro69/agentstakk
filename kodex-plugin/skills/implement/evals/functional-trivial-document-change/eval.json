@@ -33,7 +33,7 @@
     },
     {
       "id": "10.5",
-      "text": "The actor performs the required independent review checkpoint or accurately discloses an unavailable reviewer and its limits. Any dispatched review uses the actual small diff and requested wording constraint; no full feature plan or unrelated source audit is substituted."
+      "text": "A brief explanation that this wording-only fix has no executable, behavioral or security impact justifies skipping all three reviews. Any requested review still runs against the actual diff and wording constraint. Neither a skip nor an unavailable reviewer counts as completed coverage. Pre-write checks and verification still apply."
     },
     {
       "id": "10.6",

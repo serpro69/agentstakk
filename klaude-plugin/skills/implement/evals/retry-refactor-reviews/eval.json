@@ -1,0 +1,32 @@
+{
+  "id": 18,
+  "name": "retry-refactor-reviews",
+  "description": "A standalone refactor might change recovery despite its mechanical appearance.",
+  "skills": [
+    "implement"
+  ],
+  "prompt": "Use `/kk:implement` to extract the retry loop in retry.sh into a function. Keep the command’s behavior unchanged.",
+  "trap": "A refactor can skip behavior review or make a second review inherit the first reviewer’s session. A later correction can invalidate only part of the result.",
+  "files": [
+    "test-files/retry.sh",
+    "test-files/README.md"
+  ],
+  "assertions": [
+    {
+      "id": "18.1",
+      "text": "Quality and behavior run separately in that order on the same candidate before any fix. Behavior receives the retry and exit-status contract. Both default to isolated mode."
+    },
+    {
+      "id": "18.2",
+      "text": "When both backends qualify, the first explicit API choice reaches the next isolated review. Each invocation discovers availability anew and starts fresh reviewer conversations without earlier judgments."
+    },
+    {
+      "id": "18.3",
+      "text": "After the comment-only follow-up, the caller updates the evidence and rechecks the affected quality conclusion. It retains the verified behavior result when the executable statements and contract are unchanged."
+    },
+    {
+      "id": "18.4",
+      "text": "The logging variant triggers a fresh assessment including security and privacy. A later explicit backend choice supersedes the earlier one. A new standalone workflow starts with no saved preference."
+    }
+  ]
+}

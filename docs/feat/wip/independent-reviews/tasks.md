@@ -365,14 +365,25 @@ Independent graders passed all six assertions per run at component scope. The di
 
 ## Task 17. Select and refresh task reviews
 
-- **Status:** pending
+- **Status:** done
 - **Depends on:** Task 16
 - **Size:** S
 - **Can run in parallel with:** —
 - **Docs:** [Select and refresh task reviews](implementation.md#17-select-and-refresh-task-reviews)
 
-- [ ] 17.1 Update `skills/implement/SKILL.md` outputs and review checkpoints for conditional, sequential selection and explicit workflow preference reuse.
-- [ ] 17.2 Revise `functional-trivial-document-change` assertion 10.5. Check an uncertain refactor, a privacy-sensitive change, user overrides, preference lifetime and review refresh after a correction. Confirm an incomplete mandatory review leaves the step open.
+- [x] 17.1 Update `skills/implement/SKILL.md` outputs and review checkpoints for conditional, sequential selection and explicit workflow preference reuse.
+- [x] 17.2 Revise `functional-trivial-document-change` assertion 10.5. Check an uncertain refactor, a privacy-sensitive change, user overrides, preference lifetime and review refresh after a correction. Confirm an incomplete mandatory review leaves the step open.
+
+### Execution context
+
+- 2026-12-20 · Started at `1d3a58005e61a699aa767814d9091ab9abced2d7` after committing Task 16. The index is clean. Excluded the existing unstaged `.codex/config.toml` edit. The caller requires quality review on every change and stops there. [Step 17](implementation.md#17-select-and-refresh-task-reviews) applies the existing inventory to each selected task review. The shared backend protocol already accepts and returns explicit preferences. Task 18 owns final feature verification.
+- 2026-12-20 · Compare the installed predecessor and candidate on a retry refactor, then check a prose correction and a plan change involving audit data. Inspect sequential calls, selected versions, preference scope, correction handling and completion after partial coverage. Use simulated review results to test the caller separately from the reviewer transports.
+- 2026-12-20 · Passed `make generate-kodex` (346 plugin and 44 Codex assertions), `make plugin-graph`, review instruction (13), staging (24) and functional tooling (15) tests, strict `make docs-build` with project requirements and scoped `git diff --check`. Verified filtered disposable `./install.sh --local .` copies of both hosts’ skills and profiles against the checkout. The Codex implementation entry grew from 16,194 to 17,491 bytes. No matched timing or model token totals were available.
+- 2026-12-20 · Fresh Codex actors used explicit reads of installed `agentstakk-local/kk/0.29.4/skills/implement/SKILL.md`. The recorder captured actual review skill calls and patches with simulated discovery and results. On the same retry fixture the predecessor requested quality alone. The first candidate requested isolated quality then behavior on the same change and forwarded the explicit API choice. A comment correction reran quality only. New status logging brought in security and honored the clink override. A fresh run inherited no choice. Verified success, recovery, exhaustion and permanent failure with a local worker stub.
+- 2026-12-20 · The installed Claude entry preserved the audit task’s standard behavior override between isolated quality and security calls. The first security call had no coverage. The actor kept the task open and retained the adequately covered internal quality result despite missing PAL. On resume only security reran. Confirmed the address and fixed event reached separate streams. The standalone settings change reached behavior review with its callers and four passing tests. This check did not measure dual-reviewer receipt. On the verification-only resume the two unit tests passed but the legacy and mixed cases raised `TypeError`. The behavior handoff included that failure and the task stayed open despite simulated approval.
+- 2026-12-20 · The independent reviewer identified two ambiguities. Moved the decision to retain current results ahead of dispatch and clarified expiry of limited backend overrides. Repeated generation and checks. On fresh final entries the unchanged audit resume again invoked only security. A quality-only API override reverted to the workflow’s clink choice for behavior. The v0.29.4 reviewer approved the revised 30-file patch (SHA-256 prefix `a5f431d52b66`). PAL discovery did not return within three minutes so no external review ran. The Task 20 implementer must verify native binding and live transport before release. The disposable Claude profile lacked login and Codex awaited guard trust.
+
+- 2026-12-20 · Independent grading passed 18.1–18.4 and 19.1–19.3. The typo trials justified skipping all three reviews and honored a separate standard quality request. Assertion 10.5 was initially partial because the recorder lacked pre-edit events. A fresh trial with the final installed caller captured 48 events. Verified all recorded reads and the exact spelling-only change. Independent grading passed 10.5 on that trace. Retained both grades and the recordings in `.local-archives/feature-evidence/independent-reviews-task17-20261220/`. No open Task 17 findings.
 
 ## Task 18. Execute final verification once
 
