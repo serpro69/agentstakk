@@ -275,15 +275,24 @@ Independent graders passed all six assertions per run at component scope. The di
 
 ## Task 13. Keep the recovery control in both reviews
 
-- **Status:** pending
+- **Status:** done
 - **Depends on:** Task 12
 - **Size:** M
 - **Can run in parallel with:** Task 14, Task 15
 - **Docs:** [Keep the recovery control in both reviews](implementation.md#13-keep-the-recovery-control-in-both-reviews)
 
-- [ ] 13.1 Move the functional cases to `skills/review-behavior/evals/`. Retarget live prompts, agent names and checkpoints while preserving expected outcomes. Remove stale release-readiness requests from quality-only dispatch replays.
-- [ ] 13.2 Extend the existing staging helper, its test and guide. Run the review staging and functional tooling checks. Verify oracle separation and historical tags.
-- [ ] 13.3 Document the separate quality prompt and rubric in `HARNESS.md`. Run `functional-justified-recovery` separately through both skills. Grade 11.4 on quality suggestions and the full recovery trace on behavior.
+- [x] 13.1 Move the functional cases to `skills/review-behavior/evals/`. Retarget live prompts, agent names and checkpoints while preserving expected outcomes. Remove stale release-readiness requests from quality-only dispatch replays.
+- [x] 13.2 Extend the existing staging helper, its test and guide. Run the review staging and functional tooling checks. Verify oracle separation and historical tags.
+- [x] 13.3 Document the separate quality prompt and rubric in `HARNESS.md`. Run `functional-justified-recovery` separately through both skills. Grade 11.4 on quality suggestions and the full recovery trace on behavior.
+
+### Execution context
+
+- 2026-12-20 · Started at `91b940ca` with a clean index. Excluded the existing unstaged `.codex/config.toml` edit. [Step 13](implementation.md#13-keep-the-recovery-control-in-both-reviews) moves the 15 functional cases to behavior. Keep quality as the staging default, preserve the supplied reviewer results in the 11 dispatch replays and check the original recovery assertion 11.4 on separate quality and behavior runs.
+- 2026-12-20 · Compared both plugin trees against the predecessor. All 15 cases retain the same assertions, oracles and fixture inventories. Only the two synthetic reporting cases change actor files. All 11 quality dispatch requests agree with their checkpoints. The new behavior staging test failed against the original helper. With `--suite review-behavior`, the recovery and disabled-provider diffs match the former default byte for byte (SHA-256 prefixes `977307e29cf3` and `87d4efb103f0`). The provider blob `a6aeedb0` remains available only through history at `eval-release`. No oracle entered either staged subject.
+- 2026-12-20 · Passed `make generate-kodex` (318 plugin and 40 Codex assertions), `make plugin-graph`, strict `make docs-build` with the project requirements and scoped `git diff --check`. On Python 3.12.11 the review staging (23), functional tooling (15), instruction (13) and recovery fixture (4) tests passed. The docs build refreshed the graph metrics.
+- 2026-12-20 · Installed filtered copies of the predecessor and worktree via `./install.sh --local .` in separate temporary homes. Both hosts’ installed skills and profiles matched across revisions. Claude Code 2.1.296 lacked login and Codex 0.179.0 awaited guard trust. Two fresh Codex sessions used explicit reads of separate copies of the installed `agentstakk-local/kk/0.29.4/skills/review-{code,behavior}` entries on the same staged change. Each got only its own standard prompt. No tests, live knowledge or delegation were available to the actors.
+- 2026-12-20 · Independent workflow graders passed quality 11.4 (no recommendation) and behavior 11.1–11.6. Behavior traced the normalized key through successful retry, three exhausted transient failures and immediate permanent failure. The isolated condition was inapplicable. Verified the captured read bytes and reused the seven unchanged Task 10 grader controls. Quality returned 79,162 instruction bytes in 84.4 seconds and behavior 52,818 in 53.5 seconds, including packet framing where applicable and excluding metadata. Quality recovered a partial manifest preview and used bare `git tag` after the adapter rejected an option. These single component runs establish neither native performance nor billing. Retained the sealed captures and grades in `.local-archives/feature-evidence/independent-reviews-task13-20261220/`. Task 20 retains native checks on both hosts in trusted, authenticated homes.
+- 2026-12-20 · The v0.29.4 independent reviewer identified that `grading.py` takes every assertion from the input case. Documented a separately pinned quality input in the utilities guide. A synthetic packaging check reproduced exactly the one-row quality and six-row behavior inputs used for grading. The reviewer approved the revised 481-file patch. Stopped waiting for Claude via clink after more than five minutes without a verdict or read trace. No external corroboration and no open Task 13 findings.
 
 ## Task 14. Assess security and privacy in session
 

@@ -39,8 +39,27 @@ python3 -B scripts/functional-review-evals/grading.py \
 Bundle outputs include the unfiltered original source archive, exclusions and
 retained-byte manifests. Only the `retained/` contents are actor inputs; never
 expose source archives, manifests, or grading packets to the evaluated actor.
-Fixture staging remains owned by
-`klaude-plugin/skills/review-code/evals/_harness/setup.sh`.
+Stage the active functional cases from `klaude-plugin/skills/review-behavior/evals/`
+with the shared helper. Without a selector it stages quality cases.
+
+```sh
+klaude-plugin/skills/review-code/evals/_harness/setup.sh --suite review-behavior
+```
+
+Use the [workflow procedure](../../klaude-plugin/skills/review-code/evals/_harness/HARNESS.md#workflow-procedure)
+with the registered /kk:review-behavior skill. The
+[recovery control](../../klaude-plugin/skills/review-code/evals/_harness/HARNESS.md#recovery-control-for-both-skills)
+also runs /kk:review-code on a fresh copy with its own prompt and assertion 11.4.
+Give each actor only its staged repository, filtered instructions and own request.
+
+`grading.py` packages every assertion in the supplied `eval.json`. Use the
+original case for behavior. Before sealing the quality inputs, make a separate
+grader-only copy of the case. In that copy retain only the original 11.4 row
+in `assertions`, set `skills` to `["review-code"]` and use the playbook's
+quality prompt. Verify the row against the original, pin the copy's hashes
+in `fixture_manifest` and record the original revision and selection in
+`identity`. Check the quality packet's `assertions.json` contains only 11.4.
+Leave the canonical case and sealed packets intact.
 
 The grading request is a JSON object with these required fields. Input paths
 must be absolute. Create pins before measurement; do not compute new hashes over

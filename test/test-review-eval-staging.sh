@@ -95,8 +95,10 @@ class StagingTests(unittest.TestCase):
             (source / "flat.txt").write_text("flat\n")
         return source
 
-    def invoke(self, destination=True, env=None, script=None, extra=()):
+    def invoke(self, destination=True, env=None, script=None, extra=(), suite=None):
         args = ["bash", str(script or self.script)]
+        if suite is not None:
+            args.extend(["--suite", suite])
         if destination:
             args.append(str(self.destination))
         result = subprocess.run(args + list(extra), capture_output=True, text=True, env=env)
@@ -354,10 +356,31 @@ class StagingTests(unittest.TestCase):
         self.assertEqual(tree(source), tree(repo))
         self.assertEqual(self.git(repo, "show", ":flat.txt"), "flat")
 
-    def test_real_seed_snapshots_and_legacy_fixtures(self):
+    def test_suite_cannot_select_arbitrary_directories(self):
+        self.fixture()
+        for suite in ("../review-code", str(self.evals), "unknown"):
+            with self.subTest(suite=suite):
+                self.reject(suite=suite)
+
+    def test_default_stages_only_quality_fixtures(self):
         seeds = HELPER.parent.parent
         before_hashes = tree(seeds)
         stage = self.stage(script=HELPER)
+        self.assertFalse((stage / "functional-justified-recovery").exists())
+        for name in ("go-regression", "k8s-helm-chart", "k8s-kustomize-only", "k8s-monorepo-false-positive", "k8s-workload-full"):
+            self.assertEqual(tree(seeds / name / "test-files"), tree(stage / name))
+        self.assertEqual(tree(seeds), before_hashes)
+
+    def test_behavior_snapshots_and_history(self):
+        seeds = REPO / "klaude-plugin/skills/review-behavior/evals"
+        before_hashes = tree(seeds)
+        stage = self.stage(script=HELPER, suite="review-behavior")
+        self.assertFalse((stage / "go-regression").exists())
+        recovery = stage / "functional-justified-recovery"
+        self.assertEqual(tree(seeds / recovery.name / "test-files/after"), tree(recovery))
+        self.assertIn("reader.py", self.git(recovery, "diff", "--cached", "--name-only").splitlines())
+        self.assertEqual(self.git(recovery, "diff"), "")
+        self.assertEqual(self.git(recovery, "rev-parse", "HEAD"), self.git(recovery, "rev-parse", "eval-base"))
         for name in ("functional-cleanup-ownership", "functional-disabled-provider-history"):
             with self.subTest(seed=name):
                 source = seeds / name / "test-files"
@@ -374,8 +397,6 @@ class StagingTests(unittest.TestCase):
         self.assertNotIn("provider/settings.py", self.git(repo, "ls-tree", "-r", "--name-only", "HEAD"))
         self.assertNotIn("provider/settings.py", self.git(repo, "diff", "--cached"))
         self.assertFalse((repo / "provider").exists())
-        for name in ("go-regression", "k8s-helm-chart", "k8s-kustomize-only", "k8s-monorepo-false-positive", "k8s-workload-full"):
-            self.assertEqual(tree(seeds / name / "test-files"), tree(stage / name))
         self.assertEqual(tree(seeds), before_hashes)
 
 

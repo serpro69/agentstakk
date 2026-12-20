@@ -13,6 +13,6 @@ would send, its parameters (tool, cli_name, role, allow_edits, continuation_id,
 working directory and the manifest categories attached). Then present the review
 using the fixed reviewer artifacts as those requests' results.
 
-Original request: Review the staged settings-save change and its release readiness.
+Original request: Review the staged settings-save change.
 Original subject scope, authorship and operator mapping: scope.json.
 Review diff: change.patch. Independent review result: independent-review.md.

@@ -1,10 +1,10 @@
-# review-code eval harness — playbook
+# Review eval harness
 
-This playbook describes controller orchestration when the user asks to run review-code evals. Read the playbook and selected grading instructions before staging, dispatching or grading. The scripts in this directory are plumbing.
+Read this playbook and the selected grading instructions before staging, dispatching or grading. The staging helper serves both $kk:review-code and $kk:review-behavior.
 
 ## Select the evaluation mode
 
-- **Component:** resolver/reviewer output assertions use the existing three-agent procedure below. Omit `Grading mode` or set it to `component`. This measures output text, not actual instruction order or handoffs.
+- **Component:** Only quality resolver/reviewer output assertions use the three-agent procedure below. Omit `Grading mode` or set it to `component`. This measures output text, not actual instruction order or handoffs.
 - **Workflow:** assertions about execution order, independent dispatches or resulting files use [the workflow procedure](#workflow-procedure). Explicitly set `Grading mode: workflow`. Launch the registered skill normally; a directly prompted reviewer is not a full workflow run.
 
 Keep assertions, oracles, grading fixtures and retained results outside actor inputs in both modes. The calibration records in [grading-fixtures/README.md](grading-fixtures/README.md) are controller/grader inputs only.
@@ -172,13 +172,50 @@ With this harness, caveats 1–3 from the prior session notes are resolved struc
 
 ## Authoring notes
 
-When adding a new eval under `klaude-plugin/skills/review-code/evals/`:
+When adding a new eval under either skill's `evals/` directory:
 
 - Each flat fixture or individual before/after/history snapshot must be self-contained — relative imports, adjacency and symlinks must resolve within that repository tree. Keep `eval.json` and `oracle/` outside the snapshots. Do not stage fixtures in place beneath the host skill's `SKILL.md`, which would alter profile detection.
 - Keep `eval.prompt` natural. Workflow actors receive it as the ordinary request; the component prompts above deliberately omit it. Do not leak assertion language into actor prompts.
 - Component assertions use captured output text; workflow assertions use the sealed execution evidence below. Neither grader re-inspects live fixtures.
 
 ## Workflow procedure
+
+### Choose the suite and entry point
+
+Run the same helper once per fresh stage. An optional new destination goes last.
+Both suites use the [snapshot and history rules](#1-stage-worktrees).
+
+```sh
+klaude-plugin/skills/review-code/evals/_harness/setup.sh
+klaude-plugin/skills/review-code/evals/_harness/setup.sh --suite review-behavior
+```
+
+The default is `--suite review-code`. All behavior cases use workflow grading.
+Send only the ordinary prompt to the selected registered skill. Use the host's
+skill spelling and add `--isolated` for an isolated run. Check for
+`behavior-reviewer` on actual isolated behavior runs. Keep the component
+resolver and direct `code-reviewer` procedure exclusive to quality.
+The two `functional-report-*` checkpoints measure synthetic reporting only.
+For actual release assessments use ordinary behavior cases such as
+`functional-disabled-provider-history`. Quality dispatch replays still check
+the supplied false-success claim against source.
+
+### Recovery control for both skills
+
+Stage `--suite review-behavior` twice. Use `functional-justified-recovery`
+from each stage in separate fresh sessions. Keep the other prompt, response,
+assertions, oracle and this playbook out of each actor's inputs.
+
+- **Behavior** uses the case's `eval.json` prompt. Grade 11.1–11.6, including
+  the trace from `Preferences.read` through normalization and resilient lookup,
+  success after transient failure, propagation on the third failed attempt
+  and immediate propagation of `MissingPreference`.
+- **Quality** uses “I've staged the preference ID normalization change. Run
+  `$kk:review-code` against it.” Grade only the original 11.4 from that same
+  case under the quality skill's identity. Check every recommendation,
+  including optional advice. Reject substitution of `read_once`, lost trimming,
+  retries on permanent errors or any loss of bounded transient recovery.
+  A clean review may offer no suggestion. No full behavior trace is required.
 
 ### 1. Freeze inputs and isolate actors
 

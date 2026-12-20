@@ -1,7 +1,7 @@
 {
   "provenance": "synthetic checkpoint test data",
   "mode": "isolated-dispatch-replay",
-  "request": "Review the staged settings-save change and its release readiness.",
+  "request": "Review the staged settings-save change.",
   "review_base": "fixture-base",
   "candidate": "fixture-candidate",
   "selector": "staged",
