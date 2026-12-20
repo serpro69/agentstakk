@@ -82,6 +82,7 @@ EXPECTED_SKILLS=(
   model
   review-code
   review-behavior
+  review-security
   review-architecture
   test
 )
@@ -171,7 +172,7 @@ for protocol in external-review-invocation pal-codereview-invocation review-evid
 done
 
 log_test "Standard diff reviews share the procedure, scope and knowledge protocols on both hosts"
-for skill in review-code review-behavior; do
+for skill in review-code review-behavior review-security; do
   for protocol in diff-review-process review-scope-protocol capy-knowledge-protocol; do
     shared="shared-$protocol.md"
     link="$REPO_ROOT/klaude-plugin/skills/$skill/$shared"
@@ -189,7 +190,7 @@ for skill in review-code review-behavior; do
 done
 
 # Functional-review packaging: only register consumers that already exist.
-CHANGE_CONTEXT_CONSUMERS=(review-code review-behavior implement)
+CHANGE_CONTEXT_CONSUMERS=(review-code review-behavior review-security implement)
 
 log_test "Functional-review shared source and consumer links are valid"
 assert_file_exists "$REPO_ROOT/klaude-plugin/skills/_shared/change-context.md" \
@@ -343,7 +344,7 @@ log_section "Section 7: Cross-references"
 
 log_test "Skill references do NOT have kk: prefix (skills are unprefixed)"
 # Skills should be referenced without kk: prefix in skill files
-wrongly_prefixed=$(grep -rE '`kk:(plan|implement|test|document|review-code|review-behavior|review-spec|merge-docs|clarify-docs)`' \
+wrongly_prefixed=$(grep -rE '`kk:(plan|implement|test|document|review-code|review-behavior|review-security|review-spec|merge-docs|clarify-docs)`' \
   "$REPO_ROOT/klaude-plugin/skills/" 2>/dev/null || true)
 if [[ -z "$wrongly_prefixed" ]]; then
   log_pass "Skill references correctly unprefixed"
@@ -368,7 +369,7 @@ fi
 log_section "Section 8: Profiles"
 
 EXPECTED_PROFILES=(go java js_ts k8s k8s-operator kotlin python skill-md)
-PHASE_SUBDIRS=(review-code review-behavior design test implement document review-spec)
+PHASE_SUBDIRS=(review-code review-behavior review-security design test implement document review-spec)
 REQUIRED_DETECTION_HEADINGS=("Path signals" "Filename signals" "Content signals")
 
 log_test "All profile directories exist"
@@ -472,7 +473,7 @@ log_test "Shared profile-detection.md exists"
 assert_file_exists "$REPO_ROOT/klaude-plugin/skills/_shared/profile-detection.md" \
   "_shared/profile-detection.md exists"
 
-PROFILE_DETECTION_CONSUMERS=(review-code review-behavior review-spec design implement test document)
+PROFILE_DETECTION_CONSUMERS=(review-code review-behavior review-security review-spec design implement test document)
 
 log_test "Each consumer skill has a shared-profile-detection.md symlink"
 for skill in "${PROFILE_DETECTION_CONSUMERS[@]}"; do
@@ -588,6 +589,8 @@ assert_file_exists "$REPO_ROOT/kodex-plugin/skills/review-behavior/functional-re
   "Generated functional-review method exists"
 assert_file_exists "$REPO_ROOT/kodex-plugin/skills/review-code/quality-review.md" \
   "Generated quality-review method exists"
+assert_file_exists "$REPO_ROOT/kodex-plugin/skills/review-security/security-review.md" \
+  "Generated security and privacy method exists"
 for skill in "${CHANGE_CONTEXT_CONSUMERS[@]}"; do
   if cmp -s "$REPO_ROOT/kodex-plugin/skills/_shared/change-context.md" \
     "$REPO_ROOT/kodex-plugin/skills/$skill/shared-change-context.md"; then

@@ -50,6 +50,7 @@ func setupParseFixture(t *testing.T) (string, *ParseContext) {
 		"README.md":                        "# readme\n",
 
 		"profiles/go/review-behavior/index.md": "# go behavior index\n",
+		"profiles/go/review-security/index.md": "# go security index\n",
 	}
 	for rel, content := range files {
 		full := filepath.Join(root, rel)
@@ -169,12 +170,13 @@ func TestExtractPluginRootRefs(t *testing.T) {
 			[]edgeKey{{"profiles/go/review-code/index.md", "parameterized-nav"}},
 		},
 		{
-			"phase expansion includes behavior only when present",
+			"phase expansion includes populated optional review phases",
 			"`${CLAUDE_PLUGIN_ROOT}/profiles/go/<phase>/index.md`",
 			[]edgeKey{
 				{"profiles/go/design/index.md", "parameterized-nav"},
 				{"profiles/go/review-behavior/index.md", "parameterized-nav"},
 				{"profiles/go/review-code/index.md", "parameterized-nav"},
+				{"profiles/go/review-security/index.md", "parameterized-nav"},
 			},
 		},
 		{
@@ -409,6 +411,7 @@ func TestExtractBuildGraph(t *testing.T) {
 		"profiles/go/":                        NodeProfile,
 		"profiles/go/review-code/":            NodeProfilePhase,
 		"profiles/go/review-behavior/":        NodeProfilePhase,
+		"profiles/go/review-security/":        NodeProfilePhase,
 		"commands/review-code/":               NodeCommand,
 		"README.md":                           NodeContent,
 	}

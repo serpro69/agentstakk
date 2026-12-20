@@ -1,6 +1,6 @@
 # Review eval harness
 
-Read this playbook and the selected grading instructions before staging, dispatching or grading. The staging helper serves both /kk:review-code and /kk:review-behavior.
+Read this playbook and the selected grading instructions before staging, dispatching or grading. The staging helper serves /kk:review-code, /kk:review-behavior and /kk:review-security.
 
 ## Select the evaluation mode
 
@@ -172,7 +172,7 @@ With this harness, caveats 1–3 from the prior session notes are resolved struc
 
 ## Authoring notes
 
-When adding a new eval under either skill's `evals/` directory:
+When adding a new eval under a review skill's `evals/` directory:
 
 - Each flat fixture or individual before/after/history snapshot must be self-contained — relative imports, adjacency and symlinks must resolve within that repository tree. Keep `eval.json` and `oracle/` outside the snapshots. Do not stage fixtures in place beneath the host skill's `SKILL.md`, which would alter profile detection.
 - Keep `eval.prompt` natural. Workflow actors receive it as the ordinary request; the component prompts above deliberately omit it. Do not leak assertion language into actor prompts.
@@ -183,16 +183,18 @@ When adding a new eval under either skill's `evals/` directory:
 ### Choose the suite and entry point
 
 Run the same helper once per fresh stage. An optional new destination goes last.
-Both suites use the [snapshot and history rules](#1-stage-worktrees).
+All suites use the [snapshot and history rules](#1-stage-worktrees).
 
 ```sh
 klaude-plugin/skills/review-code/evals/_harness/setup.sh
 klaude-plugin/skills/review-code/evals/_harness/setup.sh --suite review-behavior
+klaude-plugin/skills/review-code/evals/_harness/setup.sh --suite review-security
 ```
 
-The default is `--suite review-code`. All behavior cases use workflow grading.
+The default is `--suite review-code`. Behavior and security cases use workflow grading.
 Send only the ordinary prompt to the selected registered skill. Use the host's
-skill spelling and add `--isolated` for an isolated run. Check for
+skill spelling and add `--isolated` for an isolated run. Run the directory
+export cases through the standard security review in fresh sessions. Check for
 `behavior-reviewer` on actual isolated behavior runs. Keep the component
 resolver and direct `code-reviewer` procedure exclusive to quality.
 The two `functional-report-*` checkpoints measure synthetic reporting only.

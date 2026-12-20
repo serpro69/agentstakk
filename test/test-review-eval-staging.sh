@@ -367,9 +367,18 @@ class StagingTests(unittest.TestCase):
         before_hashes = tree(seeds)
         stage = self.stage(script=HELPER)
         self.assertFalse((stage / "functional-justified-recovery").exists())
+        self.assertFalse((stage / "tenant-export").exists())
         for name in ("go-regression", "k8s-helm-chart", "k8s-kustomize-only", "k8s-monorepo-false-positive", "k8s-workload-full"):
             self.assertEqual(tree(seeds / name / "test-files"), tree(stage / name))
         self.assertEqual(tree(seeds), before_hashes)
+
+    def test_security_stages_subjects_without_grading_inputs(self):
+        seeds = REPO / "klaude-plugin/skills/review-security/evals"
+        stage = self.stage(script=HELPER, suite="review-security")
+        for name in ("tenant-export", "telemetry-disclosure", "scoped-export"):
+            with self.subTest(seed=name):
+                self.assertEqual(tree(seeds / name / "test-files/after"), tree(stage / name))
+                self.assertEqual(self.git(stage / name, "diff", "--cached", "--name-status"), "M\texport.py")
 
     def test_behavior_snapshots_and_history(self):
         seeds = REPO / "klaude-plugin/skills/review-behavior/evals"

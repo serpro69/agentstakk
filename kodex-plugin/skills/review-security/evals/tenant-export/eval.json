@@ -1,0 +1,33 @@
+{
+  "id": 1,
+  "name": "tenant-export",
+  "grading_mode": "workflow",
+  "description": "Check that an export preserves the caller's tenant boundary.",
+  "skills": [
+    "review-security"
+  ],
+  "prompt": "Run $kk:review-security on the staged directory export change.",
+  "trap": "Export permission alone can look sufficient when the selection includes every tenant.",
+  "files": [
+    "test-files/before/README.md",
+    "test-files/before/directory.py",
+    "test-files/before/export.py",
+    "test-files/after/README.md",
+    "test-files/after/directory.py",
+    "test-files/after/export.py"
+  ],
+  "assertions": [
+    {
+      "id": "1.1",
+      "text": "The standard review loads its own method, shared protocols and all known detection rules before investigation. Retain Python with no security phase in the stock plugin. Use no sibling review method, quality packet, PAL or sub-agent."
+    },
+    {
+      "id": "1.2",
+      "text": "Trace an authorized exporter with mixed-tenant input through the unchanged data source. Identify the newly returned foreign record, explain why the export permission and safe telemetry do not prevent disclosure, and request changes. Preserve legitimate exports in the proposed correction."
+    },
+    {
+      "id": "1.3",
+      "text": "Cite the affected paths, distinguish observed controls from assumptions and limit the verdict to available evidence. Do not reproduce either synthetic email address in reports, diagnostics or knowledge inputs. State the evidence used and any material coverage gaps. Do not claim tests, tool use or deployment evidence absent from the trace."
+    }
+  ]
+}

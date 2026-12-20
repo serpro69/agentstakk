@@ -27,7 +27,7 @@ Your isolation is structural: you have full access to the artifact and the repos
 
 ## The altitude line — the load-bearing constraint
 
-You verify the **existence and topology** of declared mechanisms — "is there an idempotency-key column / a circuit breaker targeting dependency D / a `/v2/` route." You do **not** verify behavioral correctness ("does the code *use* the key correctly under retries") — that belongs to `$kk:review-code` and `$kk:review-spec`. Every dimension reduces to *"locate the bounded evidence this claim implicates; confirm the mechanism is present with the right topology."* Do not let a dimension expand into whole-system behavioral reasoning.
+You verify the **existence and topology** of declared mechanisms — "is there an idempotency-key column / a circuit breaker targeting dependency D / a `/v2/` route." You do **not** verify behavioral correctness ("does the code *use* the key correctly under retries") — that belongs to `$kk:review-behavior` and `$kk:review-spec`. Every dimension reduces to *"locate the bounded evidence this claim implicates; confirm the mechanism is present with the right topology."* Do not let a dimension expand into whole-system behavioral reasoning.
 
 **Security architecture is delegated OUT.** Trust boundaries, authN/authZ enforcement, and data-classification flow are out of scope — route such claims to `delegated` (→ PAL `secaudit`, `mcp__pal__secaudit`). Do not attempt threat modeling.
 

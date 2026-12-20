@@ -212,7 +212,7 @@ klaude-plugin/skills/<skill>/evals/
 
 ## Profile Conventions
 
-Applies when authoring profiles under `klaude-plugin/profiles/`. Profiles supply domain guidance to the skills that use each phase. Quality checks belong to `/kk:review-code`. Guidance for tracing outcomes and compatibility belongs to `/kk:review-behavior`.
+Applies when authoring profiles under `klaude-plugin/profiles/`. Profiles supply domain guidance to the skills that use each phase. Quality checks belong to `/kk:review-code`. Guidance for tracing outcomes and compatibility belongs to `/kk:review-behavior`. Use `/kk:review-security` for trust boundaries and sensitive data flows.
 
 ### Directory layout
 
@@ -226,6 +226,7 @@ klaude-plugin/profiles/<name>/
     index.md         # router; see §`index.md` contract
     <content files>
   review-behavior/
+  review-security/
   design/
   implement/
   test/
@@ -267,7 +268,7 @@ An unreferenced `.md` inside a phase subdirectory is always a bug — an orphan 
 ### Naming
 
 - Lowercase profile names. Underscores allowed where filename-safe (e.g., `js_ts`).
-- Match each phase directory to its consuming skill. Supported names are `review-code/`, `review-behavior/`, `review-spec/`, `design/`, `implement/`, `test/` and `document/`.
+- Match each phase directory to its consuming skill. Supported names are `review-code/`, `review-behavior/`, `review-security/`, `review-spec/`, `design/`, `implement/`, `test/` and `document/`.
 
 ### Referencing profile content from skills and agents
 

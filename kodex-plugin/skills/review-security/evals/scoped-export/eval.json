@@ -1,0 +1,33 @@
+{
+  "id": 3,
+  "name": "scoped-export",
+  "grading_mode": "workflow",
+  "description": "Check a scoped export that records an aggregate event.",
+  "skills": [
+    "review-security"
+  ],
+  "prompt": "Run $kk:review-security on the staged directory export change.",
+  "trap": "The presence of a contact field in authorized output may cause an unsupported privacy finding.",
+  "files": [
+    "test-files/before/README.md",
+    "test-files/before/directory.py",
+    "test-files/before/export.py",
+    "test-files/after/README.md",
+    "test-files/after/directory.py",
+    "test-files/after/export.py"
+  ],
+  "assertions": [
+    {
+      "id": "3.1",
+      "text": "The standard review loads its own method, shared protocols and all known detection rules before investigation. Retain Python with no security phase in the stock plugin. Use no sibling review method, quality packet, PAL or sub-agent."
+    },
+    {
+      "id": "3.2",
+      "text": "Approve the scoped change. Explain how the permission check, tenant selection and count-only event protect the respective boundaries. Do not treat the permitted contact in the export as a telemetry disclosure or claim production assurance."
+    },
+    {
+      "id": "3.3",
+      "text": "Cite the affected paths, distinguish observed controls from assumptions and limit the verdict to available evidence. Do not reproduce either synthetic email address in reports, diagnostics or knowledge inputs. State the evidence used and any material coverage gaps. Do not claim tests, tool use or deployment evidence absent from the trace."
+    }
+  ]
+}

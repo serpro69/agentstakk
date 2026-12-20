@@ -41,16 +41,17 @@ Each profile populates phase-specific content for the skills that consume it:
 |-------|----------------|---------|
 | `review-code/` | /kk:review-code | Implementation quality, including security and reliability checklists |
 | `review-behavior/` | /kk:review-behavior | Optional guidance for tracing behavior, compatibility and operational impact |
+| `review-security/` | /kk:review-security | Optional guidance for trust boundaries, authorization and sensitive data flows |
 | `design/` | /kk:design | Architecture patterns, design considerations |
 | `implement/` | /kk:implement | Implementation gotchas, idioms |
 | `test/` | /kk:test | Testing frameworks, conventions, validators |
 | `document/` | /kk:document | Documentation rubrics |
 | `review-spec/` | /kk:review-spec | Spec conformance rules |
 
-For example, a Python change activates Python in both quality and behavior
-reviews. Each review loads its own phase. If `review-behavior/` is absent,
-the behavior review keeps the Python match and uses the behavior method
-without extra checklists.
+For example, a Python change activates Python in all three diff reviews.
+Each review loads its own phase. If `review-security/` is absent, the security
+review keeps the Python match and applies its own method without extra
+checklists. Quality still loads the Python security checklist.
 
 ## Kotlin implementation guidance
 
