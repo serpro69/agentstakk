@@ -72,9 +72,10 @@ explore:
           they caught along the way, quoted from capy's own records.
           Nothing is staged.
       left_behind: >-
-        All 16 skills now load their method before they touch your code. From
-        `review-code/SKILL.md`: "The standard workflow below is strictly
-        sequential."
+        All 18 skills follow the same rule. The current
+        `/kk:review-code` instructions say, "Load all instructions and
+        resolved checklists before investigating source, searching knowledge,
+        reporting findings, editing or testing."
       footnote: >-
         From the same record: "Enforcement is convention, not mechanism."
       steps:

@@ -5,40 +5,40 @@ NAME                   FAN-OUT  FAN-IN  DEPTH  TRANSITIVE
 merge-docs             2        0       -1     40
 brainstorm             10       2       -1     39
 clarify-docs           2        5       -1     39
-design                 38       15      -1     39
+design                 38       16      -1     39
 document               3        9       -1     39
-implement              24       20      -1     39
+implement              24       21      -1     39
 model                  12       2       -1     39
 review-architecture    7        6       -1     39
-review-behavior        10       13      -1     39
-review-code            26       29      -1     39
-review-design          8        7       -1     39
-review-security        10       10      -1     39
-review-spec            9        18      -1     39
+review-behavior        10       15      -1     39
+review-code            26       30      -1     39
+review-design          8        8       -1     39
+review-security        10       12      -1     39
+review-spec            9        20      -1     39
 test                   3        18      -1     39
 chain-of-verification  3        3       1      2
 dependency-handling    1        16      1      1
 diff-skill             1        0       1      1
 handoff                0        1       0      0
 
-Hotspots (56):
-  skills/review-code/  (fan-in 29)
+Hotspots (58):
+  skills/review-code/  (fan-in 30)
+  skills/implement/  (fan-in 21)
   profiles/go/implement/  (fan-in 20)
-  skills/implement/  (fan-in 20)
-  skills/review-spec/  (fan-in 18)
+  skills/review-spec/  (fan-in 20)
   skills/test/  (fan-in 18)
   skills/dependency-handling/  (fan-in 16)
-  skills/design/  (fan-in 15)
+  skills/design/  (fan-in 16)
+  skills/review-behavior/  (fan-in 15)
   skills/_shared/capy-knowledge-protocol.md  (fan-in 14)
-  skills/review-behavior/  (fan-in 13)
   commands/review-code/  (fan-in 12)
+  skills/review-security/  (fan-in 12)
   profiles/go/test/  (fan-in 10)
-  skills/review-security/  (fan-in 10)
   profiles/go/design/  (fan-in 9)
   skills/document/  (fan-in 9)
   profiles/go/review-code/  (fan-in 8)
   skills/_shared/profile-detection.md  (fan-in 8)
-  skills/review-design/  (fan-in 7)
+  skills/review-design/  (fan-in 8)
   skills/review-architecture/  (fan-in 6)
   commands/chain-of-verification/  (fan-in 5)
   skills/_shared/review-evidence.md  (fan-in 5)
@@ -63,6 +63,8 @@ Hotspots (56):
   agents/code-reviewer.md  (fan-in 1)
   agents/security-reviewer.md  (fan-in 1)
   agents/spec-reviewer.md  (fan-in 1)
+  commands/review-behavior/  (fan-in 1)
+  commands/review-security/  (fan-in 1)
   instructions/behavior.md  (fan-in 1)
   instructions/plugin-root.md  (fan-in 1)
   profiles/k8s/  (fan-in 1)
@@ -173,5 +175,5 @@ Coupling (91):
   skills/review-spec/ <-> skills/test/  (38 shared)
 
 Diagnostics (1):
-  cycle detected affecting: README.md, agents/architecture-reviewer.md, agents/profile-resolver.md, agents/spec-reviewer.md, commands/review-behavior/, commands/review-code/, commands/review-security/, profiles/go/design/, profiles/go/document/, profiles/go/implement/, profiles/go/review-code/, profiles/go/test/, profiles/java/, profiles/java/review-code/, profiles/js_ts/, profiles/js_ts/implement/, profiles/js_ts/review-code/, profiles/js_ts/test/, profiles/k8s-operator/design/, profiles/k8s/design/, profiles/k8s/document/, profiles/k8s/implement/, profiles/k8s/review-code/, profiles/k8s/review-spec/, profiles/k8s/test/, profiles/kotlin/, profiles/kotlin/implement/, profiles/kotlin/review-code/, profiles/kotlin/test/, profiles/python/, profiles/python/implement/, profiles/python/review-code/, profiles/python/test/, profiles/skill-md/review-code/, profiles/twelve-factor/, profiles/twelve-factor/design/, skills/_shared/pal-codereview-invocation.md, skills/_shared/profile-detection.md, skills/_shared/review-scope-protocol.md, skills/brainstorm/, skills/clarify-docs/, skills/design/, skills/document/, skills/implement/, skills/merge-docs/, skills/model/, skills/review-architecture/, skills/review-behavior/, skills/review-code/, skills/review-design/, skills/review-security/, skills/review-spec/, skills/test/
+  cycle detected affecting: README.md, agents/architecture-reviewer.md, agents/profile-resolver.md, agents/spec-reviewer.md, commands/review-behavior/, commands/review-code/, commands/review-security/, instructions/behavior.md, profiles/go/design/, profiles/go/document/, profiles/go/implement/, profiles/go/review-code/, profiles/go/test/, profiles/java/, profiles/java/review-code/, profiles/js_ts/, profiles/js_ts/implement/, profiles/js_ts/review-code/, profiles/js_ts/test/, profiles/k8s-operator/design/, profiles/k8s/design/, profiles/k8s/document/, profiles/k8s/implement/, profiles/k8s/review-code/, profiles/k8s/review-spec/, profiles/k8s/test/, profiles/kotlin/, profiles/kotlin/implement/, profiles/kotlin/review-code/, profiles/kotlin/test/, profiles/python/, profiles/python/implement/, profiles/python/review-code/, profiles/python/test/, profiles/skill-md/review-code/, profiles/twelve-factor/, profiles/twelve-factor/design/, skills/_shared/pal-codereview-invocation.md, skills/_shared/profile-detection.md, skills/_shared/review-scope-protocol.md, skills/brainstorm/, skills/clarify-docs/, skills/design/, skills/document/, skills/implement/, skills/merge-docs/, skills/model/, skills/review-architecture/, skills/review-behavior/, skills/review-code/, skills/review-design/, skills/review-security/, skills/review-spec/, skills/test/
 ```

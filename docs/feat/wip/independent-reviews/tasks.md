@@ -409,14 +409,22 @@ Independent graders passed all six assertions per run at component scope. The di
 
 ## Task 19. Publish the migration guidance
 
-- **Status:** pending
+- **Status:** done
 - **Depends on:** Task 18
 - **Size:** M
 - **Can run in parallel with:** —
 - **Docs:** [Publish the migration guidance](implementation.md#19-publish-the-migration-guidance)
 
-- [ ] 19.1 Replace the combined-review promise in the root and plugin READMEs, user guide and `instructions/behavior.md`. Check phase registrations, inventory counts, plugin-only limits and references from architecture review.
-- [ ] 19.2 Check both hosts’ invocation examples and generated instructions. Confirm there is no special rule for generic prompts.
+- [x] 19.1 Replace the combined-review promise in the root and plugin READMEs, user guide and `instructions/behavior.md`. Check phase registrations, inventory counts, plugin-only limits and references from architecture review.
+- [x] 19.2 Check both hosts’ invocation examples and generated instructions. Confirm there is no special rule for generic prompts.
+
+### Execution context
+
+- 2026-12-20 · Started at `df16cd78ce7327a81ab496e0d25ce604ec232025` with a clean index and worktree. [Step 19](implementation.md#19-publish-the-migration-guidance) covers public guidance and the session summary. The quality entry already limits its verdict, but the guides promise combined coverage and the session summary repeats review and documentation. The contributor and profile phase lists and architecture referrals already reflect the split. Keep the historical examples and the separate architecture audit referral. Task 20 owns feature verification before release.
+- 2026-12-20 · Compared the guide with all 18 skill entries and nine Claude commands. Checked standard and isolated examples, shortcut forwarding, unchanged design and spec syntax, plugin-only Codex limits and the four final reviews. The three change reviews each describe a specific purpose. No session instruction or command assigns a default review set to generic requests. Checked rendered links including the previous functional review anchor and searched live guidance for stale counts and combined promises.
+- 2026-12-20 · Compared filtered `./install.sh --local .` installs of the predecessor and worktree in disposable homes. Both hosts’ `agentstakk-local/kk/0.29.4` caches matched their READMEs and skills. Checked the six reviewer definitions on both hosts and the three Claude shortcuts. The session instructions grew from 4,625 to 5,184 bytes. Verified the complete Claude behavior file in the Codex instructions composed by `kk/lib/codex_profile.py` (final SHA-256 prefix `1e110088d0df`).
+- 2026-12-20 · Passed `make generate-kodex`, `make plugin-graph`, `bash test/test-hooks.sh`, strict `make docs-build` and `git diff --check`. The first comparison used the installed agent prefix on source paths and assumed quoted HTML IDs. Corrected those checks and verified both installs and rendered anchors. The machine suite reached the capture deadline after the first 107 tests and one lifecycle test passed. Resumed from the lifecycle module with Python 3.9 for older-interpreter cases. All 38 remaining tests passed, covering 145 distinct tests in total. Repeated generation, graph, hook, docs, installation and all 14 Codex launch checks after revisions.
+- 2026-12-20 · The v0.29.4 internal reviewer flagged a tracking instruction that could prompt edits during review-only work and an ambiguous historical benchmark reference. Corrected both and received approval for the revised 16-file patch (`1404af972e21`). PAL discovery did not return within three minutes. No external review or corroboration. The internal reviewer saw an earlier design observation on direct calls and generic requests. No open Task 19 findings. Task 20 retains native host and live provider checks before release.
 
 ## Task 20. Final verification
 

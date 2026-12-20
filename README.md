@@ -14,13 +14,13 @@ Design, implement, review, test and document as one chain of skills.
 [![Mentioned in Awesome Claude Code](https://img.shields.io/badge/Awesome-Claude%20Code-fc60a8?style=for-the-badge&logo=awesomelists&logoColor=white)](https://github.com/hesreallyhim/awesome-claude-code)
 [![Documentation](https://img.shields.io/badge/docs-serpro69.github.io%2Fagentstakk-blue?style=for-the-badge)](https://serpro69.github.io/agentstakk/)
 
-You describe a feature. `/kk:design` turns it into a design, an implementation plan and tasks. `/kk:implement` works through the tasks. Each task is verified with `/kk:test` and gets an independent code review before it's done, so you don't have to remember to ask. Profiles give every step specific checks for Go, Java, JS/TS, Kotlin, Python and Kubernetes.
+Describe a feature to `/kk:design` and get a design, implementation plan and task list. `/kk:implement` tests each change and selects reviews based on what changed. Profiles supply checks for Go, Java, JS/TS, Kotlin, Python and Kubernetes.
 
 ```
-/kk:design → /kk:review-design → /kk:implement → /kk:review-code → /kk:test → /kk:document
+/kk:design → /kk:review-design → /kk:implement
 ```
 
-**Does the built-in review matter?** We replayed five real reviews from [capy](https://github.com/serpro69/capy), a project built with Agentstakk. Plain Claude Code on the same model found 36% of the issues those reviews reported and the author kept, and nothing they missed. [Benchmarks and limits](https://serpro69.github.io/agentstakk/latest/benchmarks/) · [data](https://github.com/serpro69/agentstakk-bench)
+**Does the built-in review matter?** We replayed five real reviews from the earlier combined workflow in [capy](https://github.com/serpro69/capy), a project built with Agentstakk. Plain Claude Code on the same model found 36% of the issues those reviews reported and the author kept, and nothing they missed. [Benchmarks and limits](https://serpro69.github.io/agentstakk/latest/benchmarks/) · [data](https://github.com/serpro69/agentstakk-bench)
 
 https://github.com/user-attachments/assets/d28eaa01-c133-4248-be28-bd2bd4c9e409
 
@@ -40,16 +40,25 @@ Start sessions with `kk claude` or `kk codex`. Codex needs a one-time trust revi
 
 1. **Plan.** Run `/kk:design` and describe a feature. Claude asks refinement questions, then writes a design, an implementation plan and a task list to `docs/feat/wip/`. To think an idea through first, use `/kk:brainstorm`.
 2. **Check the plan.** `/kk:review-design your-feature` looks for gaps before any code exists.
-3. **Build.** `/kk:implement` takes the next task. It writes the code, runs focused checks with `/kk:test`, and sends the change to an isolated review: an independent sub-agent plus an external model through PAL. Standalone fixes work without design docs.
-4. **Review on demand.** `/kk:review-code` checks any change, tracing intended behavior, unchanged callers and compatibility, not just style. `/kk:review-code:isolated` runs the independent, multi-model version.
-5. **Document.** `/kk:document` updates the docs for what changed.
+3. **Build.** `/kk:implement` runs `/kk:test` and requests the applicable reviews in isolation by default. Standalone fixes work without design docs.
+4. **Verify the feature.** At the end of a plan, `/kk:implement` runs feature tests, updates documentation and requests separate quality, behavior, security and spec reviews across the whole feature.
 
-See the [Skills guide](https://serpro69.github.io/agentstakk/latest/user-guide/skills/) for all 16 skills and the [Quickstart](docs/getting-started/quickstart.md) for a first run.
+## Choose a review
+
+**Upgrading an existing workflow?** A direct `/kk:review-code` call now focuses on implementation quality. If you relied on it to check behavior or compatibility, add `/kk:review-behavior` for the same change. Request `/kk:review-security` separately for security and privacy.
+
+| Question | Claude Code | Codex |
+| --- | --- | --- |
+| Is this implementation maintainable and reliable? | `/kk:review-code` | `$kk:review-code` |
+| Will existing callers still work? | `/kk:review-behavior` | `$kk:review-behavior` |
+| Who can access the data, and where does it go? | `/kk:review-security` | `$kk:review-security` |
+
+Each call gives a separate verdict. Add `--isolated` for independent review, as in `/kk:review-behavior --isolated HEAD~3..HEAD`. See the [Skills guide](https://serpro69.github.io/agentstakk/latest/user-guide/skills/) for all 18 skills and the [Quickstart](docs/getting-started/quickstart.md) for a first run.
 
 ## What you get
 
 - **Per-language profiles.** Design, implementation, test and review checklists for Go, Java, JS/TS, Kotlin, Python, Kubernetes and Kubernetes operators, plus Twelve-Factor design guidance. Detection is automatic. [Profiles](https://serpro69.github.io/agentstakk/latest/user-guide/profiles/)
-- **Multi-model review.** An independent reviewer that never saw the implementation, plus an external model (Gemini, or the CLIs you have installed) through PAL.
+- **Multi-model review.** Isolated change reviews request an independent agent and, when available, external reviewers through PAL.
 - **A permission guard.** Hooks that block access to secrets, destructive operations and edits to the guard's own configuration, with per-project additions. [Configuration](docs/user-guide/configuration.md)
 - **Memory across sessions.** Review findings, decisions and conventions persist through [capy](https://github.com/serpro69/capy). Library docs stay current through Context7.
 - **Claude Code and Codex from one source.** One canonical plugin generates the Codex skills, agents and rules. [Providers](https://serpro69.github.io/agentstakk/latest/providers/)
@@ -57,7 +66,7 @@ See the [Skills guide](https://serpro69.github.io/agentstakk/latest/user-guide/s
 
 ## Built with Agentstakk
 
-[capy](https://github.com/serpro69/capy) was built with this workflow. Every task went through design, implementation and review. The [Explore page](https://serpro69.github.io/agentstakk/latest/explore/) quotes what the reviews caught, and the [benchmarks](https://serpro69.github.io/agentstakk/latest/benchmarks/) replay them against plain Claude Code.
+[capy](https://github.com/serpro69/capy) was built with the earlier combined review workflow. Every task went through design, implementation and review. The [Explore page](https://serpro69.github.io/agentstakk/latest/explore/) quotes what the reviews caught, and the [benchmarks](https://serpro69.github.io/agentstakk/latest/benchmarks/) replay them against plain Claude Code.
 
 <div align="center">
   <a href="https://serpro69.github.io/agentstakk/latest/explore/">

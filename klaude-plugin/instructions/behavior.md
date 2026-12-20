@@ -38,7 +38,7 @@ When you defer a fix, a partial implementation, or a known-but-unaddressed issue
 
 - **Write it down where the next contributor will find it.** Inline code comments at the affected site (`TODO:` / `FIXME:` with enough context to act), markdown notes in the relevant design/implementation doc under `docs/feat/wip/<feature>/`, or an entry in `tasks.md` — not just a chat reply.
 - **Be explicit, not handwavy.** "Skipped X because Y; to fix, do Z" beats "postponed — trivial." What seems trivial in-context is opaque without it. State the _what_, the _why it was deferred_, and the _concrete next step_.
-- **Applies to review outputs too.** When `kk:review-code`, `kk:review-design`, or `kk:review-spec` identifies an issue that won't be fixed in the current task, the reviewer or the consumer must record it durably (task entry, doc note, inline TODO) — not leave it as a conversational aside.
+- **Review findings.** During authorized implementation or follow-up, record each deferred issue and its next action in a task entry, doc note or inline TODO. A review-only request authorizes reporting. Leave tracking edits to the authorized caller.
 - **Explicit partial > silent postpone.** A documented partial solution is honest and actionable. A silently deferred fix is invisible technical debt that the next session cannot see.
 
 This is a corollary of Fail Loud: the codebase itself must fail loud about its own gaps.
@@ -48,11 +48,15 @@ This is a corollary of Fail Loud: the codebase itself must fail loud about its o
 Task tracking uses simple markdown files co-located with feature design docs:
 
 - **Location:** `/docs/feat/wip/[feature]/tasks.md` alongside `design.md` and `implementation.md`
-- **Created by:** `kk:design` skill (Step 6 of the idea workflow)
-- **Consumed by:** `kk:implement` skill (reads tasks, updates status/checkboxes during execution)
-- **Format:** H2 headings per task, checkbox subtasks, bold key-value status/dependencies
+- **Created by** `/kk:design` alongside the design and implementation plan
+- **Maintained by** `/kk:implement` as tasks and verification progress
+- **Format** uses H2 headings per task, checkbox subtasks and bold status and dependency fields
 
-The full workflow: `kk:design` (design + create tasks) → `kk:review-design` → `kk:implement` (execute tasks + `kk:review-code`/`kk:test`/`kk:document` at the end of each task) → `kk:test` (verify) → `kk:document` (document)
+Use the host’s skill prefix (`/kk:` in Claude Code, `$kk:` in Codex). After planning, `/kk:review-design` checks the plan. For each task or standalone fix, `/kk:implement` runs `/kk:test` and selects applicable or requested reviews in sequence, isolated by default.
+
+A direct `/kk:review-code` call checks implementation quality, including security and reliability checklists. Behavior and compatibility have their own `/kk:review-behavior` assessment. Security and privacy across trust boundaries have their own `/kk:review-security` assessment. Each invocation has a separate verdict.
+
+For final feature verification, `/kk:implement` runs `/kk:test`, `/kk:document`, `/kk:review-code`, `/kk:review-behavior`, `/kk:review-security` and `/kk:review-spec` in order across the complete feature. Reuse current results on resume and at completion.
 
 # Git
 

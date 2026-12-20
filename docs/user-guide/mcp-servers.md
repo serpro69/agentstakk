@@ -112,12 +112,12 @@ Fetches current documentation for any library, framework, or SDK. Used by the **
 
 ### Pal
 
-PAL supplies external reviewers for [isolated code and design reviews](skills.md#isolated-reviews-and-external-models).
-Standard mode makes no PAL calls. PAL also offers tools such as `debug`,
+PAL supplies external reviewers for [isolated quality, behavior, security and design reviews](skills.md#isolated-reviews-and-external-models).
+Standard mode and both spec review modes run without PAL. PAL also offers tools such as `debug`,
 `planner`, `secaudit` and `testgen` depending on configuration.
 
 **Clink is the default even with an API key** when both backends qualify.
-Each isolated review checks PAL’s tools and calls `listmodels` once.
+Each isolated change or design review checks PAL’s tools and calls `listmodels` once.
 
 - **Clink** needs the `clink` tool and at least one eligible CLI. PAL checks
   executables at startup. Login remains unverified until the client runs.

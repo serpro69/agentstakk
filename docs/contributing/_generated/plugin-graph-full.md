@@ -91,19 +91,22 @@ flowchart LR
 	skills_review_security_["skills/review-security/"]
 	skills_review_spec_["skills/review-spec/"]
 	skills_test_["skills/test/"]
+	README_md -->|skill-invocation| commands_review_behavior_
 	README_md -->|skill-invocation| commands_review_code_
+	README_md -->|skill-invocation| commands_review_security_
 	README_md -->|markdown-link| instructions_behavior_md
 	README_md -->|markdown-link| instructions_plugin_root_md
 	README_md -->|markdown-link| scripts_guard_LICENSE_md
 	README_md -->|skill-invocation| skills_brainstorm_
 	README_md -->|skill-invocation| skills_clarify_docs_
 	README_md -->|skill-invocation| skills_design_
-	README_md -->|skill-invocation| skills_document_
 	README_md -->|skill-invocation| skills_handoff_
 	README_md -->|skill-invocation| skills_implement_
+	README_md -->|skill-invocation| skills_review_behavior_
 	README_md -->|skill-invocation| skills_review_code_
 	README_md -->|skill-invocation| skills_review_design_
-	README_md -->|skill-invocation| skills_test_
+	README_md -->|skill-invocation| skills_review_security_
+	README_md -->|skill-invocation| skills_review_spec_
 	agents_architecture_reviewer_md -->|skill-invocation| skills_review_behavior_
 	agents_architecture_reviewer_md -->|skill-invocation| skills_review_spec_
 	agents_profile_resolver_md -->|skill-invocation| skills_review_code_
@@ -114,6 +117,15 @@ flowchart LR
 	commands_review_code_ -->|template-ref| skills_review_code_
 	commands_review_security_ -->|skill-invocation| skills_review_security_
 	commands_review_security_ -->|template-ref| skills_review_security_
+	instructions_behavior_md -->|skill-invocation| skills_design_
+	instructions_behavior_md -->|skill-invocation| skills_document_
+	instructions_behavior_md -->|skill-invocation| skills_implement_
+	instructions_behavior_md -->|skill-invocation| skills_review_behavior_
+	instructions_behavior_md -->|skill-invocation| skills_review_code_
+	instructions_behavior_md -->|skill-invocation| skills_review_design_
+	instructions_behavior_md -->|skill-invocation| skills_review_security_
+	instructions_behavior_md -->|skill-invocation| skills_review_spec_
+	instructions_behavior_md -->|skill-invocation| skills_test_
 	profiles_go_ -->|skill-invocation| skills_dependency_handling_
 	profiles_go_design_ -->|markdown-link| profiles_go_implement_
 	profiles_go_design_ -->|markdown-link| profiles_go_test_

@@ -14,8 +14,7 @@ Learn how to use Agentstakk's features effectively.
 
 ## The Pipeline
 
-```
-/kk:design → /kk:review-design → /kk:implement → /kk:review-code → /kk:test → /kk:document
-```
-
-Each skill produces artifacts the next one consumes. See [Skills](skills.md) for the full breakdown.
+Start with `/kk:design`, check the plan with `/kk:review-design`, then use
+`/kk:implement` to build and verify the feature. For a change already in
+progress, [choose a review](skills.md#choose-a-review) for implementation
+quality, behavior and compatibility, or security and privacy.
