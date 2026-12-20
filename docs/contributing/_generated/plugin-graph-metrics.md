@@ -7,13 +7,13 @@ brainstorm             10       2       -1     39
 clarify-docs           2        5       -1     39
 design                 32       15      -1     39
 document               3        8       -1     39
-implement              13       18      -1     39
+implement              14       18      -1     39
 model                  12       2       -1     39
 review-architecture    7        6       -1     39
-review-behavior        10       8       -1     39
+review-behavior        10       9       -1     39
 review-code            26       27      -1     39
 review-design          8        7       -1     39
-review-security        10       5       -1     39
+review-security        10       6       -1     39
 review-spec            9        16      -1     39
 test                   3        17      -1     39
 chain-of-verification  3        3       1      2
@@ -30,20 +30,20 @@ Hotspots (56):
   skills/review-spec/  (fan-in 16)
   skills/design/  (fan-in 15)
   skills/_shared/capy-knowledge-protocol.md  (fan-in 14)
-  commands/review-code/  (fan-in 13)
+  commands/review-code/  (fan-in 12)
   profiles/go/test/  (fan-in 10)
   profiles/go/design/  (fan-in 9)
+  skills/review-behavior/  (fan-in 9)
   profiles/go/review-code/  (fan-in 8)
   skills/_shared/profile-detection.md  (fan-in 8)
   skills/document/  (fan-in 8)
-  skills/review-behavior/  (fan-in 8)
   skills/review-design/  (fan-in 7)
   skills/review-architecture/  (fan-in 6)
+  skills/review-security/  (fan-in 6)
   commands/chain-of-verification/  (fan-in 5)
   skills/_shared/review-evidence.md  (fan-in 5)
   skills/_shared/review-scope-protocol.md  (fan-in 5)
   skills/clarify-docs/  (fan-in 5)
-  skills/review-security/  (fan-in 5)
   skills/_shared/change-context.md  (fan-in 4)
   skills/_shared/external-review-invocation.md  (fan-in 4)
   skills/_shared/pal-codereview-invocation.md  (fan-in 4)

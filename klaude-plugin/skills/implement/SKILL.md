@@ -33,19 +33,21 @@ After each execution + review cycle, verify all outputs:
 
 - [ ] Implementation addresses intended outcomes, preserved contracts and hard task/delivery requirements
 - [ ] Verification/tests pass for the claimed scope; unverified conditions are explicit
-- [ ] Code review completed (via `/kk:review-code` — which owns indexing its own `kk:review-findings`)
+- [ ] Each applicable or explicitly requested review completed for the current implementation, with mode, outcome and coverage recorded separately. Each skip has a reason.
 - [ ] Refreshed context and evidence supplied to review; findings resolved or permitted follow-up recorded durably
 - [ ] Code completion distinguished from release/migration/activation conditions
 - [ ] New project conventions indexed as `kk:project-conventions` (skip if none established)
 - [ ] (Plan mode only) `tasks.md` updated to `done`
 
-**Indexing ownership:** Review skills (`/kk:review-code`, `/kk:review-spec`) index their own findings. This skill only indexes `kk:project-conventions` for non-obvious patterns discovered during implementation. Do NOT duplicate review indexing here.
+**Indexing ownership.** Each review skill indexes its own findings. Only index new non-obvious project conventions here.
 
-### Review Mode
+### Review mode and backend
 
-By default, review checkpoints use **isolated mode** (`/kk:review-code:isolated`, `/kk:review-spec:isolated`). This is mandatory because the implementing session has authorship bias — the same model that wrote the code produces weaker reviews of it. Isolated mode spawns an independent sub-agent with no prior exposure to the implementation.
+Default to isolated review. Honor an explicit standard-mode override within its stated scope. Standard review stays in session without PAL or delegation. Never silently switch modes.
 
-The user can override at any checkpoint ("use standard review for this one") to fall back to in-session `/kk:review-code`.
+The task selection below covers the three diff reviews. When the plan calls for `/kk:review-spec`, keep its separate workflow and existing `/kk:review-spec:isolated` invocation. It uses no PAL backend.
+
+Pass the user’s latest explicit backend choice (clink or API) to each isolated diff review in this workflow, including later tasks and corrections. Update it when the user chooses directly or through a review. Honor any stated limit on an override, then return to the prior preference. Each review discovers availability anew, reports an unavailable preference and keeps its roster, conversations and findings local. A default or sole available backend creates no preference. A new workflow inherits none.
 
 ## Workflow
 
@@ -95,9 +97,22 @@ Scope routing returns filenames/metadata only. For symbol lookup use a filename-
 1. **Refresh the review context.** After edits, fixes or resume, build the scope protocol’s implementation inventory from the recorded start and actual current state. Pass it explicitly to each review workflow, including standard overrides. Give routing only original names, change kinds and selectors. Make the matching patch, before-images, candidate snapshots and factual context available for investigation after instruction loading. Never stage changes for review or reconstruct a failed read from memory.
 
    Refresh the requirements, baseline identities, attributed test results and unknowns. Include done, current and pending tasks with actual statuses in plan mode. In standalone mode supply the request and its constraints without requiring plan documents. Keep earlier verdicts, reviewer advice and implementation history out of the handoff.
-2. **Review.** Invoke `/kk:review-code` in isolated mode (or the registered `/kk:review-code:isolated` command where available) and follow its full instruction-loading workflow. If the harness has no invocation tool, read that skill's entry point and isolated procedure explicitly. Do not replace it with a direct code-reviewer spawn: the isolated workflow owns both independent-agent and PAL paths, resolved criteria and evidence preparation. Supply the refreshed context and evidence to that workflow, which prepares the same relevant source/historical evidence for both reviewers and handles further evidence requests; do not issue a duplicate PAL review. If the user selected standard review, supply the same factual record to `/kk:review-code`. Missing specification or deployment evidence narrows conclusions; it does not reduce review to code quality alone.
-3. **Resolve and reverify.** Apply required corrections, refresh affected context and tests, and obtain review of the changed evidence before finalizing. Index new non-obvious project conventions if any; review skills own their findings indexing.
-4. **Assess completion.** Report requirement coverage, verification and review outcomes, with code completion separate from release, migration or activation conditions. A known unmet hard task/delivery requirement prevents `done` unless explicit user authorization changes it or accepts an exception; record the source, rationale and prerequisites. Unknown evidence essential to acceptance remains open. An external deployment prerequisite may outlive code completion only when consistent with the agreed contract; describe release readiness as conditional or unknown.
+2. **Select task reviews.** For both plan tasks and standalone work, assess each row independently against the actual change. Require the review if requested, applicable or uncertain. A spelling fix in non-operative prose can skip all three after the usual preparation and verification. Shipped Markdown instructions can change behavior.
+
+   | In order | Run when |
+   | --- | --- |
+   | Quality — `/kk:review-code` | Implementation code, executable instructions or runtime configuration changed. |
+   | Behavior — `/kk:review-behavior` | Outcomes, state, compatibility or operations could change, including through a refactor. |
+   | Security and privacy — `/kk:review-security` | Access, trust, data handling, dependencies or privileges could change, including new logging. |
+
+   On resume or after corrections, reconsider every row, including earlier skips. Retain completed reviews whose evidence and conclusions still apply. Updating the review log alone invalidates none. Select outstanding and newly applicable reviews, any explicitly requested reruns and reviews whose conclusions could change.
+
+   Invoke the selected diff reviews sequentially in table order on the same candidate **before applying fixes**. Use `--isolated` unless overridden. Follow each skill’s full workflow, reading its entry and selected procedure explicitly if there is no invocation tool. Give each the same factual scope and refreshed evidence. Leave delegation, evidence requests and PAL calls to that skill.
+
+   Record each result in the task’s Execution context or standalone report. Distinguish completed reviews (mode, candidate, verdict and limits), justified skips and incomplete reviews (gap and next action). Adequate internal coverage can stand without PAL. A failed or withheld review with no adequate coverage stays open even if another review passed.
+
+3. **Resolve and reverify.** Reconcile overlapping fixes while keeping verdicts separate. After corrections, rerun affected checks and return to the context refresh and review selection above.
+4. **Assess completion.** Keep the task open while any applicable or requested review is incomplete or material acceptance evidence is missing. Report requirement coverage, verification and individual review outcomes separately from release, migration or activation conditions. A known unmet hard task or delivery requirement prevents completion unless explicit user authorization changes it or accepts an exception. Record the source, rationale and prerequisites. An external prerequisite may outlive code completion only when consistent with the agreed contract. Describe release readiness as conditional or unknown.
 
    Record every deferred material action durably with owner (or explicitly unassigned), reason, concrete next action and verification condition: the current task's Execution context in plan mode; existing tracking or a concise repository-local review note in standalone mode. A final-chat caveat alone is insufficient. Only then mark the plan task `done` if the contract and all **Required Outputs** are satisfied; otherwise keep required work open. Do not continue with incomplete outputs.
 
@@ -134,6 +149,6 @@ Ask for the missing decision or capability rather than inventing a requirement. 
 - Review plan critically first
 - Follow the agreed plan; record explicit authorization for any requirement change
 - Don't skip verifications
-- Use skills when applicable (`/kk:dependency-handling`, `/kk:test`, `/kk:review-code:isolated`) (Plan mode: also when the plan says to do so)
+- Honor applicable skills and the plan’s explicit review requirements.
 - Between batches: just report and wait
 - Stop when blocked, don't guess

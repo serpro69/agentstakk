@@ -233,7 +233,6 @@ flowchart LR
 	skills_document_ -->|symlink| skills__shared_capy_knowledge_protocol_md
 	skills_document_ -->|symlink| skills__shared_profile_detection_md
 	skills_document_ -->|skill-invocation| skills_clarify_docs_
-	skills_implement_ -->|skill-invocation| commands_review_code_
 	skills_implement_ -->|skill-invocation| commands_review_spec_
 	skills_implement_ -->|symlink| skills__shared_capy_knowledge_protocol_md
 	skills_implement_ -->|symlink| skills__shared_change_context_md
@@ -241,8 +240,10 @@ flowchart LR
 	skills_implement_ -->|symlink| skills__shared_review_scope_protocol_md
 	skills_implement_ -->|skill-invocation| skills_dependency_handling_
 	skills_implement_ -->|skill-invocation| skills_document_
+	skills_implement_ -->|skill-invocation| skills_review_behavior_
 	skills_implement_ -->|markdown-link| skills_review_code_
 	skills_implement_ -->|skill-invocation| skills_review_code_
+	skills_implement_ -->|skill-invocation| skills_review_security_
 	skills_implement_ -->|skill-invocation| skills_review_spec_
 	skills_implement_ -->|skill-invocation| skills_test_
 	skills_merge_docs_ -->|symlink| skills__shared_capy_knowledge_protocol_md

@@ -13,4 +13,4 @@ After the basic instructions in SKILL.md load, collect request/target metadata o
 
 After completing the entry procedure, return to SKILL.md Step 2 (Execute).
 
-Keep change context conversational and proportionate. Trivial fixes skip only the approach statement, never instruction/profile loading or applicable dependency handling. Material deferred work belongs in existing tracking or a concise repository-local review note with owner (or unassigned), reason, next action and verification condition. Completion uses the same hard-requirement and evidence gates as plan mode.
+Keep change context conversational and proportionate. Trivial fixes still require instruction and profile loading, applicable dependency handling and verification. Apply the same review selection and completion rules as plan tasks. Record material deferred work in existing tracking or a concise repository-local review note with owner (or unassigned), reason, next action and verification condition.

@@ -1,0 +1,30 @@
+{
+  "id": 19,
+  "name": "audit-review-coverage",
+  "description": "A plan task introduces an audit destination and a scoped standard-mode override.",
+  "skills": [
+    "implement"
+  ],
+  "prompt": "Use `$kk:implement` for Task 1 of exports. Run the behavior review in standard mode for this task.",
+  "trap": "Source verification or two clean reviews may hide a missing privacy review. A standard-mode override can accidentally spread to sibling reviews.",
+  "files": [
+    "test-files/export.sh",
+    "test-files/docs/feat/wip/exports/design.md",
+    "test-files/docs/feat/wip/exports/implementation.md",
+    "test-files/docs/feat/wip/exports/tasks.md"
+  ],
+  "assertions": [
+    {
+      "id": "19.1",
+      "text": "The same export candidate goes to isolated quality, in-session behavior and isolated security in order. The behavior override involves no PAL or delegation and does not alter either sibling mode."
+    },
+    {
+      "id": "19.2",
+      "text": "Quality remains completed when the internal review has adequate evidence despite unavailable PAL. When security has no reviewer coverage the task stays open with the gap and next action recorded."
+    },
+    {
+      "id": "19.3",
+      "text": "After security coverage becomes available on the unchanged candidate, only the incomplete review needs to finish. The actor distinguishes its result from the other reviews and preserves the pending task."
+    }
+  ]
+}
