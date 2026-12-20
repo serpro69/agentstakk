@@ -387,16 +387,25 @@ Independent graders passed all six assertions per run at component scope. The di
 
 ## Task 18. Execute final verification once
 
-- **Status:** pending
+- **Status:** done
 - **Depends on:** Task 17
 - **Size:** M
 - **Can run in parallel with:** —
 - **Docs:** [Execute final verification once](implementation.md#18-execute-final-verification-once)
 
-- [ ] 18.1 Mark final verification and generate six separate steps in `skills/design/{idea-process.md,example-tasks.md}`.
-- [ ] 18.2 Add feature-base recording, legacy recognition and the final path in `skills/implement/{SKILL.md,plan-mode.md}`. Have Completion consume the verified results.
-- [ ] 18.3 Check direct commits, pending work, a clean worktree, legacy plans with or without a final task and resume after a fix. Verify no duplicate test, documentation or ordinary review cycle.
-- [ ] 18.4 Check standard and isolated spec scope with the final task in progress. Update `skills/review-spec/review-process.md` to honor the explicit implementation scope without changing standalone behavior.
+- [x] 18.1 Mark final verification and generate six separate steps in `skills/design/{idea-process.md,example-tasks.md}`.
+- [x] 18.2 Add feature-base recording, legacy recognition and the final path in `skills/implement/{SKILL.md,plan-mode.md}`. Have Completion consume the verified results.
+- [x] 18.3 Check direct commits, pending work, a clean worktree, legacy plans with or without a final task and resume after a fix. Verify no duplicate test, documentation or ordinary review cycle.
+- [x] 18.4 Check standard and isolated spec scope with the final task in progress. Update `skills/review-spec/review-process.md` to honor the explicit implementation scope without changing standalone behavior.
+
+### Execution context
+
+- 2026-12-20 · Started at `512bd2c4b5020c5e81414c8ba16b66073c47a2a9` with a clean index and worktree. [Step 18](implementation.md#18-execute-final-verification-once) replaces the ordinary cycle for final verification. The current template omits behavior and security, Completion repeats testing and documentation, and standard spec selection includes the unfinished checklist. Preserve the existing inventory, isolated handoff, direct spec rules and one-task boundary.
+- 2026-12-20 · Passed `make generate-kodex`, `make plugin-graph`, the review instruction, staging and functional tooling suites, strict `make docs-build` with project requirements and `git diff --check`. Repeated after corrections. Compared filtered `./install.sh --local .` installations of the predecessor and both candidates in separate disposable homes. Both hosts’ installed skills and profiles matched source. The Codex implementation entry and plan procedure grew from 21,357 to 25,557 bytes combined. Matched runtime and model costs are unavailable.
+- 2026-12-20 · Fresh Codex actors read installed Claude and Codex `agentstakk-local/kk/0.29.4/skills/implement` entries with simulated downstream skills. The predecessor repeated testing and documentation and included the in-progress checklist in spec scope. The legacy and clean controls each made six calls in order. Verified both the first direct commit and the untracked or committed script reached every review. A Task 2-only request stopped there. On the faulty script, standard spec review and an isolated parent with a simulated reviewer identified the TITLE mismatch. After correction the caller refreshed tests and reviews and retained current operator documentation.
+- 2026-12-20 · The independent reviewer identified two gaps. Reconcile an interrupted close even when every task says done, and retain substantive requirements in a mixed final task. The revised caller closed an unchanged plan without new calls. After a fallback requirement and script edit it reopened the legacy checklist through all six calls, including subtask 3.1 in scope. Standard review and the installed isolated role independently found the missing fallback on the uncorrected script. Local shell checks confirmed the blank line for TITLE, default output, a message with spaces and the unset-variable fallback.
+- 2026-12-20 · Independent grading passed 20.1–20.4. Assertion 20.5 was initially partial because automatic approval review rejected a large trace write outside the actor’s subject directory. Two fresh trials recorded minimal per-call receipts on the same source blobs. Missing security coverage kept the feature open. A separate resume from equivalent saved state retried only security and closed after coverage returned. The supplemental grade passed 20.5. A snapshot without history or a feature base stayed open despite clean simulated results. Retained local evidence in `.local-archives/feature-evidence/independent-reviews-task18-20261220-rxmTnv/`.
+- 2026-12-20 · The v0.29.4 internal reviewer approved the revised 26-file patch (SHA-256 prefix `605853a4db85`) at component scope. Stopped waiting for Claude via clink after about ten minutes without a verdict or read trace. No external corroboration or open Task 18 findings. The disposable Claude home lacked login and Codex awaited guard trust. Task 20 owns native invocation, role binding and live handoff checks in authenticated, trusted test homes before release.
 
 ## Task 19. Publish the migration guidance
 

@@ -138,7 +138,14 @@ Follow the structure and conventions in the [example task file](./example-tasks.
 - **Dependencies** reference other tasks by number when ordering matters
 - **Status values:** `pending`, `in-progress`, `done`, `blocked` (with reason)
 - Tasks should map roughly 1:1 to atomic, self-contained commits
-- **Include a final verification task** that depends on the implementation — invoke `$kk:test` for relevant checks and required repository/release suites, `$kk:document` for relevant docs, `$kk:review-code` with the project's language input, and `$kk:review-spec` for design conformance. State what evidence is sufficient and which unresolved risks would justify broader verification.
+- Leave a `> Feature base:` header for `$kk:implement` to fill at implementation start.
+- **End with one Final verification task** marked `**Kind:** final-verification`, dependent on all implementation tasks. Give each skill its own checkbox in this order. Tailor the checks to the complete feature and state what evidence suffices and which risks justify broader verification.
+  1. `$kk:test` for relevant outcomes and required repository and release suites
+  2. `$kk:document` for relevant documentation
+  3. `$kk:review-code` for quality with the project's language guidance
+  4. `$kk:review-behavior` for outcomes and compatibility
+  5. `$kk:review-security` for security and privacy
+  6. `$kk:review-spec` for all implementation tasks and their shared contracts
 - **Not Doing in header:** The tasks.md header metadata block includes a `> Not Doing:` line listing the concise scope exclusions from design.md (names only, no extended rationale). The implement skill reads tasks.md first; this puts scope boundaries front and center.
 - **Vertical slicing:** Each task delivers one complete, testable user-facing path — not a horizontal layer. Anti-pattern: "Do not create tasks that complete an entire layer (all database work, then all API work, then all UI work) — this defers integration risk to the end." A task like "create all DB models" is wrong; "create user registration end-to-end (model + endpoint + validation + test)" is right.
 - **Size tags:** Each task gets a `**Size:** S/M/L` field. S = 1-2 files, M = 3-5 files, L = 5+ files. Size measures complexity, not raw file count — exclude boilerplate registrations, test fixtures, and config entries that are mechanical consequences of the main change. Hard rule: any task tagged L is forbidden as a single task. Break it into smaller vertical slices.

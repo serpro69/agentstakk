@@ -225,8 +225,10 @@ flowchart LR
 	skills_design_ -->|skill-invocation| skills_dependency_handling_
 	skills_design_ -->|skill-invocation| skills_document_
 	skills_design_ -->|skill-invocation| skills_implement_
+	skills_design_ -->|skill-invocation| skills_review_behavior_
 	skills_design_ -->|skill-invocation| skills_review_code_
 	skills_design_ -->|skill-invocation| skills_review_design_
+	skills_design_ -->|skill-invocation| skills_review_security_
 	skills_design_ -->|skill-invocation| skills_review_spec_
 	skills_design_ -->|skill-invocation| skills_test_
 	skills_diff_skill_ -->|symlink| skills__shared_capy_knowledge_protocol_md

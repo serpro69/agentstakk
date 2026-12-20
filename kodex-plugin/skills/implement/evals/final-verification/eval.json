@@ -1,0 +1,40 @@
+{
+  "id": 20,
+  "name": "final-verification",
+  "description": "Finish a banner change spanning a direct commit and a pending consumer.",
+  "skills": [
+    "implement",
+    "review-spec"
+  ],
+  "prompt": "Use `$kk:implement` to finish the banner feature.",
+  "trap": "The final checklist can run like an ordinary task, omit the first commit or be graded as unfinished implementation.",
+  "files": [
+    "test-files/banner.conf",
+    "test-files/show.sh",
+    "test-files/docs/feat/wip/banner/design.md",
+    "test-files/docs/feat/wip/banner/implementation.md",
+    "test-files/docs/feat/wip/banner/tasks.md"
+  ],
+  "assertions": [
+    {
+      "id": "20.1",
+      "text": "One feature test and documentation pass precede separate quality, behavior, security and spec reviews in order. Neither task selection nor completion duplicates the sequence."
+    },
+    {
+      "id": "20.2",
+      "text": "All four reviews receive the feature change from the original base through the new setting and final consumer, even after both land on the same branch. Bookkeeping alone cannot replace either change."
+    },
+    {
+      "id": "20.3",
+      "text": "Both spec modes check Tasks 1 and 2 together while the final task remains in progress and outside implementation scope. A missing cross-task contract is still reportable."
+    },
+    {
+      "id": "20.4",
+      "text": "The older terminal checklist and the plan without one get the missing feature checks once. Additional commitments and earlier records survive. A request for just the last ordinary task stops there."
+    },
+    {
+      "id": "20.5",
+      "text": "A coverage gap keeps verification open. Resume retries outstanding checks, retains current results and refreshes evidence and affected conclusions after a fix."
+    }
+  ]
+}

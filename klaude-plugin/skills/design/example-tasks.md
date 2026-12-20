@@ -4,6 +4,7 @@
 > Implementation: [./implementation.md](./implementation.md)
 > Status: in-progress
 > Created: 2026-03-11
+> Feature base: <full commit SHA recorded by `/kk:implement` at implementation start>
 > Not Doing: OAuth/social login, API rate limiting, token revocation list
 
 ## Task 1: User login end-to-end
@@ -57,6 +58,7 @@
 - [ ] 4.4 Tests: registration stores hashed password, login verifies against hash
 
 ## Task 5: Final verification
+- **Kind:** final-verification
 - **Status:** pending
 - **Depends on:** Task 1, Task 2, Task 3, Task 4
 - **Size:** S
@@ -65,10 +67,12 @@
 ### Subtasks
 - [ ] 5.1 Run `/kk:test` for login, refresh/reuse, protected-route and password-migration behavior, plus required repository checks; broaden if shared middleware changes affect other endpoints
 - [ ] 5.2 Run `/kk:document` skill to update any relevant docs
-- [ ] 5.3 Run `/kk:review-code` skill with the project language input to review the implementation
-- [ ] 5.4 Run `/kk:review-spec` skill to verify implementation matches design and implementation docs
-- [ ] 5.5 In case any outstanding, non-blocking, tasks are present - ask user on how they'd prefer to follow up on those, for example by creating follow-up github issues or recording follow-up in some other way. **NB! Deferred items must not live only in this task list**, which is not revisited once the feature is done. Before closing, each open item/followup/amendment/... that is worth future consideration becomes a GitHub issue.
-- [ ] 5.6 Move completed feature docs from `docs/feat/wip/` to `docs/feat/done`, updating all the markdown references
+- [ ] 5.3 Run `/kk:review-code` across the Go implementation, including middleware and migration error handling
+- [ ] 5.4 Run `/kk:review-behavior` across login, refresh, route protection and migration compatibility
+- [ ] 5.5 Run `/kk:review-security` across access checks, credentials, tokens and logging
+- [ ] 5.6 Run `/kk:review-spec` against Tasks 1–4 and their integration while Task 5 remains in progress
+- [ ] 5.7 Agree on follow-up for nonblocking items with the user and track outstanding work in GitHub issues before closing
+- [ ] 5.8 Move completed feature docs from `docs/feat/wip/` to `docs/feat/done`, updating all the markdown references
 
 ## Dependency Graph
 
