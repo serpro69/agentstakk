@@ -16,13 +16,15 @@ Implementation Review Progress:
 
 **Step 1: Load instructions and detect profiles**
 
-Read the entry, this procedure and the shared knowledge and profile protocols. Resolve the feature from the caller or by listing `/docs/feat/wip/`. Ask if ambiguous or missing. Apply [shared-profile-detection.md](shared-profile-detection.md) to the selected file metadata with the entry’s bounded routing rule. For each active profile with a `review-spec/` phase, load its index and all selected guidance. Confirm complete reads before continuing.
+Read the entry, this procedure and the shared knowledge, [scope](shared-review-scope-protocol.md) and [profile](shared-profile-detection.md) protocols. Resolve the feature from the caller or by listing `/docs/feat/wip/`. Ask if ambiguous or missing. Route from the caller’s implementation inventory when supplied, otherwise use direct spec inputs. Apply the entry’s bounded routing rule. For each active profile with a `review-spec/` phase, load its index and all selected guidance. Confirm complete reads before continuing.
 
 **Step 2: Determine review scope**
 
 Read the feature’s `tasks.md`, `design.md` and `implementation.md`. Search `kk:arch-decisions` for relevant decisions and `kk:review-findings` for prior patterns.
 
-Parse `tasks.md` for task statuses and determine the review mode:
+Honor an explicit implementation task set and reconcile the supplied inventory under the scope protocol. Use those versions throughout verification and self-checks, including when local files differ. Report missing evidence. At final verification check all implementation tasks together, including cross-task requirements and any implementation subtasks identified within the final task. Keep the in-progress verification checklist itself outside scope.
+
+Without an explicit task set, determine the review mode from `tasks.md` as usual:
 
 - **Mid-implementation mode:** Only review tasks with status `done` or `in-progress`. Note pending tasks as out-of-scope. Summarize what percentage of the feature is reviewable.
 - **Post-implementation mode:** All tasks are `done`. Review everything.

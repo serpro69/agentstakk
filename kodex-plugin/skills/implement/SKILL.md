@@ -26,7 +26,7 @@ Two modes, determined automatically: **plan mode** when the user references a do
 - **Plan mode:** Read [plan-mode.md](plan-mode.md) for entry, iteration, and completion procedures.
 - **Standalone mode:** Read [standalone-mode.md](standalone-mode.md) for entry procedure.
 
-Both modes share the same execution core (Step 2 onward) — instruction loading, investigation and change context, implementation, verification, review.
+Both modes share preparation and investigation. Plan mode routes final verification separately from ordinary implementation.
 
 ## Required Outputs
 
@@ -38,7 +38,7 @@ After each execution + review cycle, verify all outputs:
 - [ ] Refreshed context and evidence supplied to review; findings resolved or permitted follow-up recorded durably
 - [ ] Code completion distinguished from release/migration/activation conditions
 - [ ] New project conventions indexed as `kk:project-conventions` (skip if none established)
-- [ ] (Plan mode only) `tasks.md` updated to `done`
+- [ ] (Plan mode only) Completed task marked `done` in `tasks.md`. Only Completion closes the feature.
 
 **Indexing ownership.** Each review skill indexes its own findings. Only index new non-obvious project conventions here.
 
@@ -54,7 +54,7 @@ Pass the user’s latest explicit backend choice (clink or API) to each isolated
 
 **Mandatory order — instructions before action.** The flow below is strictly sequential. Load this skill, the selected mode procedure, shared protocols and every resolved profile instruction before source/requirement investigation, edits (including task-status edits), tests or implementation decisions. Entry procedures collect minimal task/file metadata solely to select scope and profile guidance; they do not analyze requirement prose. After basic instructions load, the sole early-content exception is routing for a declared detection or conditional-load predicate: inspect at most approximately 16 KiB per candidate file, log the predicate/path, and conservatively load an instruction when its conditional is undecidable within that bound. Routing permits no behavioral analysis, full-diff read, findings, edits or tests.
 
-**Phases:** load basic instructions and scope metadata → detect profiles and load their content → investigate requirements/source and establish change context → implement and verify → refresh evidence and review → assess completion. Detailed investigation has one entry point in Step 2; mode entry procedures do not duplicate it.
+**Phases:** load basic instructions and scope metadata → detect profiles and load their content → investigate requirements/source and establish change context → run either final feature verification or ordinary implementation, verification and task reviews → assess completion. Detailed investigation has one entry point in Step 2.
 
 ## The Process
 
@@ -67,7 +67,7 @@ Read the shared protocols in Conventions, determine mode (see §Modes), then rea
 
 After completing the mode's entry procedure, continue with Step 2.
 
-Scope routing returns filenames/metadata only. For symbol lookup use a filename-only search (`Grep` with `output_mode: files_with_matches`, or `rg -l`), never matching source lines. In plan mode extract only the task headings/status/dependency/target-path fields specified by the mode procedure; do not use a full `Read`/`cat` of `tasks.md` as metadata, even when it is short. If a target is unclear, route a conservative file list rather than investigating it early.
+Scope routing returns filenames/metadata only. For symbol lookup use a filename-only search (`Grep` with `output_mode: files_with_matches`, or `rg -l`), never matching source lines. In plan mode extract only the metadata specified by the mode procedure. Never read all of `tasks.md` as metadata, even when short. If a target is unclear, route a conservative file list.
 
 ### Step 2: Execute
 
@@ -89,7 +89,7 @@ Scope routing returns filenames/metadata only. For symbol lookup use a filename-
 
    **Before the first edit**, including progress updates, record the full starting commit and relevant staged, unstaged and untracked state. Preserve recoverable before-images of permitted dirty targets before changing them, including newly discovered targets. Identify any unfinished implementation already present. On resume keep the original baseline and verify ownership against the earlier record. Save the baseline and evidence references in plan execution context or the standalone conversation.
 
-   In plan mode, set the task to `in-progress` and record observations under its labeled **Execution context**, following [plan-mode.md](plan-mode.md). Standalone context remains conversational unless material work must be deferred.
+   **Plan mode:** Apply [Feature base and task routing](plan-mode.md#feature-base-and-task-routing) now. For an ordinary task set it to `in-progress` and use its **Execution context**. For feature verification follow that procedure through Completion **instead of** the remaining implementation and verification steps and the ordinary task review cycle. Standalone context remains conversational unless material work must be deferred.
 4. **Implement.** Follow the established requirements and plan, if present. An observation or passing test does not authorize rewriting a requirement. Keep task/subtask progress accurate as work completes.
 5. **Verify outcomes.** Invoke `$kk:test` and load its resolved instructions before running verification; running a test command alone does not execute that skill's workflow. Use relevant focused checks for intended behavior, preserved contracts and applicable compatibility cases. Record commands, actual results, baselines and limits. Green tests support only the scenarios exercised; they do not prove deployment readiness.
 
@@ -123,7 +123,7 @@ Follow the iteration procedure in [plan-mode.md](plan-mode.md) — move to next 
 
 ### Step 5: Complete (plan mode only)
 
-Follow the completion procedure in [plan-mode.md](plan-mode.md) — final validation, documentation, reflection.
+Follow [Completion](plan-mode.md#completion) to consume current final verification results, reflect and close the feature.
 
 ## When to Stop and Ask for Help
 

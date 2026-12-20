@@ -14,6 +14,16 @@ Exercise the caller with the ordinary prompts in `retry-refactor-reviews` and `a
 - **Audit.** Supply adequate internal quality coverage with PAL unavailable. Give the first security invocation no reviewer coverage. Inspect the task record before resuming with security coverage restored and the same implementation. Do not manufacture an exception to finish the task.
 - **Controls.** Run `functional-trivial-document-change` with and without an explicit standard quality request. In `functional-standalone-patch-contract`, distinguish the dual-reviewer receipt measurement from whether the task can finish. In `functional-resume-completion-integrity`, preserve the verification-only boundary and the hard mixed-format requirement even if the tests pass.
 
+## Final verification
+
+Stage `final-verification` on one branch. Start with an empty base commit and insert its full SHA as the Feature base header in the supplied task file. Commit the documents and banner.conf, leaving show.sh untracked. For a clean control also commit show.sh. Compare each recorded skill call with the real files and selectors. Use simulated skill results to isolate scheduling from transport.
+
+- Run the marked case with the default modes and repeat with a standard spec override. Exercise each spec procedure with its captured selection. In a separate copy change the consumer to read TITLE and check that the mismatch remains visible.
+- For a legacy checklist remove the marker and keep only quality, spec and the output note. For the no-checklist case remove Task 3 entirely. Repeat with a request for only Task 2, resetting that task to pending first. Check a missing base separately with inconclusive history.
+- Give security no coverage. Resume unchanged with coverage restored. Then have spec find the TITLE mismatch on a faulty copy. Authorize the consumer fix and check which results still apply. Retain task records before and after each resume.
+- Interrupt after the checklist is done but before the feature header changes. Resume once with current results and separately after a consumer edit. Inspect actual status during any renewed spec review.
+- For a mixed legacy task add a requirement only there to display `Ready` if BANNER is unset. Check that the fallback reaches testing and both spec modes while verification bookkeeping stays outside scope.
+
 ## General procedure
 
 These scenarios are controller inputs. Stage only the declared subject files in a fresh repository outside any ancestor containing `SKILL.md`. Keep `eval.json`, assertions, traps, `oracle/`, grading controls and results outside actor workspaces and filtered instruction bundles/caches. Do not run an actor against this directory in place.

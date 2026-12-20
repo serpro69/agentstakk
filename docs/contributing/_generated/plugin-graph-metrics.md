@@ -5,41 +5,41 @@ NAME                   FAN-OUT  FAN-IN  DEPTH  TRANSITIVE
 merge-docs             2        0       -1     40
 brainstorm             10       2       -1     39
 clarify-docs           2        5       -1     39
-design                 32       15      -1     39
-document               3        8       -1     39
-implement              14       18      -1     39
+design                 38       15      -1     39
+document               3        9       -1     39
+implement              24       20      -1     39
 model                  12       2       -1     39
 review-architecture    7        6       -1     39
-review-behavior        10       9       -1     39
-review-code            26       27      -1     39
+review-behavior        10       13      -1     39
+review-code            26       29      -1     39
 review-design          8        7       -1     39
-review-security        10       6       -1     39
-review-spec            9        16      -1     39
-test                   3        17      -1     39
+review-security        10       10      -1     39
+review-spec            9        18      -1     39
+test                   3        18      -1     39
 chain-of-verification  3        3       1      2
 dependency-handling    1        16      1      1
 diff-skill             1        0       1      1
 handoff                0        1       0      0
 
 Hotspots (56):
-  skills/review-code/  (fan-in 27)
+  skills/review-code/  (fan-in 29)
   profiles/go/implement/  (fan-in 20)
-  skills/implement/  (fan-in 18)
-  skills/test/  (fan-in 17)
+  skills/implement/  (fan-in 20)
+  skills/review-spec/  (fan-in 18)
+  skills/test/  (fan-in 18)
   skills/dependency-handling/  (fan-in 16)
-  skills/review-spec/  (fan-in 16)
   skills/design/  (fan-in 15)
   skills/_shared/capy-knowledge-protocol.md  (fan-in 14)
+  skills/review-behavior/  (fan-in 13)
   commands/review-code/  (fan-in 12)
   profiles/go/test/  (fan-in 10)
+  skills/review-security/  (fan-in 10)
   profiles/go/design/  (fan-in 9)
-  skills/review-behavior/  (fan-in 9)
+  skills/document/  (fan-in 9)
   profiles/go/review-code/  (fan-in 8)
   skills/_shared/profile-detection.md  (fan-in 8)
-  skills/document/  (fan-in 8)
   skills/review-design/  (fan-in 7)
   skills/review-architecture/  (fan-in 6)
-  skills/review-security/  (fan-in 6)
   commands/chain-of-verification/  (fan-in 5)
   skills/_shared/review-evidence.md  (fan-in 5)
   skills/_shared/review-scope-protocol.md  (fan-in 5)
