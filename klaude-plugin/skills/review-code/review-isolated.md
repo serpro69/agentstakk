@@ -30,7 +30,7 @@ Use these settings throughout the shared procedure.
 
 | Setting | Value |
 | --- | --- |
-| `subagent_type` | `kk:code-reviewer` |
+| `subagent_type` | `kk:code-reviewer` on Claude Code, `code-reviewer` on Codex |
 | Description | Isolated code review |
 | Assignment for every reviewer | Review implementation quality using the supplied quality method and checklists, including security and reliability. Check that proposed fixes preserve required behavior. |
 

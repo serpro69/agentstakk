@@ -56,7 +56,7 @@ Check each actual submission under [review evidence](shared-review-evidence.md),
 
 ### Reviewer A — design-reviewer
 
-Use the Agent tool with `subagent_type: kk:design-reviewer`, description `Isolated design review`, and this payload with every path absolute:
+Use the Agent tool with `subagent_type: kk:design-reviewer` on Claude Code or `design-reviewer` on Codex. Use the description `Isolated design review` and supply absolute paths in this payload.
 
 ```
 You are reviewing the design documents for the "{feature_name}" feature. Apply your full review workflow: load the review criteria before any document.

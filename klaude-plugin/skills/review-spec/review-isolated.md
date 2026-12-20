@@ -35,7 +35,7 @@ Check the exact prompt, allowed paths, resolved contents and necessary read isol
 
 | Parameter | Value |
 |---|---|
-| `subagent_type` | `kk:spec-reviewer` |
+| `subagent_type` | `kk:spec-reviewer` on Claude Code, `spec-reviewer` on Codex |
 | `description` | `Isolated spec conformance review` |
 | `prompt` | See prompt template below |
 
