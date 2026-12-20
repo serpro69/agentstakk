@@ -80,7 +80,7 @@ func TestGenerateInstalledPluginRootGuidance(t *testing.T) {
 		{
 			name: "isolated code review caller",
 			path: "skills/review-code/review-isolated.md",
-			want: []string{"kk:code-reviewer", "(shared-isolated-diff-review.md)"},
+			want: []string{"kk:code-reviewer", "`code-reviewer` on Codex", "(shared-isolated-diff-review.md)"},
 		},
 		{
 			name: "code review delegation",
@@ -90,7 +90,8 @@ func TestGenerateInstalledPluginRootGuidance(t *testing.T) {
 		{
 			name: "isolated behavior review caller",
 			path: "skills/review-behavior/review-isolated.md",
-			want: []string{"kk:behavior-reviewer", "(functional-review.md)", "(shared-isolated-diff-review.md)"},
+			want: []string{"kk:behavior-reviewer", "`behavior-reviewer` on Codex",
+				"(functional-review.md)", "(shared-isolated-diff-review.md)"},
 		},
 		{
 			name: "behavior review delegation",
@@ -100,7 +101,8 @@ func TestGenerateInstalledPluginRootGuidance(t *testing.T) {
 		{
 			name: "isolated security review caller",
 			path: "skills/review-security/review-isolated.md",
-			want: []string{"kk:security-reviewer", "(security-review.md)", "(shared-isolated-diff-review.md)"},
+			want: []string{"kk:security-reviewer", "`security-reviewer` on Codex",
+				"(security-review.md)", "(shared-isolated-diff-review.md)"},
 		},
 		{
 			name: "security review delegation",
@@ -108,9 +110,14 @@ func TestGenerateInstalledPluginRootGuidance(t *testing.T) {
 			want: []string{"Expand plugin-relative checklist paths to absolute paths", "## Plugin Root"},
 		},
 		{
+			name: "design review delegation",
+			path: "skills/review-design/review-isolated.md",
+			want: []string{"kk:design-reviewer", "`design-reviewer` on Codex", "## Plugin Root"},
+		},
+		{
 			name: "spec review delegation",
 			path: "skills/review-spec/review-isolated.md",
-			want: []string{"kk:spec-reviewer", "(shared-review-evidence.md)", "## Plugin Root"},
+			want: []string{"kk:spec-reviewer", "`spec-reviewer` on Codex", "(shared-review-evidence.md)", "## Plugin Root"},
 		},
 		{
 			name: "eval delegation",

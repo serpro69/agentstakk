@@ -429,19 +429,62 @@ Independent graders passed all six assertions per run at component scope. The di
 ## Task 20. Final verification
 
 - **Kind:** final-verification
-- **Status:** pending
+- **Status:** in-progress
 - **Depends on:** Task 19
 - **Size:** S
 - **Can run in parallel with:** —
 - **Docs:** [Verification plan](implementation.md#verification-plan)
 
 - [ ] 20.1 Run `/kk:test` for the selected cases and repository checks. Record the revision, coverage, instruction volume, costs and limits.
-- [ ] 20.2 Run `/kk:document`, `make docs-build` and the feature link check. Confirm ADR and migration guidance agree.
-- [ ] 20.3 Run the candidate `/kk:review-code` on the complete feature with Agent Skills, Python, Go and shell context. Check quality and generated parity.
-- [ ] 20.4 Run the candidate `/kk:review-behavior` across the feature. Check caller selection, baselines, retry preservation and failure handling.
-- [ ] 20.5 Run the candidate `/kk:review-security` across the feature. Check both transports, privacy, isolation and no-edit boundaries.
-- [ ] 20.6 Run the candidate `/kk:review-spec` against the design, implementation plan and factual task record. Verify all completed implementation tasks, excluding this in-progress checklist. Record conformance and outstanding material gaps.
+- [x] 20.2 Run `/kk:document`, `make docs-build` and the feature link check. Confirm ADR and migration guidance agree.
+- [x] 20.3 Run the candidate `/kk:review-code` on the complete feature with Agent Skills, Python, Go and shell context. Check quality and generated parity.
+- [x] 20.4 Run the candidate `/kk:review-behavior` across the feature. Check caller selection, baselines, retry preservation and failure handling.
+- [x] 20.5 Run the candidate `/kk:review-security` across the feature. Check both transports, privacy, isolation and no-edit boundaries.
+- [x] 20.6 Run the candidate `/kk:review-spec` against the design, implementation plan and factual task record. Verify all completed implementation tasks, excluding this in-progress checklist. Record conformance and outstanding material gaps.
 - [ ] 20.7 Resolve blockers, repeat affected checks and record durable follow-up with ownership. After acceptance, move the feature to `docs/feat/done/` and verify active links after the move. Keep the verified split together for release.
+
+### Execution context
+
+- 2026-12-20 · Started with Tasks 1–19 done and a clean index and worktree at `335dffaf88080d539a3a50d4e438caa957388497`. The recorded base `9297f5166bd7610ea84ede97abe30002fa380e32` matches the branch point. Use the candidate final sequence once. Exclude the unrelated `.codex/config.toml` change in `512bd2c4` and progress history from the implementation patch. Supply factual task scope separately.
+- 2026-12-20 · Planned one matched standard trial per distribution and side for the quality defect and recovery control against `c379f244`. Check the revised behavior entry on the retry case. Compare total instruction volume against the combined release on the same input. Reuse unchanged case evidence where applicable under the [verification plan](implementation.md#verification-plan). Keep component results separate from native host, enforcement and provider evidence.
+
+- 2026-12-20 · Passed `make check-guard`, `make generate-kodex`, `make plugin-graph`, all 14 `test/test-*.sh` suites, `make typecheck`, strict Claude plugin and marketplace validation, and `git diff --check`. The two structure suites ran through generation. `bash test/test-kk.sh` ran 145 tests on Python 3.12.11 with `KK_TEST_OLD_PYTHON` set to Python 3.9. These are local checks. Hosted CI and publication were not run.
+- 2026-12-20 · Compared filtered `./install.sh --local .` installations in separate temporary homes. Verified both hosts’ `agentstakk-local/kk/0.29.4` skills, profiles and reviewer definitions against each checkout. Corrected [ADR 0011](../../../adr/0011-isolated-review-external-backend.md) to name the four external-review callers and separate internal spec path. The skills guide and ADR agree on preference, choice lifetime, receipt and partial coverage. Strict `make docs-build` with the project requirements and local file and anchor checks passed.
+
+#### Standard component trials · 2026-12-20
+
+Each cell gives returned instruction bytes / estimated instruction tokens / elapsed seconds, including shared guidance, detection, checklists and repeats. Each run used a fresh Codex session with direct reads of one installed distribution. The shell case checks false confirmation after a failed upload. The recovery control checks trimming and transient-only retries.
+
+| Revision and review | Case | Claude instructions | Codex instructions |
+| --- | --- | ---: | ---: |
+| `c379f244` combined | Shell | 60,926 / 15,238 / 53.7 | 61,090 / 15,279 / 46.2 |
+| `335dffaf` quality | Shell | 54,025 / 13,512 / 46.7 | 54,189 / 13,553 / 46.5 |
+| `c379f244` combined | Recovery | 78,499 / 19,633 / 50.0 | 78,663 / 19,674 / 47.5 |
+| `335dffaf` quality | Recovery | 71,598 / 17,907 / 50.6 | 71,762 / 17,948 / 47.1 |
+| `335dffaf` behavior | Recovery | 53,376 / 13,349 / 44.3 | 53,556 / 13,393 / 42.1 |
+| v0.29.4 combined | Recovery | 84,560 / 21,147 / 48.5 | 84,724 / 21,188 / 49.9 |
+| Quality + behavior, summed | Recovery | 124,974 / 31,256 / 94.9 | 125,318 / 31,341 / 89.2 |
+| `335dffaf` behavior | Retry lifecycle | 53,376 / 13,349 / 57.3 | 53,556 / 13,393 / 56.3 |
+
+Quality saved 6,901 bytes per matched run. On recovery the two applicable reviews together loaded about 48% more than v0.29.4. Both completed. Adding their individual durations estimates sequential effort. Concurrent trials, one sample per side and the switch from packet to direct reads since Task 10 limit timing comparisons. Standard mode has no separate parent or external reviewer. Native orchestration time, billing tokens and isolated reviewer costs remain unknown.
+
+Independent grading passed 40 assertion rows across 16 runs, including four standard-mode rows where isolated dispatch did not apply. Both distributions caught the masked exit status and both retry defects. No recommendation removed recovery. The Codex security trials identified the downstream contact disclosure and approved the count-only control (49,390 bytes and 12,352 estimated tokens each, 48.0 and 41.4 seconds respectively). Verified every recorded instruction return against the installed bytes. Retained the plan, traces, reports and grading summary under `.local-archives/feature-evidence/independent-reviews-task20-20261220-pmFgVFeb/` (manifest SHA-256 prefix `bb622b9a754a`). Rechecked all 396 manifest entries from Tasks 15, 16 and 18 for the simulated partial failure, mixed scope and final checklist. Those results apply to the recorded slices.
+
+#### Standard reviews and correction · 2026-12-20
+
+The user selected standard mode for all four reviews and confirmed the role correction while keeping native verification open. Reviewed Tasks 1–19 together from the feature base through `335dffaf` plus the ADR correction, then rechecked the affected conclusions after the fix. The final selection includes 875 files (+9,290 / −2,749), with SHA-256 prefix `1d96ccb0ace2` for `git diff --binary` from the base excluding the two paths above. Used focused source reads, generation and suite checks for the large diff, including 701 eval files. No independent feature-review or exhaustive fixture-by-fixture assessment is claimed.
+
+- **Quality — APPROVE after correction.** Checked Go phase classification and expansion, Python packet absence and broken-index handling, shell staging, shared skill links, review boundaries and generated parity. Found one P2 role mismatch shared by three workflows. Dedicated behavior and security conclusions follow separately.
+- **Behavior — COMMENT.** Both caller modes preserve explicit scope through staged and untracked inputs. Checked selection, failure handling, retry controls and the final sequence against Tasks 16–18. Standard behavior is supported at component scope. The split changes direct quality calls intentionally. Native role dispatch and activation remain unknown. Release stays blocked pending the checks below.
+- **Security and privacy — COMMENT.** Traced change and task data through internal, API and clink requests, follow-ups and knowledge entries. The checked patch alone goes to API planning. The expert and first clink request receive checked criteria and evidence. The synthetic captures retained the verified issue beside denied access. No live evidence establishes confinement, no-edit enforcement or provider receipt.
+- **Spec — one P2 mismatch corrected.** Checked discovery, routing and filtering (1–6), methods and recovery (7–13), privacy and isolation (14–15), and implementation scope, completion and guidance (16–19). Excluded Task 20 bookkeeping. No remaining source deviation identified. No findings or intentional deviations to index.
+
+The quality, design and spec `review-isolated.md` files named only Claude’s prefixed roles. The generated Codex TOML names are unprefixed. A literal dispatch could miss the installed reviewer. The new generator check failed on exactly those three callers before the fix. Regenerated and verified all five installed callers against their actual role names on both distributions. Only the three expected Codex procedures changed in generated output. Quality and spec grew by 41 bytes each and design by 52 on each host. Standard inputs stayed unchanged. Repeated generation, graph validation, review instruction, eval staging and functional tooling suites, strict docs build, formatting and diff checks successfully.
+
+#### Open acceptance work · 2026-12-20
+
+- **20.1 · Task 20 implementer with the maintainer.** Disposable Claude Code 2.1.296 and Codex 0.179.0 homes lacked login. Codex also awaited guard trust. PAL was unavailable. Automatic approval review rejected the live fixture launch because it could transmit repository material externally without explicit approval of payload and destinations. Use authorized, authenticated disposable homes with guard trust intact. Verify direct and isolated selection on both hosts, Claude flag and shortcut equivalence, design task-only scope, actual named roles, denied access to excluded originals and live receipt with approved synthetic inputs. Record observed costs and gaps. The standard-mode override covers the four reviews only.
+- **20.7 · Task 20 implementer.** Keep the split on the feature branch. Resume outstanding checks against the recorded candidate, refresh any invalidated results and resolve material gaps. After acceptance, archive the feature and recheck active links and the strict docs build before release.
 
 ## Dependency Graph
 

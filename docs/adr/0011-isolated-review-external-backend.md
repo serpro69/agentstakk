@@ -67,12 +67,13 @@ The maintainer wants the breadth of the eligible CLI roster by default.
    eligibility every time and report any unavailable preference. Defaults and
    sole options create no preference. Standalone invocations start fresh.
 
-The operative plugin files are `klaude-plugin/skills/_shared/external-review-invocation.md`
-(discovery, roster, request contract, reviewer record, aggregation),
-`klaude-plugin/skills/_shared/design-review-criteria.md` (shared document
-criteria for the internal and external design reviewers), and the two
-`review-isolated.md` workflows that consume them. The existing
-`pal-codereview-invocation.md` remains the API transport.
+The isolated quality, behavior, security and design workflows share
+`klaude-plugin/skills/_shared/external-review-invocation.md` for discovery,
+roster selection and result handling. In that directory, `review-evidence.md`
+governs each handoff and `pal-codereview-invocation.md` defines the API
+transport. The three diff reviews share `isolated-diff-review.md` and supply
+their own criteria. Design review uses `design-review-criteria.md`.
+Isolated specification review uses only its internal reviewer.
 
 ## Consequences
 
