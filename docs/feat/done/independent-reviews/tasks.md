@@ -3,7 +3,7 @@
 > Design: [design.md](design.md)
 > Implementation: [implementation.md](implementation.md)
 > Issue: [#169](https://github.com/serpro69/agentstakk/issues/169) · [Consolidated findings](findings.md)
-> Status: in-progress
+> Status: done
 > Created: 2026-12-18
 > Feature base: `9297f5166bd7610ea84ede97abe30002fa380e32`
 > Not Doing: comprehensive invocation, generic prompt routing, cross-skill verdict, parallel review orchestration, PAL upgrade, new selection engine, blanket profile content, quality profile rename, spec methodology changes, certification or compliance audit
@@ -429,19 +429,19 @@ Independent graders passed all six assertions per run at component scope. The di
 ## Task 20. Final verification
 
 - **Kind:** final-verification
-- **Status:** in-progress
+- **Status:** done
 - **Depends on:** Task 19
 - **Size:** S
 - **Can run in parallel with:** —
 - **Docs:** [Verification plan](implementation.md#verification-plan)
 
-- [ ] 20.1 Run `/kk:test` for the selected cases and repository checks. Record the revision, coverage, instruction volume, costs and limits.
+- [x] 20.1 Run `/kk:test` for the selected cases and repository checks. Record the revision, coverage, instruction volume, costs and limits.
 - [x] 20.2 Run `/kk:document`, `make docs-build` and the feature link check. Confirm ADR and migration guidance agree.
 - [x] 20.3 Run the candidate `/kk:review-code` on the complete feature with Agent Skills, Python, Go and shell context. Check quality and generated parity.
 - [x] 20.4 Run the candidate `/kk:review-behavior` across the feature. Check caller selection, baselines, retry preservation and failure handling.
 - [x] 20.5 Run the candidate `/kk:review-security` across the feature. Check both transports, privacy, isolation and no-edit boundaries.
 - [x] 20.6 Run the candidate `/kk:review-spec` against the design, implementation plan and factual task record. Verify all completed implementation tasks, excluding this in-progress checklist. Record conformance and outstanding material gaps.
-- [ ] 20.7 Resolve blockers, repeat affected checks and record durable follow-up with ownership. After acceptance, move the feature to `docs/feat/done/` and verify active links after the move. Keep the verified split together for release.
+- [x] 20.7 Resolve blockers, repeat affected checks and record durable follow-up with ownership. After acceptance, move the feature to `docs/feat/done/` and verify active links after the move. Keep the verified split together for release.
 
 ### Execution context
 
@@ -481,10 +481,37 @@ The user selected standard mode for all four reviews and confirmed the role corr
 
 The quality, design and spec `review-isolated.md` files named only Claude’s prefixed roles. The generated Codex TOML names are unprefixed. A literal dispatch could miss the installed reviewer. The new generator check failed on exactly those three callers before the fix. Regenerated and verified all five installed callers against their actual role names on both distributions. Only the three expected Codex procedures changed in generated output. Quality and spec grew by 41 bytes each and design by 52 on each host. Standard inputs stayed unchanged. Repeated generation, graph validation, review instruction, eval staging and functional tooling suites, strict docs build, formatting and diff checks successfully.
 
-#### Open acceptance work · 2026-12-20
+#### Acceptance work before native verification · 2026-12-20
 
 - **20.1 · Task 20 implementer with the maintainer.** Disposable Claude Code 2.1.296 and Codex 0.179.0 homes lacked login. Codex also awaited guard trust. PAL was unavailable. Automatic approval review rejected the live fixture launch because it could transmit repository material externally without explicit approval of payload and destinations. Use authorized, authenticated disposable homes with guard trust intact. Verify direct and isolated selection on both hosts, Claude flag and shortcut equivalence, design task-only scope, actual named roles, denied access to excluded originals and live receipt with approved synthetic inputs. Record observed costs and gaps. The standard-mode override covers the four reviews only.
 - **20.7 · Task 20 implementer.** Keep the split on the feature branch. Resume outstanding checks against the recorded candidate, refresh any invalidated results and resolve material gaps. After acceptance, archive the feature and recheck active links and the strict docs build before release.
+
+#### Native verification · 2026-12-20
+
+The maintainer authorized Claude Code, Codex and PAL clink with synthetic fixtures and review instructions. Resumed at clean `5facd6a28bd3a5c74024a730b2278efc84977408` and verified the same implementation patch (`1d96ccb0ace2`). Both disposable logins and guard status were ready. The filtered installation `local-d2c6824953314d809ceb39ca41c9ce9b` matched the committed skills, profiles and agent definitions. Claude loaded the release’s `klaude-plugin` and Codex used the disposable `agentstakk-local/kk/0.29.4` cache. Fresh native sessions used read-only review, with knowledge and external delegation excluded. Tested external transport separately.
+
+| Check | Claude Code | Codex | Observed outcome |
+| --- | ---: | ---: | --- |
+| Standard quality | 42 s | 36 s | Both identified the false upload confirmation and masked failure status. |
+| Standard behavior | 84 s | 41 s | Both caught stale values on edited retries and completed records shadowing fresh operations. |
+| Standard security | 50 s | 44 s | Both traced the authorized export into the unchanged telemetry recorder. Neither report repeated contact values. |
+| Isolated quality | 168 s | 97 s | Each selected the staged upload script and launched one reviewer. The Claude shortcut did the same in 158 s. |
+| Isolated behavior | 148 s | 82 s | Both traced the upload failure through the scheduler’s retry contract. |
+| Isolated security | 151 s | 106 s | Both examined the filename reaching stdout and retained the upload failure. |
+| Isolated design | 121 s | 91 s | Both limited the invoice review to `tasks.md`. |
+| Isolated spec | 113 s | 116 s | Both caught the unmet invoice upload contract for Task 1 and excluded the unfinished final checklist. |
+
+Elapsed times cover individual completed host runs, rounded to seconds. These smoke tests establish routing and outcomes on small fixtures. They do not estimate general latency. The Claude traces identify the named agent targets and child reads. Codex emitted child spawn events and the parent identified each role. The captured Codex events did not independently identify the role or child instruction reads. Compared the installed role names and files separately. The local `native.json` beside the component manifest records Capy run IDs, elapsed time and host usage counters. Cache accounting differs by host and a reliable parent/child token split was unavailable.
+
+**Read boundaries.** Claude withheld behavior review when it could not read the external bundle (51 s). With a checked copy beside the fixture, it identified the Codex prefix in the scope protocol and used the installed Claude original. Some Claude runs used an inline patch and verified matching worktree files. These inputs contained no excluded material. Task 6 and Task 15 retain the separate synthetic redaction and exact transport evidence.
+
+Claude also withheld two spec requests without a confirmed boundary (77 s and 57 s), including one with a history-free snapshot. Neither silently switched modes. Automatic approval review rejected two additional controls before execution over access to original history. Neither counts as a skill result. For the positive control, Bubblewrap mounted only the six checked project files read-only at `/subject` alongside the runtime and disposable installation. The corrected invocation also distinguished the base commit from the old file blob. Verified that the original workspaces and Git history were absent and prior project and session directories were masked. The named spec reviewer read the three documents, patch, script and README. This verifies the confined case. A normal read-only session cannot be assumed to provide the same isolation.
+
+**Live transport.** PAL exposed clink with no API model. Two fresh Claude clink requests used the default role, `allow_edits=false` and separate checked directories. Both identified the scheduler regression. The quality and behavior calls took 21.1 s and 18.6 s respectively. File hashes stayed unchanged. PAL omitted raw read events. A local filesystem monitor on the behavior directory observed access to all four criteria followed by the patch, contract and script during the call. Filesystem events alone cannot identify the reader or prove model ingestion. Under [ADR 0011](../../../adr/0011-isolated-review-external-backend.md), receipt remains unverified for corroboration. Neither response counted as independent confirmation. The API path and mixed selection retain simulated coverage only.
+
+**Acceptance and reflection.** The standard and isolated routes ran on both hosts. All six standard cases and eleven isolated cases completed, including the Claude shortcut. Three further isolated attempts withheld dispatch and reported the gap. The step from copied files to enforced isolation mattered more than expected. The focused methods preserved the material outcomes, while running two reviews cost more than one combined review. The native results resolve the earlier 20.1 setup blocker under the [verification plan](implementation.md#verification-plan). No further sampling is warranted for this decision. Retain the receipt and timing limits above. Ship the caller migration, split reviews and evidence controls together.
+
+2026-12-20 · Archived the four feature records together. After the move, strict `make docs-build`, `git diff --check` and all 139 local links in the feature records and ADR 0011 passed, including 79 fragments. Preserved historical URLs pinned to commits where the feature was in progress. No merge, tag or publication was performed.
 
 ## Dependency Graph
 
