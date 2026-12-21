@@ -8,16 +8,17 @@ Apply the caller’s review-evidence protocol before any dispatch. Withhold requ
 
 ### Discovery
 
-After loading the instructions and preparing the evidence manifest, resolve both options once before any external dispatch. The internal reviewer can proceed while questions are pending. Wait for answers before any external review request.
+After loading the instructions and preparing the evidence manifest, resolve the backend once before any external dispatch. The internal reviewer can proceed while a roster question is pending. Wait for its answer before any external review request.
 
 1. Inspect the advertised PAL tools once for callable `codereview` and `clink`.
 2. Call `listmodels` once. Read the API catalog and `cli_clients` metadata. Each entry names a configured client, executable availability and `authentication: "unverified"`. The observation time is `cli_clients_observed_at: "startup"`. Get review roles from the advertised `clink` schema. Do not inspect API secrets, probe logins or infer availability from error text.
-3. If discovery fails, the catalog is malformed or required eligibility evidence is missing, record **unresolved**. Disclose the gap and continue internally without an external request. In particular, callable clink requires `cli_clients` even when the API is available. Missing observations cannot establish an empty roster.
-4. The API is eligible when `codereview` is callable and the catalog lists an eligible model. If `clink` is callable, resolve the [clink roster](#clink-roster) even when the API qualifies. Clink is eligible only with a nonempty resolved roster.
+3. If discovery fails or the catalog is malformed, record **unresolved**. Disclose the gap and continue internally without an external request.
+4. The API is eligible when `codereview` is callable and the catalog lists an eligible model. If the user explicitly chose the API and it is eligible, select **API** now. Skip step 5 and report the clink roster as not resolved.
+5. If `clink` is callable, resolve the [clink roster](#clink-roster) even when the API qualifies. Callable clink requires `cli_clients`. If that metadata is missing, record **unresolved** as in step 3, because missing observations cannot establish an empty roster. Clink is eligible only with a nonempty resolved roster.
 
 | Eligible options | External action |
 | --- | --- |
-| Both | Honor the user's explicit choice. Otherwise default to **clink** and, when possible, ask once whether to use the API instead. If you ask, wait for the reply. |
+| Both | Honor the user's explicit choice. Otherwise select **clink** without asking. |
 | Clink only | Select **clink**. |
 | API only | Select **API**. |
 | Neither | Record **none**, continue internally and disclose the external coverage limit. |
@@ -38,7 +39,7 @@ Report the choice, default or availability constraint and freeze the decision th
 4. **Exclude** every client whose provider equals the authoring provider.
 5. **One client per provider.** If several clients map to one provider (whatever its source) without a declared review choice, two clients never count as two providers; the choice must be declared before that provider is dispatched.
 6. **Resolve roster questions together.** If candidates remain and identities or choices are unresolved, ask one focused question covering the unknown authoring provider, undeclared clients and duplicate-provider choices that apply. Mention that mappings can be recorded in the project's agent instruction file. Never ask for confirmation of a shipped default. Disclose and exclude candidates still unresolved after the answer.
-7. **Return the eligible roster to discovery.** Resolving clients does not dispatch them. If the API is selected, report the roster as unattempted.
+7. **Return the eligible roster to discovery.** Resolving clients does not dispatch them.
 
 ### Request contract
 
@@ -72,5 +73,5 @@ Before any continuation or replacement, apply the same evidence check to the com
 - Merge one logical issue once and list every supporting reviewer.
 - Mark a finding **corroborated** only when at least two independent reviewers support it with relevant observable evidence, naming their actual providers. Independence requires separate conversations without authoring history or another reviewer’s conclusions. Exclude support affected by prior-review exposure, even if discovered later. The internal reviewer is independent of every external reviewer on that basis; when its host model's provider coincides with an external supporter's provider, name both and say so, because provider diversity is reported, not required. The receipt classification above applies to external reviewers, whose reads the parent knows only from returned evidence; the internal reviewer reads the supplied paths with its own tools under its dispatch contract and the parent never receives that trace, so it supports a finding when its report ties the finding to the supplied source (file and line, traced behavior), not when a read trace is returned. Two external reviewers may corroborate an issue the internal reviewer missed. A reviewer that is not adequately evidenced (unverified receipt, or a denied criteria read despite observed source reads), or a second client of a provider already counted (a same-provider duplicate), cannot supply corroboration. When a supporter's provider is assumed rather than declared, say so next to the corroboration: its independence from the authoring provider rests on the default being right.
 - Filter quotes and diagnostics under the evidence protocol. Preserve native external severity and formatting alongside internal severities. A majority is not a verdict, and a serious single-reviewer finding is not suppressed.
-- Report, even without findings: selected backend, roster with each client's provider and its source (declared, assumed or observed; when any provider is assumed, say that a declaration in the project's agent instruction file overrides the default), exclusions, retired clients and unresolved candidates, attempted and failed requests, per-reviewer receipt and coverage limits, configured versus observed models, and outstanding prerequisites (for example a PAL installation that lacks the required discovery metadata).
+- Report, even without findings: selected backend, roster (or “not resolved” after an explicit API choice) with each client's provider and its source (declared, assumed or observed; when any provider is assumed, say that a declaration in the project's agent instruction file overrides the default), exclusions, retired clients and unresolved candidates, attempted and failed requests, per-reviewer receipt and coverage limits, configured versus observed models, and outstanding prerequisites (for example a PAL installation that lacks the required discovery metadata).
 - If every reviewer, internal and external, fails, report that isolated review did not complete and suggest the standard review mode. Do not run it silently.

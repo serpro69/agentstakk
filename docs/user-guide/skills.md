@@ -164,17 +164,20 @@ clearer evidence of which files reached the model.
 Each isolated review checks PAL’s tools and calls `listmodels` once. If PAL
 offers `clink`, the skill needs its `cli_clients` metadata even when an API
 model is available. A verified empty roster still allows an eligible API review.
+If you request the API and it qualifies, the skill uses it and skips the CLI
+roster.
 
 | Available options | External review |
 | --- | --- |
-| Both | Your explicit choice wins. Otherwise the skill defaults to clink and offers the API once when it can ask. |
+| Both | Your explicit choice wins. Otherwise the skill uses clink and does not ask. |
 | Clink only | All eligible providers get one attempt each. |
 | API only | One API review, with a planning step and an expert response. |
 | Neither | The internal reviewer proceeds and the report discloses the lack of external coverage. |
 | Discovery failed or required information is missing | The skill reports unresolved discovery and continues internally without an external request. |
 
-The internal reviewer can proceed while a question is pending. External review
-waits for your reply. The report explains the choice and any unavailable
+The only question the skill may ask concerns the clink roster, described
+below. The internal reviewer can proceed while it is pending, and external
+review waits for your reply. The report explains the choice and any unavailable
 preference. The backend stays fixed through follow-ups. A failure, including a
 failed API continuation, triggers no automatic retry or switch. If a CLI fails,
 the remaining eligible clients still get their turn.
@@ -196,9 +199,9 @@ with all three shipped clients available, a Claude-authored change goes to
 You can declare a provider in the request, in `CLAUDE.md` or `AGENTS.md`, or
 in client configuration you identify. A declaration takes priority. For shipped
 clients the skill otherwise uses an observed model vendor or labels the default
-as assumed (`claude` → Anthropic, `codex` → OpenAI, `agy` → Google). The skill
-checks the roster even if you request the API. It asks about unresolved
-authorship, custom clients and duplicate providers together before dispatch.
+as assumed (`claude` → Anthropic, `codex` → OpenAI, `agy` → Google). When it
+uses clink, the skill asks about unresolved authorship, custom clients and
+duplicate providers together before dispatch.
 It excludes and reports any clients still unresolved.
 
 The skill selects the most capable eligible reasoning model for API review.

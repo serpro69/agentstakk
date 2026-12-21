@@ -34,7 +34,7 @@ The [isolated workflow](./review-isolated.md) delegates to an independent `desig
 - **Cost**: Higher (sub-agent + one or more external reviews + annotation); clink cost scales with the roster size
 - **Isolation**: Use fresh reviewer conversations. Report any exposure to earlier judgments and exclude affected claims from corroboration.
 - **Degradation**: Disclose failures and continue with the remaining reviewers without switching backends. If every reviewer fails, suggest standard mode.
-- **Requires**: When PAL advertises `clink`, `listmodels` must expose CLI observations even if the API qualifies. Report unresolved discovery or withheld reviews as coverage limits. Operator setup (the minimum PAL build, CLI read access outside the project, provider declarations) is described in the plugin README under "Isolated reviews with external models"
+- **Requires**: When PAL advertises `clink`, `listmodels` must expose CLI observations even if the API qualifies, unless you explicitly chose the API. Report unresolved discovery or withheld reviews as coverage limits. Operator setup (the minimum PAL build, CLI read access outside the project, provider declarations) is described in the plugin README under "Isolated reviews with external models"
 - **Scope**: the same default all-documents scope and explicit `design` / `implementation` / `tasks` subsets as standard mode; missing requested documents are disclosed, not substituted
 - **Best for**: When extra rigor is worth the cost (before starting implementation of high-stakes features)
 

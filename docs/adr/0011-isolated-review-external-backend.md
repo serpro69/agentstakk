@@ -10,6 +10,11 @@ Amended 2026-12-18 for [independent reviews](https://github.com/serpro69/agentst
 The amendment changes the preference when both backends qualify. Release of
 that default depends on updated guidance and verified evidence protections.
 
+Amended 2026-12-21 ([issue #265](https://github.com/serpro69/agentstakk/issues/265)).
+An explicit API choice no longer resolves the clink roster, and the default
+to clink no longer comes with an offer of the API. Both had added questions
+and discovery work for reviewers that would not be used.
+
 ## Context
 
 `/kk:review-code:isolated` and `/kk:review-design:isolated` paired one internal
@@ -32,14 +37,16 @@ The maintainer wants the breadth of the eligible CLI roster by default.
 ## Decision
 
 1. **One backend decision per isolated review.** Inspect PAL's tools and call
-   `listmodels` once. Resolve the eligible clink roster before choosing, even
-   when API review is available. Failed discovery or missing required evidence
-   leaves discovery unresolved. A verified absence of both options leaves no
-   external reviewer. In either case proceed internally and disclose the limit.
-   Use a sole eligible option. When both qualify, honor the user's choice or
-   default to clink and offer the two-step API review instead when possible.
-   External dispatch waits for any pending answer. Keep the chosen backend for
-   follow-ups. A runtime failure never triggers rediscovery or a switch.
+   `listmodels` once. If the user explicitly chose the API and it is eligible,
+   use it without resolving the clink roster. Otherwise resolve the eligible
+   clink roster before choosing, even when API review is available. Failed
+   discovery or missing required evidence leaves discovery unresolved. A
+   verified absence of both options leaves no external reviewer. In either
+   case proceed internally and disclose the limit. Use a sole eligible option.
+   When both qualify, honor the user's choice or default to clink without
+   asking. External dispatch waits only for a pending roster question. Keep
+   the chosen backend for follow-ups. A runtime failure never triggers
+   rediscovery or a switch.
 2. **Every eligible non-authoring provider when clink is selected.** The roster is
    every discovered client with a found executable, minus the authoring
    provider, one client per provider, attempted sequentially and exactly once

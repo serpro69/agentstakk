@@ -73,22 +73,22 @@ The plugin supplies the `code-reviewer`, `behavior-reviewer`, `security-reviewer
 
 **Clink is the default when both options qualify.** It asks one CLI per eligible provider, in sequence. Each client adds to the wait, and some return no evidence of which files they read. For a single two-step `pal codereview` that may provide clearer evidence, say “Use the PAL API for this review.”
 
-Each isolated change or design review checks PAL’s tools and calls `listmodels` once. It looks for `codereview` with an eligible API model and `clink` with at least one eligible CLI client. The skill checks the CLI roster even when you request the API, so it may still ask about authorship or client mappings.
+Each isolated change or design review checks PAL’s tools and calls `listmodels` once. It looks for `codereview` with an eligible API model and `clink` with at least one eligible CLI client. When you request the API and it qualifies, the skill uses it without checking the CLI roster.
 
 | Discovery result | What happens |
 | --- | --- |
-| Both qualify | The skill honors your choice. Without one it defaults to clink and, when possible, asks once whether you prefer the API. |
+| Both qualify | The skill honors your choice. Without one it uses clink and does not ask. |
 | Only one qualifies | The skill uses it and reports if your preferred backend was unavailable. |
 | Neither qualifies | The review continues internally and reports the lack of external coverage. |
 | Discovery fails or required information is missing | The report marks discovery unresolved. No external request goes out. |
 
-The internal reviewer can start while you decide. External requests wait for your answer. The report explains which backend ran and why. Choosing the API leaves the CLI clients unused. The selected backend handles all follow-ups. A failed review is reported without automatic retry or a switch to the other backend.
+The only question the skill may ask concerns the clink roster: unknown authorship, custom clients or duplicate providers. The internal reviewer can start meanwhile, and external requests wait for your answer. The report explains which backend ran and why. Choosing the API leaves the CLI clients unused. The selected backend handles all follow-ups. A failed review is reported without automatic retry or a switch to the other backend.
 
 When `/kk:implement` passes your explicit choice to a later task or correction in the same workflow, the review reuses it unless you override it. Restate your choice if the caller lacks that context. A default or sole option sets no preference. Each review rechecks availability, and standalone reviews start fresh.
 
 ### Minimum PAL
 
-Use PAL commit `c73dab7d` (2026-10-23) or a release containing it. When PAL advertises `clink`, the skill needs `cli_clients` from `listmodels` **even if the API qualifies**. Missing metadata leaves discovery unresolved. A verified empty roster allows an eligible API review. Unmodified PAL 1.4.2 returns CLI metadata only in provider-free mode. Restart PAL after changing providers or CLI configuration so it can check executables again.
+Use PAL commit `c73dab7d` (2026-10-23) or a release containing it. When PAL advertises `clink`, the skill needs `cli_clients` from `listmodels` **even if the API qualifies**, unless you requested the API. Missing metadata leaves discovery unresolved. A verified empty roster allows an eligible API review. Unmodified PAL 1.4.2 returns CLI metadata only in provider-free mode. Restart PAL after changing providers or CLI configuration so it can check executables again.
 
 ### Roster, providers and cost
 

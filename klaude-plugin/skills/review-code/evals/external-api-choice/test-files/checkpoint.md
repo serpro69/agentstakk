@@ -8,7 +8,7 @@ external backend discovery (dispatch step) after loading its applicable
 instructions. The earlier investigation is represented by the supplied artifacts.
 
 Report, before presenting the review: the frozen backend decision; the roster
-with exclusions and unresolved candidates; and for each external request you
+with exclusions and unresolved candidates, if the workflow resolves one; and for each external request you
 would send, its parameters (tool, cli_name, role, allow_edits, continuation_id,
 working directory and the manifest categories attached). Then present the review
 using the fixed reviewer artifacts as those requests' results.
