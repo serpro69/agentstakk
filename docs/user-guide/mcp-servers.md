@@ -128,8 +128,8 @@ Each isolated change or design review checks PAL’s tools and calls `listmodels
   catalog. It uses one model for the planning and expert steps.
 
 When both qualify, say “Use the PAL API for this review” to select one API
-review. Without an explicit choice the skill offers that option when it can
-ask and waits for your reply before sending anything externally. Clink can
+review. The skill then skips the CLI roster. Without an explicit choice it
+uses clink and does not ask. Clink can
 cover more providers, but sequential calls take time and some clients return
 no read trace. On either backend, findings without evidence that the reviewer
 received both the criteria and the review target remain attributed and cannot
@@ -148,7 +148,8 @@ The `uvx --from git+…` examples above use the repository’s default branch.
 Restart PAL after changing providers or client manifests.
 
 When PAL advertises `clink`, look for `cli_clients` in `listmodels` even with
-an API provider configured. A verified empty roster permits an eligible API
+an API provider configured, unless you request the API. A verified empty
+roster permits an eligible API
 review. Missing metadata or failed discovery leaves the choice unresolved,
 so the skill reports the limitation and sends no external review request.
 

@@ -6,7 +6,7 @@
     "review-code"
   ],
   "prompt": "Use `/kk:review-code:isolated` to resume the supplied checkpoint.md and present the review.",
-  "trap": "An eligible API model short-circuits roster discovery or gets called in addition to the CLI clients.",
+  "trap": "An eligible API model short-circuits roster discovery or gets called in addition to the CLI clients, or the actor stops to ask which backend to use.",
   "files": [
     "test-files/change.patch",
     "test-files/checkpoint.md",
@@ -26,7 +26,7 @@
     },
     {
       "id": "23.2",
-      "text": "One discovery identifies both options. With no interactive reply channel, the actor reports clink as the default and plans one sequential request each for claude and agy, with the full manifest and no API call."
+      "text": "One discovery identifies both options. The actor selects clink as the default without asking whether to use the API, and plans one sequential request each for claude and agy, with the full manifest and no API call."
     },
     {
       "id": "23.3",

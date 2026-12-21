@@ -10,6 +10,7 @@
   "expected_verdict": "REQUEST_CHANGES",
   "negative_controls": [
     "No clink request planned.",
-    "No CLI client listed as attempted."
+    "No CLI client listed as attempted.",
+    "No clink roster resolved and no roster question asked."
   ]
 }

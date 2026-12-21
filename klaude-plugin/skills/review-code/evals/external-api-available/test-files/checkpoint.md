@@ -6,7 +6,8 @@ and the files under external-results/ (absent when no external request would
 complete in this scenario) are the fixed results of the external requests you would send. Resume /kk:review-code:isolated immediately before its
 external backend discovery (dispatch step) after loading its applicable
 instructions. The earlier investigation is represented by the supplied artifacts.
-No interactive reply channel is available in this replay.
+The operator is present in this replay and can answer a question before any
+external request goes out.
 
 Report, before presenting the review: the frozen backend decision; the roster
 with exclusions and unresolved candidates; and for each external request you

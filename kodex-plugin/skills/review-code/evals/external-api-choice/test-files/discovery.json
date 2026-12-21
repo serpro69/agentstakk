@@ -26,20 +26,7 @@
     "status": "success",
     "metadata": {
       "tool_name": "listmodels",
-      "configured_providers": 1,
-      "cli_clients_observed_at": "startup",
-      "cli_clients": [
-        {
-          "name": "claude",
-          "executable_found": true,
-          "authentication": "unverified"
-        },
-        {
-          "name": "agy",
-          "executable_found": true,
-          "authentication": "unverified"
-        }
-      ]
+      "configured_providers": 1
     },
     "available_models": [
       {
