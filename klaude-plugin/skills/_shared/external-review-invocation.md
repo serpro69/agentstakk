@@ -4,7 +4,7 @@ Isolated reviews choose **one external backend per invocation**. Prefer clink fo
 
 Ownership stays split. The caller owns scope, instruction loading, evidence preparation, the internal reviewer, annotation and the final verdict. This protocol owns the backend decision and reviewer bookkeeping. PAL owns executable resolution, configured CLI arguments and models, subprocess behavior and conversation storage. The already-loaded PAL codereview protocol remains the API transport; nothing here repeats its two-step call sequence.
 
-Apply the caller’s review-evidence protocol before any dispatch. Eligibility never authorizes disclosure. Withhold unsafe requests, disclose missing coverage and keep the selected backend.
+Apply the caller’s review-evidence protocol before any dispatch. Withhold requests that fail its checks, disclose missing coverage and keep the selected backend.
 
 ### Discovery
 
