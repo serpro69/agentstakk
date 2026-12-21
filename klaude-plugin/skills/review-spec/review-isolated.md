@@ -168,16 +168,20 @@ Use this report template, organized by finding type:
 - Omit any finding type section that has no findings.
 - Each finding shows: type, severity, the finding, evidence, and author context annotation where relevant.
 
+### No findings
+
+A completed review with no findings says so, notes “No deviations to index” and closes without asking the user, standalone or within `/kk:implement`. An incomplete review is not a clean one: report the gap instead.
+
 ### Integration with implement
 
-If this review is happening within `/kk:implement`:
+If this review is happening within `/kk:implement` and has findings:
 - Feed `MISSING_IMPL` and `SPEC_DEV` findings back as implementation tasks
 - Feed `DOC_INCON`, `OUTDATED_DOC`, and `AMBIGUOUS` findings back as doc-update tasks
 - Present the combined list for user confirmation before proceeding
 
 ### Standalone mode
 
-If invoked standalone, present the report and ask the user how to proceed:
+If invoked standalone with findings, present the report and ask the user how to proceed:
 
 ```markdown
 ---
@@ -217,6 +221,6 @@ Before declaring the review complete, check each item in the **Required Outputs*
 
 - [ ] Review report presented to user
 - [ ] User-confirmed intentional `SPEC_DEV`/`EXTRA_IMPL` findings indexed as `kk:arch-decisions` (or explicitly noted "No deviations to index")
-- [ ] Next steps confirmation from user
+- [ ] Next steps confirmed by the user when there are findings (nothing to confirm on a clean review)
 
 If any item is unchecked, go back and complete it before proceeding.

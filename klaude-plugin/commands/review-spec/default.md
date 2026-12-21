@@ -23,7 +23,7 @@ Invoke the `kk:review-spec` skill and follow the workflow in `review-process.md`
 3. Per-task verification against spec
 4. Cross-cutting concern check
 5. Self-check and confidence assessment (1–10 scale with reasoning)
-6. Present findings with next steps
+6. Present findings with next steps, or close a completed review with no findings without asking
 
 ## Examples
 

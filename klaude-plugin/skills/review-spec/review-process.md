@@ -139,7 +139,7 @@ Structure the output as follows:
 [Consolidated list of documentation changes needed, separate from code changes.]
 ```
 
-After presenting findings, ask the user how to proceed:
+A completed review with no findings says so, notes “No deviations to index” and closes without asking. Otherwise, after presenting findings, ask the user how to proceed:
 
 ```markdown
 ---
@@ -176,6 +176,6 @@ Before declaring the review complete, check each item in the **Required Outputs*
 
 - [ ] Review report presented to user
 - [ ] User-confirmed intentional `SPEC_DEV`/`EXTRA_IMPL` findings indexed as `kk:arch-decisions` (or explicitly noted "No deviations to index")
-- [ ] Next steps confirmation from user
+- [ ] Next steps confirmed by the user when there are findings (nothing to confirm on a clean review)
 
 If any item is unchecked, go back and complete it before proceeding.
