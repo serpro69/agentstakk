@@ -152,6 +152,12 @@ approval policy. Preserve all other safety rules and managed restrictions.
 """
 ```
 
+## External review dispatch
+
+Codex's built-in instructions prefer asking before anything is sent externally. Left alone, the agent treats a clink or PAL API review as such a send. It asks through a queued question or keeps the reviews internal. kk's Codex instructions therefore state that starting a workflow with an isolated review is the request for that dispatch. The statement lives in `kk/baseline/codex/bootstrap.md` and reaches every `kk codex` session.
+
+This covers the acting agent only. The automatic approval reviewer decides separately and reads the `guardian_extra_policy` above.
+
 ## Capy hooks
 
 Run `capy setup --platform codex` in a repository using capy and review its registrations in `/hooks`. Capy supplies guidance and HTTP routing through its own hooks. To load its written guidance in a wrapped session, you can also import `@.capy/AGENTS.md`. The machine guard checks supported capy execution calls independently. [Codex MCP setup](../user-guide/mcp-servers.md#codex)
