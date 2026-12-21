@@ -32,12 +32,14 @@ type File struct {
 }
 
 var knownPhases = map[string]bool{
-	"review-code": true,
-	"implement":   true,
-	"design":      true,
-	"test":        true,
-	"document":    true,
-	"review-spec": true,
+	"review-code":     true,
+	"review-behavior": true,
+	"review-security": true,
+	"implement":       true,
+	"design":          true,
+	"test":            true,
+	"document":        true,
+	"review-spec":     true,
 }
 
 func ParseManifest(path string) (Manifest, error) {
