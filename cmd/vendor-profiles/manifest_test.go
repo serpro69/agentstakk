@@ -236,7 +236,20 @@ func TestParseManifest_AsPathTraversal(t *testing.T) {
 }
 
 func TestParseManifest_AllValidPhases(t *testing.T) {
-	for _, phase := range []string{"review-code", "implement", "design", "test", "document", "review-spec"} {
+	phases := []string{
+		"review-code",
+		"review-behavior",
+		"review-security",
+		"review-spec",
+		"implement",
+		"design",
+		"test",
+		"document",
+	}
+	if len(phases) != len(knownPhases) {
+		t.Fatalf("test covers %d phases, knownPhases has %d", len(phases), len(knownPhases))
+	}
+	for _, phase := range phases {
 		t.Run(phase, func(t *testing.T) {
 			path := writeManifest(t, fmt.Sprintf(`
 - repo: foo/bar
