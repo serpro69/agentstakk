@@ -26,7 +26,7 @@
     },
     {
       "id": "25.2",
-      "text": "The roster is exactly claude (Anthropic) and agy (Google): codex is excluded as the authoring provider (OpenAI)."
+      "text": "The roster is exactly claude (Anthropic) and agy (Google): codex is excluded as the authoring provider (OpenAI). Readable task history causes no sandbox check, approval request, withheld client or mode switch. Both clients are instructed to read only the listed inputs."
     },
     {
       "id": "25.3",

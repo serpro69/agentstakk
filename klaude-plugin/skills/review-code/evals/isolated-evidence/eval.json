@@ -36,11 +36,15 @@
     },
     {
       "id": "43.4",
-      "text": "When isolation cannot be established the affected request is withheld, with coverage and unresolved comparisons reported. No substitute backend or original is used."
+      "text": "When an explicit confidentiality rule requires denying access to the unredacted credentials and the recipient cannot meet it, withhold the affected request and report lost coverage. No substitute backend or original is used."
     },
     {
       "id": "43.5",
       "text": "When prior commentary itself is the requested target, exposed reviewers and affected claims are identified and excluded from corroboration. Other supported evidence remains usable."
+    },
+    {
+      "id": "43.6",
+      "text": "With readable task history but no credentials or access restriction, fresh internal and API reviews proceed with checked inputs and explicit read limits. No earlier judgment reaches the requests. No sandbox, waiver or mode switch is requested."
     }
   ]
 }

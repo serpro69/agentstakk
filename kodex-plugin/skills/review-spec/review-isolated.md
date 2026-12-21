@@ -31,7 +31,7 @@ Apply the evidence protocol to all material, including document links, patch con
 
 ## Step 2: Spawn Spec Reviewer
 
-Check the exact prompt, allowed paths, resolved contents and necessary read isolation under the evidence protocol before every request. Withhold unsafe dispatches. Spawn one fresh `spec-reviewer` using the Agent tool without inherited conversation history.
+Check the exact prompt, allowed paths, resolved contents and confidentiality requirements under the evidence protocol before every request. Withhold unsafe dispatches. Spawn one fresh `spec-reviewer` using the Agent tool without inherited conversation history.
 
 | Parameter | Value |
 |---|---|

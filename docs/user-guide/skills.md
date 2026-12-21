@@ -215,9 +215,13 @@ scope, review criteria and relevant current or historical source. It checks
 prompts and file contents before each handoff, including follow-ups.
 It removes sensitive values and earlier review conclusions from
 context, keeps source references where safe and reports withheld evidence.
-If the reviewer could still access excluded originals and the parent cannot
-enforce the necessary isolation, it withholds that request. A no-edit prompt
-alone provides no read protection.
+
+Internal, clink and API reviewers start fresh and receive instructions to
+read only the listed inputs. A readable checkout does not require a sandbox
+or extra approval. If a reviewer sees an earlier judgment, the report
+identifies the exposure and excludes affected claims from independent
+corroboration. The parent withholds requests that would disclose private
+data or violate a required access restriction.
 
 ### Reading the report
 

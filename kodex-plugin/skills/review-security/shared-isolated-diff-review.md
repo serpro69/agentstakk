@@ -137,8 +137,8 @@ supported. Keep each conversation fresh and independent.
 
 Apply the review evidence protocol immediately before **every** submission,
 including internal dispatch, both API stages, follow-ups and replacements.
-Check outgoing fields, paths, resolved bytes, read limits and necessary
-isolation. Withhold unsafe requests and disclose the affected coverage.
+Check outgoing fields, paths, resolved bytes, reviewer instructions and
+confidentiality requirements. Withhold unsafe requests and disclose the affected coverage.
 No reviewer receives implementation conversation history or another
 reviewer’s conclusions.
 
