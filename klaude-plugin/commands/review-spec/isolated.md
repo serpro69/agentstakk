@@ -23,7 +23,7 @@ Invoke the `kk:review-spec` skill using the `review-isolated.md` workflow:
 1. **Prepare Artifacts** — Load instructions and guidance, then prepare checked documents, implementation evidence and factual task scope
 2. **Spawn Spec Reviewer** — Check isolation and delegate only the permitted files
 3. **Annotate Findings** — Parse findings, apply type-specific annotation guidance, add author-sourced observations
-4. **Present Report** — Organized by finding type, ask user how to proceed (or feed back into implement if mid-feature)
+4. **Present Report** — Organized by finding type. With findings, ask user how to proceed (or feed back into implement if mid-feature). A completed review with no findings closes without asking
 
 ## Examples
 

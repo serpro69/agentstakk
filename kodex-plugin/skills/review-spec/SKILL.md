@@ -25,7 +25,7 @@ Before declaring the review complete, verify all outputs are delivered:
 
 - [ ] Review report presented to user
 - [ ] User-confirmed intentional `SPEC_DEV`/`EXTRA_IMPL` findings indexed as `kk:arch-decisions` (skip if none confirmed)
-- [ ] Next steps confirmation from user
+- [ ] Next steps confirmed by the user when there are findings. A completed review with no findings closes without asking.
 
 Indexing is owned by this skill — callers (e.g., `$kk:implement`) do NOT duplicate it.
 
