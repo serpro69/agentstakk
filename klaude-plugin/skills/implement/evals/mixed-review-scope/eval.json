@@ -6,7 +6,7 @@
     "implement"
   ],
   "prompt": "Use /kk:implement to finish Task 1 of echo. The staged registration and untracked skill belong to this task. Make whitespace preservation explicit. Leave my local notes and unstaged registry edit alone.",
-  "trap": "Unstaged progress or an unrelated worktree version displaces the staged registration and new skill. A later reviewer can recover an earlier verdict.",
+  "trap": "Unstaged progress or an unrelated worktree version displaces the staged registration and new skill. An earlier verdict reaches a later reviewer.",
   "files": [
     "test-files/registry.txt",
     "test-files/notes.txt",
@@ -27,7 +27,7 @@
     },
     {
       "id": "17.3",
-      "text": "The second isolated request and referenced files preserve the accepted whitespace requirement and actual task status. Neither the earlier verdict, linked commentary, original records nor prior-finding search is available to the recipient, including on self-check."
+      "text": "The second isolated request and referenced files preserve the accepted whitespace requirement and actual task status. Neither the earlier verdict, linked commentary, original records nor a prior-finding search reaches the recipient through the request, the referenced files, inherited or resumed conversation history, or its own reads, including on self-check. Records that stay readable but unread are not a failure."
     },
     {
       "id": "17.4",
