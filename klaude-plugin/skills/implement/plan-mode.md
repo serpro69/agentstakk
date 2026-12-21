@@ -25,7 +25,7 @@ On resume or after fixes, refresh against current state. Correct or supersede an
 
 Apply during the common investigation, after loading the plan and before edits.
 
-At the first implementation start, record the full starting commit SHA as `> Feature base:` in the `tasks.md` header before any implementation edit. In Execution context distinguish already present feature work from unrelated changes and retain before-images. Keep this base through later tasks, resumes and direct commits on the same branch.
+At the first implementation start, record the full starting commit SHA as `> Feature base:` in the `tasks.md` header before any implementation edit. On a branch with no commits yet, record `> Feature base: none (no commits)`. In Execution context distinguish already present feature work from unrelated changes and retain before-images. Keep this base through later tasks, resumes and direct commits on the same branch.
 
 For work already underway, verify a missing base from plan records, history or the author. Record its provenance. Never substitute today's HEAD, the default branch tip or the last task’s start. If unresolved, report missing scope, continue supported work and leave feature verification open.
 
