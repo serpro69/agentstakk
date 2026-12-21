@@ -40,7 +40,7 @@ Reviews spec conformance in the main conversation context. Single-pass review us
 The parent selects guidance and prepares checked evidence. An independent `spec-reviewer` compares the selected implementation with the checked documents. The parent adds type-specific author context.
 
 - **Cost**: Higher (sub-agent + annotation)
-- **Isolation**: Fresh context and checked paths only. Withhold the request if necessary read isolation cannot be established.
+- **Isolation**: Give the reviewer fresh context and checked paths. Exclude earlier judgments from the supplied task history.
 - **Degradation**: If sub-agent fails, suggests standard mode fallback
 - **Best for**: When extra rigor is worth the cost (post-implementation, pre-merge)
 

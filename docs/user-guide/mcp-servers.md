@@ -152,7 +152,7 @@ an API provider configured. A verified empty roster permits an eligible API
 review. Missing metadata or failed discovery leaves the choice unresolved,
 so the skill reports the limitation and sends no external review request.
 
-**CLI read access.** Clink normally starts in the project root. When reviewers could recover excluded material, the parent uses a separate tree of checked copies and verifies that the reviewer can only access permitted evidence. Changing directories alone cannot enforce that limit. If the required isolation is unavailable, the parent withholds the request and reports the lost coverage. This also applies to internal and API reviewers.
+**CLI read access.** Clink normally starts in the project root. Reviewers get fresh conversations and instructions to read only the listed files. A readable task log or Git history requires no sandbox or extra approval. The parent uses checked copies when needed to keep private data out of the request and automatic context. If a confidentiality rule requires access controls that the client cannot provide, the parent withholds that request and reports the coverage gap.
 
 For ordinary reviews, clients may need to read criteria in the plugin installation and temporary files under `$TMPDIR` (usually `/tmp` on Linux). The skill reports denied reads and never widens permissions. Use the following examples only for directories appropriate to share with that client.
 
