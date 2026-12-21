@@ -2,7 +2,7 @@
 
 `pal codereview` is a **multi-turn** tool. The initial call prepares review; complete the external continuation before treating it as an expert result. Select the caller branch below before constructing the payload. Common transport, native-output and failure rules apply to both branches.
 
-Apply the caller’s review-evidence protocol **before planning** and again before every expert call, follow-up and replacement. Match attachments exactly to the allowed set for the stage. Inspect the entire request including `step`, `findings`, `files_checked`, filenames and resolved bytes. Use only checked paths, even when describing later attachments. Include the reviewer’s read limits in the framing. Withhold an unsafe request. Filter responses before reuse, indexing or display.
+Apply the caller’s review-evidence protocol **before planning** and again before every expert call, follow-up and replacement. Match attachments exactly to the allowed set for the stage. Inspect the entire request including `step`, `findings`, `files_checked`, filenames and resolved bytes. Use only checked paths, even when describing later attachments. Include the reviewer’s read limits in the framing. Withhold a request that fails these checks. Filter responses before reuse, indexing or display.
 
 ### Diff-review branch
 

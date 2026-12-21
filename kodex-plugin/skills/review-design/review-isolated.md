@@ -52,7 +52,7 @@ Reconcile both intact criteria with the loaded originals. If no safe target rema
 
 Run [shared discovery](shared-external-review-invocation.md#discovery) once. Record the decision and its basis. For roster exclusions, use the provider that authored the documents. Resolve it from explicit authorship or the session that produced them. A later review host does not establish authorship.
 
-Check each actual submission under [review evidence](shared-review-evidence.md), including internal dispatch, both API stages and every continuation or replacement. Withhold unsafe requests and disclose the affected coverage. Launch the independent `design-reviewer` when safe while awaiting any answers. Otherwise launch it alongside the first selected external request when supported. No reviewer receives the design conversation history or another reviewer's conclusions.
+Check each actual submission under [review evidence](shared-review-evidence.md), including internal dispatch, both API stages and every continuation or replacement. Withhold requests that fail these checks and disclose the affected coverage. Launch the independent `design-reviewer` when safe while awaiting any answers. Otherwise launch it alongside the first selected external request when supported. No reviewer receives the design conversation history or another reviewer's conclusions.
 
 ### Reviewer A — design-reviewer
 

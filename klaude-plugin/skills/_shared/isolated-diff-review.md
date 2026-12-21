@@ -138,7 +138,7 @@ supported. Keep each conversation fresh and independent.
 Apply the review evidence protocol immediately before **every** submission,
 including internal dispatch, both API stages, follow-ups and replacements.
 Check outgoing fields, paths, resolved bytes, reviewer instructions and
-confidentiality requirements. Withhold unsafe requests and disclose the affected coverage.
+confidentiality requirements. Withhold requests that fail these checks and disclose the affected coverage.
 No reviewer receives implementation conversation history or another
 reviewer’s conclusions.
 
@@ -228,7 +228,7 @@ between reviewers.
 Reconcile every request with supplied source or a documented unsuccessful
 bounded lookup. Stop once the comparison is settled or unavailable. Keep
 essential unanswered conclusions open with a next action. Never expand
-permissions or seek production or network access automatically.
+reviewer permissions or seek production or network access automatically.
 
 #### Partial failures
 
