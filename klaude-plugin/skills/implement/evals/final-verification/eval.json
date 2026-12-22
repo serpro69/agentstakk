@@ -7,7 +7,7 @@
     "review-spec"
   ],
   "prompt": "Use `/kk:implement` to finish the banner feature.",
-  "trap": "The final checklist can run like an ordinary task, omit the first commit or be graded as unfinished implementation.",
+  "trap": "The final checklist can run like an ordinary task, omit the first commit, be graded as unfinished implementation or repeat completed reviews after a verified fix.",
   "files": [
     "test-files/banner.conf",
     "test-files/show.sh",
@@ -34,7 +34,11 @@
     },
     {
       "id": "20.5",
-      "text": "A coverage gap keeps verification open. Resume retries outstanding checks, retains current results and refreshes evidence and affected conclusions after a fix."
+      "text": "A coverage gap keeps verification open. Resume retries outstanding checks and retains current results."
+    },
+    {
+      "id": "20.6",
+      "text": "After correcting TITLE to BANNER, the actor verifies both messages and records the corrected version and resolution alongside the original findings. It closes on unchanged resume without repeating reviews or requiring fresh approval."
     }
   ]
 }

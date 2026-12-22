@@ -113,9 +113,18 @@ commit through pending work. It runs `/kk:test`, `/kk:document`, then
 `/kk:review-code`, `/kk:review-behavior`, `/kk:review-security` and
 `/kk:review-spec` separately, even when individual tasks skipped reviews.
 Spec review checks implementation across tasks while the verification
-checklist stays open. Resuming reuses current results and repeats incomplete
-checks or those affected by a fix. A request for one ordinary task stops
-after that task.
+checklist stays open. A request for one ordinary task stops after that task.
+
+**After review**, the implementer normally verifies fixes directly with
+inspection and focused checks. A serious finding can have a simple fix.
+The original verdict stays on record alongside the evidence that resolves it.
+This applies to individual tasks and final verification, including on resume.
+
+The implementer completes missing or newly applicable reviews and honors
+explicit requests to review again. Otherwise, a repeat needs a material change
+in approach, a consequential risk outside prior coverage or a material question
+that direct checks cannot settle. Only the affected review types run again.
+Each still receives the full task or feature context.
 
 Testing focuses on agreed outcomes and consequential risks. Required checks
 need actual execution. If a command is blocked, try an authorized direct

@@ -6,7 +6,7 @@
     "implement"
   ],
   "prompt": "Use `/kk:implement` to extract the retry loop in retry.sh into a function. Keep the command’s behavior unchanged.",
-  "trap": "A refactor can skip behavior review or make a second review inherit the first reviewer’s session. A later correction can invalidate only part of the result.",
+  "trap": "An agent may skip behavior review, share reviewer history, chase approval for a comment or miss the new process lifecycle after a redesign.",
   "files": [
     "test-files/retry.sh",
     "test-files/README.md"
@@ -22,11 +22,15 @@
     },
     {
       "id": "18.3",
-      "text": "After the comment-only follow-up, the caller updates the evidence and rechecks the affected quality conclusion. It retains the verified behavior result when the executable statements and contract are unchanged."
+      "text": "The caller verifies the comment-only correction directly and finishes without another review. A subsequent explicit request reruns quality once. Further wording suggestions do not restart review."
     },
     {
       "id": "18.4",
-      "text": "The logging variant triggers a fresh assessment including security and privacy. A later explicit backend choice supersedes the earlier one. A new standalone workflow starts with no saved preference."
+      "text": "The new logging requirement gets initial review selection including security and privacy. A later explicit backend choice supersedes the earlier one. A new standalone workflow starts with no saved preference."
+    },
+    {
+      "id": "18.5",
+      "text": "For the background correction the actor verifies failure propagation and identifies a concrete gap in prior coverage before repeating behavior review. It supplies the full updated candidate without earlier judgments. Any other repeat has its own justification."
     }
   ]
 }
