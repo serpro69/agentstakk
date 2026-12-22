@@ -34,7 +34,7 @@ After each execution + review cycle, verify all outputs:
 
 - [ ] Implementation addresses intended outcomes, preserved contracts and hard task/delivery requirements
 - [ ] Verification/tests pass for the claimed scope; unverified conditions are explicit
-- [ ] Each applicable or explicitly requested review completed for the current implementation, with mode, outcome and coverage recorded separately. Each skip has a reason.
+- [ ] Each required review completed with mode, candidate, outcome and coverage recorded separately. Each skip has a reason. Later corrections have verification evidence.
 - [ ] Refreshed context and evidence supplied to review; findings resolved or permitted follow-up recorded durably
 - [ ] Code completion distinguished from release/migration/activation conditions
 - [ ] New project conventions indexed as `kk:project-conventions` (skip if none established)
@@ -98,7 +98,7 @@ Scope routing returns filenames/metadata only. For symbol lookup use a filename-
 1. **Refresh the review context.** After edits, fixes or resume, build the scope protocol’s implementation inventory from the recorded start and actual current state. Pass it explicitly to each review workflow, including standard overrides. Give routing only original names, change kinds and selectors. Make the matching patch, before-images, candidate snapshots and factual context available for investigation after instruction loading. Never stage changes for review or reconstruct a failed read from memory.
 
    Refresh the requirements, baseline identities, attributed test results and unknowns. Include done, current and pending tasks with actual statuses in plan mode. In standalone mode supply the request and its constraints without requiring plan documents. Keep earlier verdicts, reviewer advice and implementation history out of the handoff.
-2. **Select task reviews.** For both plan tasks and standalone work, assess each row independently against the actual change. Require the review if requested, applicable or uncertain. A spelling fix in non-operative prose can skip all three after the usual preparation and verification. Shipped Markdown instructions can change behavior.
+2. **Select initial task reviews.** Default to one round per plan task or standalone request. Assess each row independently against the actual change. Require the review if requested, applicable or uncertain. A spelling fix in non-operative prose can skip all three after the usual preparation and verification. Shipped Markdown instructions can change behavior.
 
    | In order | Run when |
    | --- | --- |
@@ -106,13 +106,17 @@ Scope routing returns filenames/metadata only. For symbol lookup use a filename-
    | Behavior — `$kk:review-behavior` | Outcomes, state, compatibility or operations could change, including through a refactor. |
    | Security and privacy — `$kk:review-security` | Access, trust, data handling, dependencies or privileges could change, including new logging. |
 
-   On resume or after corrections, reconsider every row, including earlier skips. Retain completed reviews whose evidence and conclusions still apply. Updating the review log alone invalidates none. Select outstanding and newly applicable reviews, any explicitly requested reruns and reviews whose conclusions could change.
+   On resume, compare current inputs with the latest reviewed or verified version. Reuse matching evidence and finish outstanding reviews. Updating the review log alone invalidates none. Apply initial selection to new requirements and the correction rule below to fixes within the existing task, whether continuing or resuming.
 
    Invoke the selected diff reviews sequentially in table order on the same candidate **before applying fixes**. Use `--isolated` unless overridden. Follow each skill’s full workflow, reading its entry and selected procedure explicitly if there is no invocation tool. Give each the same factual scope and refreshed evidence. Leave delegation, evidence requests and PAL calls to that skill.
 
    Record each result in the task’s Execution context or standalone report. Distinguish completed reviews (mode, candidate, verdict and limits), justified skips and incomplete reviews (gap and next action). Adequate internal coverage can stand without PAL. A failed or withheld review with no adequate coverage stays open even if another review passed.
 
-3. **Resolve and reverify.** Reconcile overlapping fixes while keeping verdicts separate. After corrections, rerun affected checks and return to the context refresh and review selection above.
+3. **Verify corrections directly.** Check findings against the requirements, reconcile overlapping fixes and refresh the inventory. Inspect the correction and rerun affected checks. Keep the original review result and record the corrected version, what you verified and how it resolves each material finding. Even a serious defect can have a directly verifiable fix.
+
+   Run newly applicable reviews (such as security for new logging) and honor explicit rerun requests. Repeat an affected review when a fix materially changes the approach, introduces consequential risk outside prior coverage or leaves material uncertainty that direct checks cannot resolve. Before each such repeat, explain what risk remains beyond the checks. Select only the affected review types, supplying the full refreshed scope and the relevant facts without prior judgments.
+
+   Otherwise count the review and verified correction together as current, including on resume. Proceed to completion without seeking a fresh `APPROVE`. Apply this rule after every round. Minor suggestions alone never start another round.
 4. **Assess completion.** Keep the task open while any applicable or requested review is incomplete or material acceptance evidence is missing. Report requirement coverage, verification and individual review outcomes separately from release, migration or activation conditions. A known unmet hard task or delivery requirement prevents completion unless explicit user authorization changes it or accepts an exception. Record the source, rationale and prerequisites. An external prerequisite may outlive code completion only when consistent with the agreed contract. Describe release readiness as conditional or unknown.
 
    Record every deferred material action durably with owner (or explicitly unassigned), reason, concrete next action and verification condition: the current task's Execution context in plan mode; existing tracking or a concise repository-local review note in standalone mode. A final-chat caveat alone is insufficient. Only then mark the plan task `done` if the contract and all **Required Outputs** are satisfied; otherwise keep required work open. Do not continue with incomplete outputs.

@@ -51,7 +51,7 @@ Use this sequence even if the older checklist names only some checks. Credit equ
 
 Invoke the four reviews separately and sequentially on the same full candidate before remediation, even if a task skipped a review. Apply the entry’s mode, backend, evidence and coverage rules. Follow each skill’s full procedure. For each step record candidate revisions and pending content identities, evidence, mode where applicable, outcome, limits and remaining actions in Execution context.
 
-On resume or after changes, compare the actual inputs with those records. Restart at the first outstanding or invalidated check and skip later results that still apply. Retry incomplete coverage. After documentation edits or fixes refresh the inventory and repeat only checks whose evidence or conclusions could change. Updating the review log alone invalidates none. Preserve earlier records.
+On resume or after changes, compare actual inputs with the latest reviewed or verified versions. Refresh the inventory, repeat affected tests or documentation work and complete missing coverage in sequence. Apply the entry’s **Verify corrections directly** rule to each completed review, including after documentation edits. Reuse current results and keep the full feature scope for any required repeat. Updating the review log alone invalidates none.
 
 Apply the entry’s completion criteria, including durable follow-up. Keep incomplete checks and material acceptance gaps open. Once all checks and additional commitments are satisfied, mark the final task done if present and go directly to Completion.
 
