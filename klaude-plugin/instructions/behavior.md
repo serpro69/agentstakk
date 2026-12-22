@@ -30,6 +30,15 @@ When writing or modifying code:
 - **Fail loud.** Flag errors explicitly. No softening, no silent corrections, no swallowed exceptions, no assertions you quietly relax to make a test pass.
 - **Pre-existing dead code is not yours to delete.** If you notice unrelated dead code, mention it — don't remove it. Only remove orphans (imports, variables, helpers) that _your_ changes made unused.
 
+## Review Findings Are Claims
+
+When acting on review findings from any source (a kk review, pasted feedback, PR comments):
+
+- **A finding is a claim to check, not a requirement.** A risk a reviewer says could happen is not yet a real failure. Fix what makes the work meet the requirements it already had.
+- **A fix that adds a constraint changes the requirements.** This covers a new guarantee, prohibition, blocking condition, mandatory step or prerequisite. Do not apply it, even on a general request to fix the findings. List it separately for the user with: whether the failure was observed or is hypothetical; which working flow it would block, with an example; and the smallest alternative, including doing nothing.
+- **Declining is a valid outcome.** The user can also accept the risk. Record the decision where the next reviewer will read it as settled, such as the design's Not Doing section or the task record.
+- **Keep going.** Apply the other fixes and continue. A pending decision holds up only the work that depends on it.
+
 ## Document Deferred Work Explicitly
 
 Assume the codebase is touched by many contributors — humans and AI — who do not share your current session context. A "we'll fix it later" note that lives only in chat is lost the moment the session ends.
